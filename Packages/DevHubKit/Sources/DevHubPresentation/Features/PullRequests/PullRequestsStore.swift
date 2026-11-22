@@ -23,10 +23,9 @@ final class PullRequestsStore {
             showCachedPage()
         }
     }
-    var stateFilter: PullRequestStateFilter {
+    var stateFilter: PullRequestStateFilter = .opened {
         didSet {
             guard stateFilter != oldValue else { return }
-            store.set(stateFilter.rawValue, forKey: PullRequestsPreferenceKeys.state)
             showCachedPage()
         }
     }
@@ -87,7 +86,6 @@ final class PullRequestsStore {
         self.operations = operations
         self.events = events
         scope = store.string(forKey: PullRequestsPreferenceKeys.scope).flatMap(PullRequestScope.init(rawValue:)) ?? .mine
-        stateFilter = store.string(forKey: PullRequestsPreferenceKeys.state).flatMap(PullRequestStateFilter.init(rawValue:)) ?? .opened
         filter = store.decode(PullRequestFilter.self, forKey: PullRequestsPreferenceKeys.filter) ?? PullRequestFilter()
         listStyle = store.string(forKey: PullRequestsPreferenceKeys.listStyle).flatMap(PullRequestListStyle.init(rawValue:)) ?? .detailed
         listFraction = store.decode(Double.self, forKey: PullRequestsPreferenceKeys.listFraction) ?? Double(PullRequestsLayout.defaultListFraction)
@@ -286,6 +284,8 @@ final class PullRequestsStore {
     private func showCachedPage() {
         let query = query
         guard loadedQuery != query else { return }
+        refreshTask.cancel()
+        isLoading = false
         guard let page = cache.page(for: query) else {
             requests = []
             nextCursor = nil

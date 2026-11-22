@@ -32,10 +32,12 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Pull requests: find in diffs. A field above the details of the request window (⌘F) and a magnifier in the header of the details pane (⌥⌘F) find text in the diffs of every listed file, open or folded. The open diffs mark every match; Return or ⌘G goes to the next match and ⇧⌘G to the previous one, which opens its file and scrolls to its line. Esc clears the field in the window and closes the bar in the pane.
 
 ### Changed
+- Pull Requests: the State picker starts at Open on each launch. DevHub no longer remembers the last state, so a list never opens on Merged, Closed or Any state by surprise. The scope and the filters are still remembered.
 - Window: the pin button turns the menu bar panel into the normal window, at the same place, and the pin button in the window turns it back into the panel. Before, the pin opened a separate window that stayed above every other app, the menu bar icon could not close it, and after a close the panel came back instead of the window.
 - Window mode: the menu bar icon and the global shortcut hide the window only when it is in front. When it is behind other windows, minimized, hidden or on another desktop, they bring it to the current desktop and make it active. An open popover in the window no longer stops the icon from hiding it.
 
 ### Fixed
+- Pull Requests: a change of scope or state while the list still loads stops that load. Before, a switch from All to My to a list that was read a moment ago kept the All load running, and its result then replaced the My list.
 - Pull Requests: auto re-run no longer stops at once when the request still shows an older failed run of a workflow that already runs again. DevHub reads only the newest run of each workflow name, so the old run neither stops the plan nor runs again.
 - Build: a tool error without a file, such as `clang: error: linker command failed`, is listed in the error list with the tool name.
 - Tickets: a Jira token in `~/.zshrc` works. When `jira` cannot log in, DevHub reads `JIRA_API_TOKEN`, `JIRA_AUTH_TYPE` and `JIRA_CONFIG_FILE` from a login zsh and runs `jira` again with them, without storing or recording them. The card says "jira cannot log in", names the three places of the token and the bearer setting for a personal access token on Jira Server, and its keychain command asks for the token instead of taking it on the command line.

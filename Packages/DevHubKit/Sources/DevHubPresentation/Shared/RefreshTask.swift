@@ -16,4 +16,9 @@ final class RefreshTask {
         task = current
         await current.value
     }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+    }
 }
