@@ -18,18 +18,18 @@ import DevHubTestSupport
         harness.spies.codeHost.listResult = .success(PullRequestList(username: username, requests: requests, totalCount: requests.count))
     }
 
-    @Test func filtersDefaultToMyOpenRequestsAndArePersisted() {
+    @Test func scopeAndFilterArePersistedAndTheStateAlwaysStartsOpen() {
         #expect(store.query == PullRequestQuery(scope: .mine, state: .opened))
         #expect(store.filter == PullRequestFilter())
 
+        harness.store.set("merged", forKey: "gitlab.state")
         store.scope = .assigned
         store.stateFilter = .merged
         store.filter = PullRequestFilter(labels: ["tech"], onlyConflicts: true)
 
         #expect(harness.store.string(forKey: "gitlab.scope") == "assigned")
-        #expect(harness.store.string(forKey: "gitlab.state") == "merged")
         let restored = StoreHarness(store: harness.store).pullRequests
-        #expect(restored.query == PullRequestQuery(scope: .assigned, state: .merged))
+        #expect(restored.query == PullRequestQuery(scope: .assigned, state: .opened))
         #expect(restored.filter == PullRequestFilter(labels: ["tech"], onlyConflicts: true))
     }
 
@@ -390,6 +390,40 @@ import DevHubTestSupport
         await store.refreshIfStale()
 
         #expect(listCalls == lists)
+    }
+
+    @Test func aSwitchToACachedScopeStopsTheLoadOfTheOldScope() async throws {
+        let mine = PullRequestSummaryFixture.request(iid: 1, source: "mine", state: .opened, author: "me")
+        script([mine])
+        await store.refresh()
+        store.scope = .all
+        script([PullRequestSummaryFixture.open])
+        harness.spies.codeHost.holdsList = true
+        let loading = Task { await store.refresh() }
+        try await waitUntil { listCalls == 2 }
+
+        store.scope = .mine
+        harness.spies.codeHost.holdsList = false
+        await loading.value
+
+        #expect(store.requests == [mine])
+        #expect(store.hasLoaded)
+        #expect(store.isLoading == false)
+    }
+
+    @Test func aSwitchOfTheStateStopsTheLoadOfTheOldState() async throws {
+        script([PullRequestSummaryFixture.open])
+        harness.spies.codeHost.holdsList = true
+        let loading = Task { await store.refresh() }
+        try await waitUntil { listCalls == 1 }
+
+        store.stateFilter = .merged
+        harness.spies.codeHost.holdsList = false
+        await loading.value
+
+        #expect(store.requests.isEmpty)
+        #expect(store.hasLoaded == false)
+        #expect(store.isLoading == false)
     }
 
     @Test func theCacheKeepsLoadedPagesAndClearsOnProjectChange() async {

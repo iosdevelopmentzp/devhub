@@ -22,7 +22,7 @@ In the commands below, `<repo>` is `example/app` on `github.com` and `<host>/exa
 | Control | What it does |
 |---|---|
 | Scope | Mine (you opened them), To review, Assigned (assigned to you), All |
-| State | Open, Merged, Closed, Any state. Disabled for "To review": that scope is always Open |
+| State | Open, Merged, Closed, Any state. Starts at Open on each launch. Disabled for "To review": that scope is always Open |
 | Filter menu | Target branch, Labels (several at once; a request must carry every chosen label), Author, Assignee, Reviewer (a requested reviewer), "Only with conflicts", "Only ready to merge", Clear Filters. The lists hold the values of the loaded rows. Active filters show as chips under the toolbar; the âœ• on a chip removes that one filter. A click on a label tag in a row adds or removes that label in the filter |
 | Subscription menu (speaker icon) | "Unsubscribe from All by Others (N)" unsubscribes you on the host from every open request by other people that you are subscribed to, in the loaded open list. "Subscribe Again (N)" subscribes you again to the ones DevHub unsubscribed (saved per project). Your own requests are never changed. The icon is blue while DevHub keeps unsubscribed requests. One request: its row menu |
 | View menu | Detailed (every fact as a coloured tag), Calm (the same facts as grey text, colour only for what needs you), Compact (one line per request) |
@@ -313,7 +313,6 @@ For a bug report about CircleCI: "Copy CI Diagnostics" and "Save CI Diagnosticsâ
 | Key | What it keeps | Default |
 |---|---|---|
 | `gitlab.scope` | The scope | Mine |
-| `gitlab.state` | The state | Open |
 | `gitlab.filter` | Target branch, labels, author, assignee, reviewer, conflicts, ready to merge | no filter |
 | `gitlab.listStyle` | Detailed, Calm or Compact | Detailed |
 | `gitlab.listFraction` | The width of the list in the side-by-side layout | 0.42 |

@@ -42,6 +42,7 @@ package final class SpyCodeHostRepository: CodeHostRepository, @unchecked Sendab
     private var _statusResult: Result<PullRequestStatus, any Error> = .success(PullRequestStatus(pullRequest: nil, pipeline: nil))
     private var _listResult: Result<PullRequestList, any Error> = .success(PullRequestList(username: "me", requests: [], totalCount: 0))
     private var _nextPageResult: Result<PullRequestList, any Error> = .success(PullRequestList(username: "me", requests: [], totalCount: 0))
+    private var _holdsList = false
     private var _openRequestsResult: Result<PullRequestList, any Error> = .success(PullRequestList(username: "me", requests: [], totalCount: 0))
     private var _detailsResult: Result<PullRequestDetails, any Error> = .success(PullRequestDetails(description: "", threads: []))
     private var _diffsResult: Result<[PullRequestFileDiff], any Error> = .success([])
@@ -75,6 +76,11 @@ package final class SpyCodeHostRepository: CodeHostRepository, @unchecked Sendab
     package var listResult: Result<PullRequestList, any Error> {
         get { lock.withLock { _listResult } }
         set { lock.withLock { _listResult = newValue } }
+    }
+
+    package var holdsList: Bool {
+        get { lock.withLock { _holdsList } }
+        set { lock.withLock { _holdsList = newValue } }
     }
 
     package var openRequestsResult: Result<PullRequestList, any Error> {
@@ -280,7 +286,11 @@ package final class SpyCodeHostRepository: CodeHostRepository, @unchecked Sendab
     }
 
     package func list(_ query: PullRequestQuery, after cursor: String?, repository: CodeHost) async throws -> PullRequestList {
-        try record(.list(query, after: cursor, repository: repository)) { try (cursor == nil ? _listResult : _nextPageResult).get() }
+        let result = record(.list(query, after: cursor, repository: repository)) { cursor == nil ? _listResult : _nextPageResult }
+        while holdsList, Task.isCancelled == false {
+            await Task.yield()
+        }
+        return try result.get()
     }
 
     package func openRequests(repository: CodeHost) async throws -> PullRequestList {
