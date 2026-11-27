@@ -11,6 +11,7 @@ package protocol CIRepository: Sendable {
     func artifacts(jobID: String, project: CIProject) async throws -> [CIArtifact]
     func downloadArtifacts(jobID: String, folderName: String, project: CIProject) async throws -> String
     func failedTests(jobID: String, project: CIProject) async throws -> [CITestResult]
+    func testResults(jobID: String, named names: [String], project: CIProject) async throws -> [CITestResult]
     func flakyTests(project: CIProject) async throws -> [CIFlakyTest]
     func rerun(workflowID: String, fromFailed: Bool, project: CIProject) async throws
     func cancel(workflowID: String, project: CIProject) async throws

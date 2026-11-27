@@ -7,7 +7,7 @@ final class CIProjectResolver {
     private let worktrees: any WorktreeLookup
     private let remote: any CodeHostLookup
     private let tools: any ToolLocating
-    private var cache: CIProject?
+    private var fallbackSlug: String?
     private var subscription: SubscriptionToken?
 
     init(config: ConfigStore, worktrees: any WorktreeLookup, remote: any CodeHostLookup, tools: any ToolLocating, events: AppEvents) {
@@ -17,8 +17,12 @@ final class CIProjectResolver {
         self.tools = tools
         subscription = events.subscribe { [weak self] event in
             guard let self else { return }
-            guard case .projectChanged = event else { return }
-            cache = nil
+            switch event {
+            case .projectChanged, .configChanged:
+                fallbackSlug = nil
+            default:
+                break
+            }
         }
     }
 
@@ -28,7 +32,7 @@ final class CIProjectResolver {
 
     var provider: CIProvider? {
         let hasConfigFile = tools.fileExists(atPath: CIPolicy.circleCIConfigPath(checkoutPath: worktrees.mainCheckoutPath))
-        return CIPolicy.provider(config: config.resolved.project.ci, hasCircleCIConfig: hasConfigFile)
+        return CIPolicy.provider(config: config.ciConfig, hasCircleCIConfig: hasConfigFile)
     }
 
     func hasProvider(for jobs: [PipelineJob]) -> Bool {
@@ -36,17 +40,19 @@ final class CIProjectResolver {
         return provider != nil
     }
 
-    func project(for jobs: [PipelineJob]) -> CIProject {
-        if let cache {
-            return cache
-        }
+    var allowsDiagnosticRetry: Bool {
+        config.ciConfig?.diagnosticRetry == true
+    }
+
+    func project(for jobs: [PipelineJob], workflowSlug: String? = nil) -> CIProject {
         let linkSlug = jobs.lazy.compactMap { CIWorkflowLink.parse($0.webURL?.absoluteString)?.slug }.first
         let remoteSlug = remote.current.flatMap { $0.kind == .github ? "gh/\($0.path)" : nil }
-        let slug = config.resolved.project.ci?.project ?? linkSlug ?? remoteSlug
-        let project = CIProject(checkoutPath: worktrees.mainCheckoutPath, slug: slug)
-        if slug != nil {
-            cache = project
-        }
-        return project
+        fallbackSlug = linkSlug ?? fallbackSlug ?? remoteSlug
+        let slug = configuredSlug ?? workflowSlug ?? fallbackSlug
+        return CIProject(checkoutPath: worktrees.mainCheckoutPath, slug: slug)
+    }
+
+    var configuredSlug: String? {
+        config.ciConfig?.project.flatMap { $0.isEmpty ? nil : $0 }
     }
 }

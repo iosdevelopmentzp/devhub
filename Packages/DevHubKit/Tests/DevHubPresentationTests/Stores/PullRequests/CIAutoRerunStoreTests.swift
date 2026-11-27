@@ -63,7 +63,7 @@ import DevHubTestSupport
         #expect(harness.activityTitles.contains("Re-run 1 of 3: build-and-test of #7"))
     }
 
-    @Test func aFailureOnATestThatIsNotFlakyStopsThePlan() async {
+    @Test func aFailureOnAnUnconfirmedTestStopsThePlanByDefault() async {
         script(.failed)
         harness.spies.ci.flakyTestsResult = .success([])
         seed(CIAutoRerunPlan(iid: 7, maxAttempts: 3, attempts: 1, handledWorkflowIDs: [], lastRerunAt: nil))
@@ -74,10 +74,51 @@ import DevHubTestSupport
         #expect(store.plan(for: 7) == nil)
         #expect(harness.ciHistory.records(for: 7).map(\.id) == [workflowID])
         #expect(harness.lastActivity?.title == "Auto re-run of #7 stopped")
-        #expect(harness.lastActivity?.detail == "No re-run: unit-tests failed on a test that is not flaky. \(CIAutoRerunStore.onlyFlakyAdvice)")
+        #expect(harness.lastActivity?.detail == "No re-run: unit-tests failed on a test not confirmed as flaky. \(CIAutoRerunStore.onlyFlakyAdvice)")
         #expect(harness.lastActivity?.outcome == .failure)
-        #expect(store.notice(for: 7)?.text == "Stopped: unit-tests failed on a test that is not flaky")
+        #expect(store.notice(for: 7)?.text == "Stopped: unit-tests failed on a test not confirmed as flaky")
         #expect(store.notice(for: 7)?.isProblem == true)
+    }
+
+    @Test func theConfiguredDiagnosticRetryIsPersistedAndNeverRepeated() async {
+        script(.failed)
+        harness.spies.ci.flakyTestsResult = .success([])
+        harness.spies.config.loadResult = ResolvedConfig(
+            project: ProjectConfig(ci: CIConfig(diagnosticRetry: true)), actions: [], tabs: [], issues: [], layers: []
+        )
+        await harness.config.reload()
+        seed(CIAutoRerunPlan(iid: 7, maxAttempts: 3, attempts: 0, handledWorkflowIDs: [], lastRerunAt: nil))
+
+        await store.check(7)
+
+        #expect(rerunCalls.count == 1)
+        #expect(store.plan(for: 7)?.usedDiagnosticRetry == true)
+        #expect(store.plan(for: 7)?.attempts == 1)
+        let saved = harness.store.decode([CIAutoRerunPlan].self, forKey: PullRequestsPreferenceKeys.autoRerun(projectID: harness.session.selectedProjectID))
+        #expect(saved?.first?.usedDiagnosticRetry == true)
+
+        script(.failed)
+        harness.spies.ci.flakyTestsResult = .success([])
+        harness.spies.ci.workflowResult = .success(CIWorkflow(id: "retry-workflow", name: "build-and-test", status: .failed, runID: "run-1", jobs: [
+            CIJob(id: "retry-job", name: "unit-tests", status: .failed, isApproval: false),
+        ]))
+        await store.check(7)
+
+        #expect(rerunCalls.count == 1)
+        #expect(store.plan(for: 7) == nil)
+        #expect(harness.ciHistory.flakyTests.isEmpty)
+    }
+
+    @Test func insightsUsesTheWorkflowProjectInsteadOfTheRemoteGuess() async {
+        script(.failed)
+        let slug = "circleci/example-org/example-project"
+        harness.spies.ci.workflowDetailsResult = .success(CIWorkflowDetails(id: workflowID, pipelineNumber: nil, projectSlug: slug, createdAt: nil, stoppedAt: nil, jobs: []))
+        seed(CIAutoRerunPlan(iid: 7, maxAttempts: 3, attempts: 0, handledWorkflowIDs: [], lastRerunAt: nil))
+
+        await store.check(7)
+
+        #expect(harness.spies.ci.calls.contains(.flakyTests(project: CIProject(checkoutPath: project.checkoutPath, slug: slug))))
+        #expect(rerunCalls.count == 1)
     }
 
     @Test func anOldFailedRunOfAWorkflowThatRunsAgainIsSkipped() async {
@@ -107,6 +148,10 @@ import DevHubTestSupport
     @Test func aFailureWithoutTestResultsStopsThePlan() async {
         script(.failed)
         harness.spies.ci.failedTestsResult = .success([])
+        harness.spies.config.loadResult = ResolvedConfig(
+            project: ProjectConfig(ci: CIConfig(diagnosticRetry: true)), actions: [], tabs: [], issues: [], layers: []
+        )
+        await harness.config.reload()
         seed(CIAutoRerunPlan(iid: 7, maxAttempts: 3, attempts: 0, handledWorkflowIDs: [], lastRerunAt: nil))
 
         await store.check(7)
@@ -163,7 +208,7 @@ import DevHubTestSupport
 
         #expect(store.plan(for: 7) == nil)
         #expect(harness.activityTitles.contains("Cannot read the flaky tests of CircleCI"))
-        #expect(harness.lastActivity?.detail == "No re-run: unit-tests failed on a test that is not flaky. \(CIAutoRerunStore.onlyFlakyAdvice)")
+        #expect(harness.lastActivity?.detail == "No re-run: unit-tests failed on a test not confirmed as flaky. \(CIAutoRerunStore.onlyFlakyAdvice)")
     }
 
     @Test func aPassingWorkflowEndsThePlan() async throws {

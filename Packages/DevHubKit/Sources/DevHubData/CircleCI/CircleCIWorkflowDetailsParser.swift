@@ -16,6 +16,7 @@ enum CircleCIWorkflowDetailsParser {
         let startedAt: String?
         let stoppedAt: String?
         let approvalRequestId: String?
+        let projectSlug: String?
     }
 
     private struct JobPage: Decodable {
@@ -33,7 +34,7 @@ enum CircleCIWorkflowDetailsParser {
         return CIWorkflowDetails(
             id: workflow.id ?? fallbackID,
             pipelineNumber: workflow.pipelineNumber,
-            projectSlug: workflow.projectSlug,
+            projectSlug: workflow.projectSlug ?? jobs.compactMap(\.projectSlug).first,
             createdAt: workflow.createdAt.flatMap(ISO8601.date(from:)),
             stoppedAt: workflow.stoppedAt.flatMap(ISO8601.date(from:)),
             jobs: jobs.compactMap(job)

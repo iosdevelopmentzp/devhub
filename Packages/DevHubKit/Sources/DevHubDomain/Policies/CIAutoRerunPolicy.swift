@@ -9,6 +9,7 @@ package enum CIAutoRerunPolicy {
         case handled
         case wait
         case rerun
+        case diagnosticRetry
         case succeeded
         case cancelled
         case exhausted
@@ -24,7 +25,7 @@ package enum CIAutoRerunPolicy {
         case stopped(String)
     }
 
-    package static func decision(for workflow: CIWorkflow, plan: CIAutoRerunPlan, failure: CIFailureKind?, now: Date) -> Decision {
+    package static func decision(for workflow: CIWorkflow, plan: CIAutoRerunPlan, failure: CIFailureKind?, now: Date, allowsDiagnosticRetry: Bool = false) -> Decision {
         if plan.handledWorkflowIDs.contains(workflow.id) {
             guard let lastRerunAt = plan.lastRerunAt, now.timeIntervalSince(lastRerunAt) < newWorkflowGrace else { return .handled }
             return .wait
@@ -34,7 +35,12 @@ package enum CIAutoRerunPolicy {
             return .succeeded
         case .failed:
             guard plan.attempts < plan.maxAttempts else { return .exhausted }
-            guard plan.onlyFlaky, let failure, failure.isFlakyOnly == false else { return .rerun }
+            guard plan.onlyFlaky else { return .rerun }
+            guard let failure else { return .wait }
+            if failure.isFlakyOnly { return .rerun }
+            if case .unconfirmedTests = failure, allowsDiagnosticRetry, plan.usedDiagnosticRetry == false, workflow.runID != nil {
+                return .diagnosticRetry
+            }
             return .stopped(failure.reason)
         case .canceled:
             return .cancelled
@@ -55,7 +61,7 @@ package enum CIAutoRerunPolicy {
             if case .stopped(let reason) = decision { return .stopped(reason) }
         }
         if decisions.contains(.cancelled) { return .cancelled }
-        if decisions.contains(.rerun) { return .rerun }
+        if decisions.contains(.rerun) || decisions.contains(.diagnosticRetry) { return .rerun }
         let open = decisions.filter { $0 != .handled }
         guard open.isEmpty == false, open.allSatisfy({ $0 == .succeeded }) else { return .wait }
         return .succeeded

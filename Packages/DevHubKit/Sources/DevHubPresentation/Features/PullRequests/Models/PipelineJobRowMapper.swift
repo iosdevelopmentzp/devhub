@@ -122,7 +122,8 @@ enum PipelineJobRowMapper {
     static func model(for job: CIJob, of workflow: CIWorkflow, link: CIWorkflowLink.Link?, review: PullRequestReviewState, words: CodeHostWords, now: Date) -> PipelineJobRowModel {
         let failedTests = review.ciFailedTests[job.id] ?? []
         let isDetailsOpen = review.openJobDetails.contains(job.id)
-        let flakyCount = FlakyTestPolicy.flakyCount(of: failedTests, in: review.ciFlakyTests)
+        let flaky = FlakyTestPolicy.scoped(review.ciFlakyTests, job: job.name, workflow: workflow.name)
+        let flakyCount = FlakyTestPolicy.flakyCount(of: failedTests, in: flaky)
         let isBusy = review.ciBusyWorkflows.contains(workflow.id)
         let waitsForApproval = job.isApproval && job.status == .manual
         let isFinished = unfinishedStatuses.contains(job.status) == false && job.status != .manual
@@ -153,7 +154,7 @@ enum PipelineJobRowMapper {
             approveHint: "Approve this job: the jobs that wait for it start (circleci run approve)",
             noteText: nil,
             flakyTag: flakyTag(flakyCount: flakyCount, failedCount: failedTests.count),
-            failedTests: failedTests.map { failedTest($0, jobID: job.id, flaky: review.ciFlakyTests, openMessages: review.openTestMessages) },
+            failedTests: failedTests.map { failedTest($0, jobID: job.id, flaky: flaky, openMessages: review.openTestMessages) },
             detailsTitle: detailsTitle(failedTests: failedTests.count, failedStep: failedStep, steps: steps),
             detailsHint: detailsHint(isOpen: isDetailsOpen, failedTests: failedTests.count, hasSteps: steps.isEmpty == false),
             isDetailsOpen: isDetailsOpen,

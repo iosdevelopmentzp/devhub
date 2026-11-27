@@ -41,7 +41,7 @@ enum PullRequestsPreferenceKeys {
     }
 
     static func flakyTests(projectID: String) -> String {
-        "gitlab.flakyTests.\(projectID)"
+        "gitlab.verifiedFlakyTests.\(projectID)"
     }
 
     static func reviewSince(projectID: String) -> String {

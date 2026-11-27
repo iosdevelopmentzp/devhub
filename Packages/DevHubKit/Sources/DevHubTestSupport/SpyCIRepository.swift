@@ -14,6 +14,7 @@ package final class SpyCIRepository: CIRepository, @unchecked Sendable {
         case downloadArtifacts(jobID: String, folderName: String, project: CIProject)
         case failedTests(jobID: String, project: CIProject)
         case flakyTests(project: CIProject)
+        case testResults(jobID: String, names: [String], project: CIProject)
         case rerun(workflowID: String, fromFailed: Bool, project: CIProject)
         case cancel(workflowID: String, project: CIProject)
         case approve(runID: String, job: String, project: CIProject)
@@ -34,6 +35,7 @@ package final class SpyCIRepository: CIRepository, @unchecked Sendable {
     private var _downloadResult: Result<String, any Error> = .success("/tmp/DevHub Artifacts/job")
     private var _failedTestsResult: Result<[CITestResult], any Error> = .success([])
     private var _flakyTestsResult: Result<[CIFlakyTest], any Error> = .success([])
+    private var _testResultsResult: Result<[CITestResult], any Error> = .success([])
     private var _actionError: (any Error)? = nil
 
     package init() {}
@@ -107,6 +109,11 @@ package final class SpyCIRepository: CIRepository, @unchecked Sendable {
         set { lock.withLock { _flakyTestsResult = newValue } }
     }
 
+    package var testResultsResult: Result<[CITestResult], any Error> {
+        get { lock.withLock { _testResultsResult } }
+        set { lock.withLock { _testResultsResult = newValue } }
+    }
+
     package var actionError: (any Error)? {
         get { lock.withLock { _actionError } }
         set { lock.withLock { _actionError = newValue } }
@@ -157,6 +164,10 @@ package final class SpyCIRepository: CIRepository, @unchecked Sendable {
 
     package func flakyTests(project: CIProject) async throws -> [CIFlakyTest] {
         try record(.flakyTests(project: project)) { try _flakyTestsResult.get() }
+    }
+
+    package func testResults(jobID: String, named names: [String], project: CIProject) async throws -> [CITestResult] {
+        try record(.testResults(jobID: jobID, names: names, project: project)) { try _testResultsResult.get() }
     }
 
     package func rerun(workflowID: String, fromFailed: Bool, project: CIProject) async throws {
