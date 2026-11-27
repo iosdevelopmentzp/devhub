@@ -13,6 +13,14 @@ import Testing
         #expect(config.home?.quickActions == ["builtin.buildRun", "clean"])
     }
 
+    @Test func decodesCircleCIProjectAndDiagnosticRetry() throws {
+        let config = try ConfigDecoding.decode(ProjectConfig.self, from: [
+            "ci": ["project": "circleci/example-org/example-project", "diagnosticRetry": true],
+        ])
+
+        #expect(config.ci == CIConfig(project: "circleci/example-org/example-project", diagnosticRetry: true))
+    }
+
     @Test func decodesThePullRequestFileGroups() throws {
         let json = """
         {

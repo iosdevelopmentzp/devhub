@@ -91,6 +91,10 @@ struct CircleCIClient {
         ["testresult", "list", jobID, "--json"]
     }
 
+    static func testResultArguments(jobID: String, named names: [String]) -> [String] {
+        testResultArguments(jobID: jobID) + ["--all"] + names.flatMap { ["--filter", "name=\($0)"] }
+    }
+
     static func flakyTestsArguments(slug: String) -> [String] {
         ["api", "api/v2/insights/\(slug)/flaky-tests"]
     }

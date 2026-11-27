@@ -120,30 +120,34 @@ final class CIAutoRerunStore: CIAutoRerunLookup {
 
     func check(_ iid: Int) async {
         guard plans[iid] != nil, checking.contains(iid) == false else { return }
+        let projectID = session.selectedProjectID
         checking.insert(iid)
         defer { checking.remove(iid) }
         do {
             let url = try await remote.codeHost()
             let details = try await repository.details(iid: iid, repository: url)
-            guard projects.hasProvider(for: details.jobs) else { return }
+            guard session.selectedProjectID == projectID, projects.hasProvider(for: details.jobs) else { return }
             let project = projects.project(for: details.jobs)
             var workflows: [CIWorkflow] = []
             for workflowID in CIPolicy.workflowIDs(of: details.jobs) {
                 workflows.append(try await ci.workflow(id: workflowID, project: project))
             }
+            guard session.selectedProjectID == projectID, Task.isCancelled == false else { return }
             loggedErrors[iid] = nil
             if notices[iid]?.isProblem == true, plans[iid] != nil {
                 notices[iid] = nil
             }
-            await act(on: CIAutoRerunPolicy.current(workflows), of: iid, project: project)
+            await act(on: CIAutoRerunPolicy.current(workflows), of: iid, project: project, jobs: details.jobs)
         } catch is CancellationError {
         } catch {
+            guard session.selectedProjectID == projectID else { return }
             report(error, of: iid)
         }
     }
 
-    private func act(on workflows: [CIWorkflow], of iid: Int, project: CIProject) async {
+    private func act(on workflows: [CIWorkflow], of iid: Int, project: CIProject, jobs: [PipelineJob]) async {
         guard let plan = plans[iid] else { return }
+        let projectID = session.selectedProjectID
         let reference = words.reference(iid)
         var testsByWorkflow: [String: [String: [CITestResult]]] = [:]
         var decisions: [CIAutoRerunPolicy.Decision] = []
@@ -152,15 +156,25 @@ final class CIAutoRerunStore: CIAutoRerunLookup {
             if plan.onlyFlaky, workflow.status == .failed, plan.handledWorkflowIDs.contains(workflow.id) == false {
                 let tests = await failedTests(of: workflow, project: project)
                 testsByWorkflow[workflow.id] = tests
-                failure = CIFailurePolicy.kind(of: workflow, failedTests: tests, flaky: FlakyTrackingPolicy.merged(insights: await flakyTests(project: project), ledger: history.flakyTests))
+                guard plans[iid] == plan, session.selectedProjectID == projectID, Task.isCancelled == false else { return }
+                await history.observe(workflow, failedTests: tests, for: iid, project: project, ci: ci, activity: activity)
+                var insights: [CIFlakyTest] = []
+                if tests.values.contains(where: { $0.isEmpty == false }),
+                   let source = await insightsProject(for: workflow, jobs: jobs, fallback: project) {
+                    insights = await flakyTests(project: source)
+                }
+                failure = CIFailurePolicy.kind(of: workflow, failedTests: tests, flaky: FlakyTrackingPolicy.merged(insights: insights, ledger: history.flakyTests))
+            } else if workflow.status == .success {
+                await history.observe(workflow, failedTests: [:], for: iid, project: project, ci: ci, activity: activity)
             }
-            decisions.append(CIAutoRerunPolicy.decision(for: workflow, plan: plan, failure: failure, now: .now))
+            guard plans[iid] == plan, session.selectedProjectID == projectID, Task.isCancelled == false else { return }
+            decisions.append(CIAutoRerunPolicy.decision(for: workflow, plan: plan, failure: failure, now: .now, allowsDiagnosticRetry: projects.allowsDiagnosticRetry))
         }
         switch CIAutoRerunPolicy.outcome(of: decisions) {
         case .wait:
             break
         case .rerun:
-            let failed = zip(workflows, decisions).filter { $0.1 == .rerun }.map(\.0)
+            let failed = zip(workflows, decisions).filter { $0.1 == .rerun || $0.1 == .diagnosticRetry }
             await rerun(failed, of: iid, project: project, failedTests: testsByWorkflow)
         case .succeeded:
             finish(iid, title: "\(words.checksTitle) of \(reference) passed", body: afterText(plan.attempts), outcome: .success, symbol: .rerun, notice: "\(words.checksTitle) passed")
@@ -169,33 +183,39 @@ final class CIAutoRerunStore: CIAutoRerunLookup {
         case .exhausted:
             finish(iid, title: "Auto re-run of \(reference) gave up", body: "The \(words.checks) failed again after \(CountText.count(plan.maxAttempts, "re-run", "re-runs"))", outcome: .failure, symbol: .stopped, notice: "Gave up after \(CountText.count(plan.maxAttempts, "re-run", "re-runs"))")
         case .stopped(let reason):
-            for (workflow, decision) in zip(workflows, decisions) {
-                guard case .stopped = decision else { continue }
-                history.remember(workflow, failedTests: testsByWorkflow[workflow.id] ?? [:], for: iid)
-            }
             finish(iid, title: "Auto re-run of \(reference) stopped", body: "No re-run: \(reason). \(Self.onlyFlakyAdvice)", outcome: .failure, symbol: .stopped, notice: "Stopped: \(reason)")
         }
     }
 
-    private func rerun(_ workflows: [CIWorkflow], of iid: Int, project: CIProject, failedTests: [String: [String: [CITestResult]]]) async {
+    private func rerun(_ workflows: [(CIWorkflow, CIAutoRerunPolicy.Decision)], of iid: Int, project: CIProject, failedTests: [String: [String: [CITestResult]]]) async {
         let reference = words.reference(iid)
+        let projectID = session.selectedProjectID
         var didRerun = false
-        for workflow in workflows {
+        for (workflow, decision) in workflows {
             guard let plan = plans[iid], plan.attempts < plan.maxAttempts else { break }
+            let diagnostic = decision == .diagnosticRetry
+            if diagnostic, plan.usedDiagnosticRetry { continue }
             let tests: [String: [CITestResult]]
             if let known = failedTests[workflow.id] {
                 tests = known
             } else {
                 tests = await self.failedTests(of: workflow, project: project)
             }
-            history.remember(workflow, failedTests: tests, for: iid)
+            guard plans[iid] == plan, session.selectedProjectID == projectID, Task.isCancelled == false else { break }
+            await history.observe(workflow, failedTests: tests, for: iid, project: project, ci: ci, activity: activity)
+            guard plans[iid] == plan, session.selectedProjectID == projectID, Task.isCancelled == false else { break }
+            if diagnostic {
+                plans[iid]?.usedDiagnosticRetry = true
+                save()
+            }
             do {
                 try await ci.rerun(workflowID: workflow.id, fromFailed: true, project: project)
             } catch {
+                guard session.selectedProjectID == projectID else { break }
                 report(error, of: iid)
                 continue
             }
-            guard var updated = plans[iid] else { break }
+            guard var updated = plans[iid], session.selectedProjectID == projectID else { break }
             updated.attempts += 1
             updated.handledWorkflowIDs.insert(workflow.id)
             updated.lastRerunAt = .now
@@ -203,11 +223,25 @@ final class CIAutoRerunStore: CIAutoRerunLookup {
             save()
             didRerun = true
             let title = "Re-run \(updated.attempts) of \(updated.maxAttempts): \(workflow.name) of \(reference)"
-            activity.log(title, detail: "The failed jobs run again (circleci workflow rerun --from-failed)", outcome: .info, kind: .requestChecks, target: .pullRequest(iid: iid))
+            let detail = diagnostic ? "One diagnostic re-run to check unconfirmed tests" : "The failed jobs run again (circleci workflow rerun --from-failed)"
+            activity.log(title, detail: detail, outcome: .info, kind: .requestChecks, target: .pullRequest(iid: iid))
             notifier.notify(.requestChecks, symbol: .rerun, title: title, body: nil, target: .pullRequest(iid: iid))
         }
         if didRerun {
             events.post(.pullRequestChecksChanged(iid: iid))
+        }
+    }
+
+    private func insightsProject(for workflow: CIWorkflow, jobs: [PipelineJob], fallback: CIProject) async -> CIProject? {
+        guard projects.configuredSlug == nil else { return fallback }
+        do {
+            let details = try await ci.workflowDetails(id: workflow.id, project: fallback)
+            return projects.project(for: jobs, workflowSlug: details.projectSlug)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            activity.log("Cannot identify the CircleCI project", detail: error.localizedDescription, outcome: .failure)
+            return nil
         }
     }
 
@@ -224,7 +258,7 @@ final class CIAutoRerunStore: CIAutoRerunLookup {
     }
 
     private func flakyTests(project: CIProject) async -> [CIFlakyTest] {
-        if let flakyCache, Date.now.timeIntervalSince(flakyCache.readAt) < Self.flakyListAge {
+        if let flakyCache, flakyCache.project == project, Date.now.timeIntervalSince(flakyCache.readAt) < Self.flakyListAge {
             return flakyCache.tests
         }
         var tests: [CIFlakyTest] = []
@@ -238,13 +272,13 @@ final class CIAutoRerunStore: CIAutoRerunLookup {
                 activity.log("Cannot read the flaky tests of CircleCI", detail: message, outcome: .failure)
             }
         }
-        flakyCache = FlakyCache(tests: tests, readAt: .now)
+        flakyCache = FlakyCache(project: project, tests: tests, readAt: .now)
         return tests
     }
 
     static func modeText(onlyFlaky: Bool) -> String {
         onlyFlaky
-            ? "A re-run happens only when every failed test is flaky. A failure on another test or without test results stops the plan"
+            ? "A re-run requires confirmed flaky tests unless the project allows one diagnostic re-run. A failure without test results stops the plan"
             : "A re-run happens after every failure"
     }
 
@@ -305,6 +339,7 @@ final class CIAutoRerunStore: CIAutoRerunLookup {
 }
 
 private struct FlakyCache {
+    let project: CIProject
     let tests: [CIFlakyTest]
     let readAt: Date
 }

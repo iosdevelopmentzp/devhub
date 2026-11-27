@@ -77,6 +77,13 @@ struct CircleCIRepository: CIRepository {
         return try CircleCITestResultParser.results(from: data)
     }
 
+    func testResults(jobID: String, named names: [String], project: CIProject) async throws -> [CITestResult] {
+        guard names.isEmpty == false else { return [] }
+        let searched = Set(names)
+        let data = try await client.run(CircleCIClient.testResultArguments(jobID: jobID, named: names), project: project)
+        return try CircleCITestResultParser.results(from: data).filter { searched.contains($0.name) }
+    }
+
     func flakyTests(project: CIProject) async throws -> [CIFlakyTest] {
         guard let slug = project.slug, slug.isEmpty == false else { return [] }
         let data = try await client.run(CircleCIClient.flakyTestsArguments(slug: slug), project: project)

@@ -6,10 +6,11 @@ enum CIHistoryRowMapper {
     static func model(for record: CIWorkflowRecord, flaky: [CIFlakyTest], isOpen: Bool, openTestMessages: Set<String>, words: CodeHostWords) -> CIHistoryRowModel {
         let status = record.workflow.status
         let failedJobs = record.failedJobs.map { job in
-            CIHistoryRowModel.FailedJob(
+            let scopedFlaky = FlakyTestPolicy.scoped(flaky, job: job.name, workflow: record.workflow.name)
+            return CIHistoryRowModel.FailedJob(
                 id: job.id,
                 title: job.name,
-                tests: (record.failedTests[job.id] ?? []).map { PipelineJobRowMapper.failedTest($0, jobID: job.id, flaky: flaky, openMessages: openTestMessages) }
+                tests: (record.failedTests[job.id] ?? []).map { PipelineJobRowMapper.failedTest($0, jobID: job.id, flaky: scopedFlaky, openMessages: openTestMessages) }
             )
         }
         return CIHistoryRowModel(

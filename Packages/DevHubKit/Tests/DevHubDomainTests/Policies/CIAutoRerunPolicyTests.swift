@@ -31,7 +31,8 @@ import Testing
     }
 
     @Test func aFailedWorkflowRunsAgainWhileAttemptsAreLeft() {
-        #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: plan(attempts: 2), failure: nil, now: now) == .rerun)
+        #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: plan(attempts: 2), failure: .allFlaky(testCount: 1), now: now) == .rerun)
+        #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: plan(attempts: 2), failure: nil, now: now) == .wait)
         #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: plan(attempts: 3), failure: nil, now: now) == .exhausted)
     }
 
@@ -76,7 +77,7 @@ import Testing
         let any = CIAutoRerunPlan(iid: 7, maxAttempts: 3, attempts: 0, handledWorkflowIDs: [], lastRerunAt: nil, onlyFlaky: false)
 
         #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: flakyOnly, failure: .allFlaky(testCount: 2), now: now) == .rerun)
-        #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: flakyOnly, failure: .realTests(job: "unit-tests", count: 1), now: now) == .stopped("unit-tests failed on a test that is not flaky"))
+        #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: flakyOnly, failure: .unconfirmedTests(job: "unit-tests", count: 1), now: now) == .stopped("unit-tests failed on a test not confirmed as flaky"))
         #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: flakyOnly, failure: .noTests(job: "build"), now: now) == .stopped("build failed without test results"))
         #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: any, failure: .noTests(job: "build"), now: now) == .rerun)
         #expect(CIAutoRerunPolicy.decision(for: workflow(.failed), plan: plan(attempts: 3), failure: .noTests(job: "build"), now: now) == .exhausted)

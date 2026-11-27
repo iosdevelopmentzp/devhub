@@ -69,7 +69,7 @@ final class PullRequestDetailStore {
     @ObservationIgnored private var loading: Set<PullRequestSummary.ID> = []
     @ObservationIgnored private var fingerprints: [PullRequestSummary.ID: [String: String]] = [:]
     @ObservationIgnored private var ciLoading: Set<String> = []
-    @ObservationIgnored private var ciFlakyLoaded = false
+    @ObservationIgnored private var ciFlakyLoadedFor: CIProject?
     @ObservationIgnored private var subscription: SubscriptionToken?
 
     private static let failedTestJobLimit = 5
@@ -806,9 +806,9 @@ final class PullRequestDetailStore {
             ciWorkflows[workflowID] = workflow
             ciWorkflowErrors[workflowID] = nil
             await loadCIWorkflowDetails(workflowID, project: project)
-            await loadCIFailedTests(of: workflow, project: project)
+            await loadCIFailedTests(of: workflow, project: insightsProject(for: workflow, fallback: project))
             await loadCIJobSteps(of: workflow, project: project)
-            history.remember(workflow, failedTests: ciFailedTests, for: id)
+            await history.observe(workflow, failedTests: ciFailedTests, for: id, project: project, ci: ci, activity: activity)
             pollCIWorkflow(workflow, project: project, of: id)
         } catch {
             ciWorkflowErrors[workflowID] = error.localizedDescription
@@ -822,6 +822,13 @@ final class PullRequestDetailStore {
         } catch {
             activity.log("Cannot read the job details of the CircleCI workflow", detail: error.localizedDescription, outcome: .failure)
         }
+    }
+
+    private func insightsProject(for workflow: CIWorkflow, fallback: CIProject) -> CIProject {
+        if let slug = projects.configuredSlug ?? ciWorkflowDetails[workflow.id]?.projectSlug {
+            return CIProject(checkoutPath: fallback.checkoutPath, slug: slug)
+        }
+        return fallback
     }
 
     private func loadCIJobSteps(of workflow: CIWorkflow, project: CIProject) async {
@@ -857,9 +864,9 @@ final class PullRequestDetailStore {
                         await loadCIWorkflowDetails(workflow.id, project: project)
                     }
                     guard Self.pollsWorkflow(latest.status) == false else { continue }
-                    await loadCIFailedTests(of: latest, project: project)
+                    await loadCIFailedTests(of: latest, project: insightsProject(for: latest, fallback: project))
                     await loadCIJobSteps(of: latest, project: project)
-                    history.remember(latest, failedTests: ciFailedTests, for: id)
+                    await history.observe(latest, failedTests: ciFailedTests, for: id, project: project, ci: ci, activity: activity)
                     ciPolls[workflow.id] = nil
                     activity.log("CircleCI: \(latest.name.isEmpty ? "the workflow" : latest.name) \(Self.endWord(latest.status))", detail: "", outcome: latest.status == .failed ? .failure : .success)
                     events.post(.pullRequestChecksChanged(iid: id))
@@ -939,13 +946,16 @@ final class PullRequestDetailStore {
                 activity.log("Cannot read the failed tests of \(job.name)", detail: error.localizedDescription, outcome: .failure)
             }
         }
-        let hasFailedTests = failedJobs.contains { (ciFailedTests[$0.id] ?? []).isEmpty == false }
-        guard hasFailedTests, ciFlakyLoaded == false else { return }
-        ciFlakyLoaded = true
+        let hasFailedTests = workflow.jobs.contains { (ciFailedTests[$0.id] ?? []).isEmpty == false }
+        guard hasFailedTests, ciFlakyLoadedFor != project else { return }
+        ciFlakyLoadedFor = project
+        ciFlakyTests = []
         do {
-            ciFlakyTests = try await ci.flakyTests(project: project)
+            let flaky = try await ci.flakyTests(project: project)
+            guard ciFlakyLoadedFor == project else { return }
+            ciFlakyTests = flaky
         } catch {
-            ciFlakyLoaded = false
+            if ciFlakyLoadedFor == project { ciFlakyLoadedFor = nil }
             activity.log("Cannot read the flaky tests of the project", detail: error.localizedDescription, outcome: .failure)
         }
     }
@@ -987,6 +997,6 @@ final class PullRequestDetailStore {
         ciFailedTests = [:]
         ciFlakyTests = []
         ciBusyWorkflows = []
-        ciFlakyLoaded = false
+        ciFlakyLoadedFor = nil
     }
 }

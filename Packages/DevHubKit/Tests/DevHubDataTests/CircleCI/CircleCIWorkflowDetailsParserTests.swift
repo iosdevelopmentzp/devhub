@@ -32,4 +32,11 @@ import Testing
             try CircleCIWorkflowDetailsParser.details(workflow: Data("{".utf8), jobs: Data("[]".utf8), id: "w1")
         }
     }
+
+    @Test func aJobsProjectSlugFillsInMissingWorkflowMetadata() throws {
+        let jobs = Data(#"{"items":[{"id":"j1","project_slug":"circleci/example-org/example-project"}]}"#.utf8)
+        let details = try CircleCIWorkflowDetailsParser.details(workflow: Data("{}".utf8), jobs: jobs, id: "w1")
+
+        #expect(details.projectSlug == "circleci/example-org/example-project")
+    }
 }

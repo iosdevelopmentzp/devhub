@@ -15,6 +15,7 @@ final class ConfigStore: CustomTabLookup {
     @ObservationIgnored private let refreshTask = RefreshTask()
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     @ObservationIgnored private var watchedPath: String?
+    @ObservationIgnored private var resolvedProjectPath: String?
     @ObservationIgnored private var subscription: SubscriptionToken?
 
     init(repository: any ConfigRepository, session: ProjectSession, events: AppEvents) {
@@ -36,6 +37,11 @@ final class ConfigStore: CustomTabLookup {
 
     var config: ProjectConfig {
         resolved.project
+    }
+
+    var ciConfig: CIConfig? {
+        guard session.hasProject, resolvedProjectPath == session.selectedProject.path else { return nil }
+        return resolved.project.ci
     }
 
     var customTabs: [TabConfig] {
@@ -66,6 +72,7 @@ final class ConfigStore: CustomTabLookup {
     func reload() async {
         guard session.hasProject else {
             stopWatching()
+            resolvedProjectPath = nil
             guard resolved != .empty else { return }
             resolved = .empty
             events.post(.configChanged)
@@ -79,7 +86,9 @@ final class ConfigStore: CustomTabLookup {
             defer { isLoading = false }
             let loaded = await repository.load(projectPath: path)
             try Task.checkCancellation()
-            guard session.selectedProject.path == path, loaded != resolved else { return }
+            guard session.selectedProject.path == path else { return }
+            resolvedProjectPath = path
+            guard loaded != resolved else { return }
             resolved = loaded
             events.post(.configChanged)
         }

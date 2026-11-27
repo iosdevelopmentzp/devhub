@@ -55,7 +55,7 @@ import Testing
 
         toaster.show("Saved")
 
-        try await waitUntil(timeout: .seconds(4)) { toaster.text == nil }
+        try await waitUntil { toaster.text == nil }
     }
 
     private func makeToaster() -> Toaster {

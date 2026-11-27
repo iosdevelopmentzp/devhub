@@ -51,6 +51,10 @@ struct MockCIRepository: CIRepository {
         MockData.ciFlakyTests
     }
 
+    func testResults(jobID: String, named names: [String], project: CIProject) async throws -> [CITestResult] {
+        []
+    }
+
     func rerun(workflowID: String, fromFailed: Bool, project: CIProject) async throws {
         try? await Task.sleep(for: .milliseconds(300))
     }

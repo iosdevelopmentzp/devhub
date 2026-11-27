@@ -24,10 +24,10 @@ import Testing
         #expect(kind.isFlakyOnly)
     }
 
-    @Test func aTestThatIsNotFlakyIsARealFailure() {
+    @Test func aMissingMatchIsUnconfirmed() {
         let kind = CIFailurePolicy.kind(of: workflow([unitTests]), failedTests: ["j1": [test("testRetry"), test("testBadge")]], flaky: flaky)
 
-        #expect(kind == .realTests(job: "unit-tests", count: 1))
+        #expect(kind == .unconfirmedTests(job: "unit-tests", count: 1))
         #expect(kind.isFlakyOnly == false)
     }
 
@@ -41,8 +41,14 @@ import Testing
     }
 
     @Test func theFirstFailedJobThatIsNotFlakyDecides() {
-        let kind = CIFailurePolicy.kind(of: workflow([unitTests, build]), failedTests: ["j1": [test("testRetry")]], flaky: flaky)
+        let kind = CIFailurePolicy.kind(of: workflow([unitTests, build]), failedTests: ["j1": [test("testBadge")]], flaky: flaky)
 
         #expect(kind == .noTests(job: "build"))
+    }
+
+    @Test func aMatchFromAnotherJobDoesNotConfirmFlakiness() {
+        let kind = CIFailurePolicy.kind(of: workflow([build]), failedTests: ["j2": [test("testRetry")]], flaky: flaky)
+
+        #expect(kind == .unconfirmedTests(job: "build", count: 1))
     }
 }

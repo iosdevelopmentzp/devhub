@@ -7,6 +7,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 ## [Unreleased]
 
 ### Added
+- Pull Requests: `ci.diagnosticRetry` can allow one diagnostic re-run per plan. DevHub records a flake only when the same test is reported as passing in a later run of the same job and pipeline. Old inferred counts are no longer used.
 - Pull Requests: the last end of an auto re-run shows next to the button ("Stopped: unit-tests failed on 3 tests that are not flaky", "Checks passed"), with the full text in the hint. A read error while the plan is on shows there too. Before, the button only went back to "Auto re-run" while the panel was open, because the notification shows only when the panel is closed.
 - Notifications: an emoji before the title shows the result at a glance: ✅ built or tests passed, 🚀 launched, ❌ failed, 🟢 or 🔴 checks of a request, 👍 approved, 🎉 merged, 💬 comments, 👀 review request, 📥 Inbox, 💥 crash and more. Settings → Notifications → "Emoji in titles" turns it off.
 - Git: a Hidden section lists the tracked files whose changes git does not show (`git update-index --skip-worktree` or `--assume-unchanged`). Each file shows its flags and whether it changed on disk, and a click shows the hidden diff against the index. "Hide a File…" sets a flag on picked files, and "Hide Changes from Git" in the menu of a changed file in Changes sets skip-worktree. "Track Again" clears the flags; "Stash Changes and Track Again" puts the changes of that one file into a stash first, and "Discard Changes and Track Again…" restores the file after a confirmation.
@@ -32,6 +33,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Pull requests: find in diffs. A field above the details of the request window (⌘F) and a magnifier in the header of the details pane (⌥⌘F) find text in the diffs of every listed file, open or folded. The open diffs mark every match; Return or ⌘G goes to the next match and ⇧⌘G to the previous one, which opens its file and scrolls to its line. Esc clears the field in the window and closes the bar in the pane.
 
 ### Changed
+- Pull Requests: CircleCI flaky detection uses the workflow's project and reads both Insights response formats. A test missing from Insights and local history is unconfirmed, not known to be stable.
 - Pull Requests: the State picker starts at Open on each launch. DevHub no longer remembers the last state, so a list never opens on Merged, Closed or Any state by surprise. The scope and the filters are still remembered.
 - Window: the pin button turns the menu bar panel into the normal window, at the same place, and the pin button in the window turns it back into the panel. Before, the pin opened a separate window that stayed above every other app, the menu bar icon could not close it, and after a close the panel came back instead of the window.
 - Window mode: the menu bar icon and the global shortcut hide the window only when it is in front. When it is behind other windows, minimized, hidden or on another desktop, they bring it to the current desktop and make it active. An open popover in the window no longer stops the icon from hiding it.
@@ -56,6 +58,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Launch profiles: `routes` send a path prefix to another real server, for HTTP and WebSocket, for example `/socket.io/` to a socket host.
 
 ### Infrastructure
+- Tests: the toast test waits with the default limit of 10 seconds. With 4 seconds it failed in some full runs, when the main actor was busy with other suites.
 - Debug switch `DEVHUB_TICKET=<key>` opens the details of a ticket in Utils → Tickets for a headless snapshot.
 - Debug launch: `DEVHUB_PULL_REQUEST_WINDOW=1` waits until the request list has the request (up to 30 s) before it opens the window; `DEVHUB_REVEAL_FILE=*` opens every file of the request.
 - Debug launch: `DEVHUB_FIND=<text>` puts the text into the find field of the request and goes to the first match.

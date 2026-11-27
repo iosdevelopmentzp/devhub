@@ -67,12 +67,18 @@ import DevHubTestSupport
         CIWorkflow(id: id, name: "build", status: status, runID: "pipeline-1", jobs: [CIJob(id: "job-\(id)", name: "unit-tests", status: status, isApproval: false)])
     }
 
-    @Test func aTestThatPassesInARerunOfTheSameCommitFlakesOnce() {
+    @Test func aTestThatPassesInARerunOfTheSameCommitFlakesOnce() async {
         history.remember(run("w1", status: .failed), failedTests: ["job-w1": [test]], for: 7)
+        harness.spies.ci.testResultsResult = .success([
+            CITestResult(className: test.className, name: test.name, result: "success", runTime: 1, message: nil),
+        ])
+        let project = CIProject(checkoutPath: harness.worktrees.mainCheckoutPath, slug: "gh/example/app")
+        let rerun = run("w2", status: .success)
 
-        history.remember(run("w2", status: .success), failedTests: [:], for: 7)
-        history.remember(run("w2", status: .success), failedTests: [:], for: 7)
+        await history.observe(rerun, failedTests: [:], for: 7, project: project, ci: harness.spies.ci, activity: harness.activity)
+        await history.observe(rerun, failedTests: [:], for: 7, project: project, ci: harness.spies.ci, activity: harness.activity)
 
+        #expect(harness.spies.ci.calls == [.testResults(jobID: "job-w2", names: ["testRetry"], project: project)])
         #expect(harness.flakyTests.records.map(\.timesFlaked) == [1])
         #expect(history.flakyTests == [CIFlakyTest(className: "LoginTests", name: "testRetry", jobName: "unit-tests", workflowName: "build", timesFlaked: 1, source: .devhub)])
     }

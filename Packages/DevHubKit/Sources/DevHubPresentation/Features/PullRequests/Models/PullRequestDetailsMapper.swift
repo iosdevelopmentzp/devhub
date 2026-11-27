@@ -136,7 +136,7 @@ enum PullRequestDetailsMapper {
 
     static let ciDiagnosticsHint = "CI diagnostics for a bug report: the CircleCI commands DevHub ran with their output, the workflow states, the tool state and the recent CI failures. Project names, branches, logins, the home folder and the words of the anonymity list are replaced before the text leaves DevHub"
 
-    static let onlyFlakyHint = "On: a re-run only when every failed test is in the flaky list of CircleCI Insights; a failure on another test or without test results stops the plan. Off: a re-run after every failure. Insights has no flaky list for a GitLab project or a GitHub App project, so turn it off there"
+    static let onlyFlakyHint = "On: re-run confirmed flaky failures, unless the project allows one diagnostic re-run. Jobs without test results stop the plan. Off: re-run after every failure."
 
     static func commentBox(summary: PullRequestSummary, review: PullRequestReviewState, words: CodeHostWords) -> PullRequestCommentBoxModel {
         let reference = words.reference(summary.iid)

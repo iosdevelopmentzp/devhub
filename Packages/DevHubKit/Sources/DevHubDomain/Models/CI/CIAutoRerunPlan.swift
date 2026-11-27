@@ -7,6 +7,7 @@ package struct CIAutoRerunPlan: Hashable, Sendable, Codable {
     package var handledWorkflowIDs: Set<String>
     package var lastRerunAt: Date?
     package var onlyFlaky = true
+    package var usedDiagnosticRetry = false
 
     private enum CodingKeys: String, CodingKey {
         case iid
@@ -15,6 +16,7 @@ package struct CIAutoRerunPlan: Hashable, Sendable, Codable {
         case handledWorkflowIDs
         case lastRerunAt
         case onlyFlaky
+        case usedDiagnosticRetry
     }
 
     package init(iid: Int, maxAttempts: Int, attempts: Int, handledWorkflowIDs: Set<String>, lastRerunAt: Date?, onlyFlaky: Bool = true) {
@@ -34,6 +36,7 @@ package struct CIAutoRerunPlan: Hashable, Sendable, Codable {
         handledWorkflowIDs = try container.decode(Set<String>.self, forKey: .handledWorkflowIDs)
         lastRerunAt = try container.decodeIfPresent(Date.self, forKey: .lastRerunAt)
         onlyFlaky = try container.decodeIfPresent(Bool.self, forKey: .onlyFlaky) ?? true
+        usedDiagnosticRetry = try container.decodeIfPresent(Bool.self, forKey: .usedDiagnosticRetry) ?? false
     }
 
     package var attemptsLeft: Int {
