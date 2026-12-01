@@ -2,8 +2,10 @@ import Foundation
 
 package enum BuiltinAction: String, CaseIterable, Hashable, Sendable {
     case buildRun
-    case runAttach
+    case buildAttach = "runAttach"
     case build
+    case runLastBuild
+    case attachLastBuild
     case openEditor
     case openFolder
     case terminal
@@ -12,7 +14,7 @@ package enum BuiltinAction: String, CaseIterable, Hashable, Sendable {
     case newPullRequest
     case pullRequests
 
-    package static let homeDefaults = allCases.filter { $0 != .pullRequests && $0 != .build }
+    package static let homeDefaults = allCases.filter { [.pullRequests, .build, .runLastBuild, .attachLastBuild].contains($0) == false }
 
     package var id: String {
         "builtin.\(rawValue)"

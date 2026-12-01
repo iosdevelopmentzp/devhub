@@ -76,10 +76,14 @@ final class AppActions {
         switch builtin {
         case .buildRun:
             buildAndRun()
-        case .runAttach:
-            runAndAttach()
+        case .buildAttach:
+            buildAndAttach()
         case .build:
             buildOnly()
+        case .runLastBuild:
+            runLastBuild()
+        case .attachLastBuild:
+            attachLastBuild()
         case .openEditor:
             openInXcode(path: path)
         case .openFolder:
@@ -139,9 +143,19 @@ final class AppActions {
         build.run(on: simulatorID)
     }
 
-    func runAndAttach() {
+    func buildAndAttach() {
         navigator.show(.simulators)
-        build.runAndAttach()
+        build.buildAndAttach()
+    }
+
+    func runLastBuild() {
+        navigator.show(.simulators)
+        build.runLastBuild()
+    }
+
+    func attachLastBuild() {
+        navigator.show(.simulators)
+        build.attachLastBuild()
     }
 
     func selectBuildTarget(_ simulatorID: Simulator.ID) {

@@ -45,7 +45,7 @@ An action below shows an operation card in the tray at the bottom of the tab: th
 | Tile | What it does | Command |
 |---|---|---|
 | Build & Run | Shows the Simulators tab and starts Build & Run with the run bar options | see the Simulators tab |
-| Run & Attach | Shows the Simulators tab, builds, launches and attaches Xcode | see the Simulators tab |
+| Build & Attach | Shows the Simulators tab, builds, launches and attaches Xcode. The id is `builtin.runAttach` | see the Simulators tab |
 | Open in Xcode | Same as the Xcode button, for the main checkout | `open -a Xcode <container>` |
 | Open folder | Opens the main checkout in Finder | `NSWorkspace.open` |
 | Terminal here | Opens the terminal app in the main checkout | `open -a <terminal> <path>` |
@@ -54,8 +54,10 @@ An action below shows an operation card in the tray at the bottom of the tab: th
 | New Pull Request | Opens the web page that creates a request from the branch of the main checkout into the base branch. It does not open the form inside DevHub | GitHub: `<web>/compare/<base>...<branch>?expand=1`; GitLab: `<web>/-/merge_requests/new?merge_request[source_branch]=<branch>&merge_request[target_branch]=<base>` |
 | Pull Requests | Shows the Pull Requests tab. Only when it is listed in `home.quickActions` | — |
 | Build | Shows the Simulators tab and builds with the run bar options, without an install or a launch. Only when it is listed in `home.quickActions` | see the Simulators tab |
+| Run Last Build | Shows the Simulators tab, installs the last build and launches it, without a build. Only when `builtin.runLastBuild` is listed in `home.quickActions` | see the Simulators tab |
+| Attach Last Build | The same, then attaches Xcode. Only when `builtin.attachLastBuild` is listed in `home.quickActions` | see the Simulators tab |
 
-Build & Run, Run & Attach and Build are disabled while a build runs.
+Build & Run, Build & Attach, Build, Run Last Build and Attach Last Build are disabled while a build runs.
 
 ### Config actions (tiles and script rows)
 

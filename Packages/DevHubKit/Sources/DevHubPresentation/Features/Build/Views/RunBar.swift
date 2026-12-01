@@ -92,6 +92,7 @@ struct RunBar: View {
         }
         .animation(.snappy(duration: 0.2), value: build.isRunning)
         .task { await xcodes.refreshIfNeeded() }
+        .task(id: build.lastBuildKey) { build.refreshLastBuild() }
     }
 
     private var model: RunBarModel {
@@ -104,6 +105,7 @@ struct RunBar: View {
             mockState: target.flatMap { mockServerStore.states[$0.id] },
             hasLog: build.hasLog,
             isLoadingSimulators: simulators.isLoading,
+            lastBuild: build.lastBuild,
             isCommandProject: build.isCommandProject
         )
     }
@@ -256,24 +258,71 @@ struct RunBar: View {
                 .hint(build.isCommandProject ? "Run build.command only, without run.command and without a launch (⌘B)" : "Build only: compile without an install or a launch (⌘B). The app path is in the build log")
                 .disabled(model.canRun == false)
                 Button {
-                    appActions.runAndAttach()
+                    appActions.buildAndAttach()
                 } label: {
-                    Label("Run & Attach", systemImage: "ladybug.fill")
+                    Label("Build & Attach", systemImage: "ladybug.fill")
                 }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .hint(model.attachHint)
                 .disabled(model.canAttach == false)
-                Button {
-                    appActions.buildAndRun()
-                } label: {
-                    Label("Build & Run", systemImage: "play.fill")
+                HStack(spacing: 2) {
+                    Button {
+                        appActions.buildAndRun()
+                    } label: {
+                        Label("Build & Run", systemImage: "play.fill")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .hint(model.runHint)
+                    lastBuildMenu(model)
                 }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut("r")
-                .hint(model.runHint)
                 .disabled(model.canRun == false)
+                .background(runShortcuts(model))
             }
         }
+    }
+
+    private func lastBuildMenu(_ model: RunBarModel) -> some View {
+        Menu {
+            Section(model.lastBuildTitle) {
+                Button("Run Last Build", systemImage: "play.circle") {
+                    appActions.runLastBuild()
+                }
+                .disabled(model.canRunLastBuild == false)
+                Button("Attach Last Build", systemImage: "ladybug.circle") {
+                    appActions.attachLastBuild()
+                }
+                .disabled(model.canRunLastBuild == false)
+            }
+        } label: {
+            Image(systemName: "chevron.down")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 23)
+                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .hint(model.lastBuildHint)
+    }
+
+    private func runShortcuts(_ model: RunBarModel) -> some View {
+        ZStack {
+            Button("") { appActions.buildAndRun() }
+                .keyboardShortcut("r")
+                .disabled(model.canRun == false)
+            Button("") { appActions.runLastBuild() }
+                .keyboardShortcut("r", modifiers: [.command, .control])
+                .disabled(model.canRunLastBuild == false)
+            Button("") { appActions.attachLastBuild() }
+                .keyboardShortcut("r", modifiers: [.command, .control, .shift])
+                .disabled(model.canRunLastBuild == false)
+        }
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func outcomeRow(_ outcome: RunBarModel.Outcome, canShowLog: Bool) -> some View {

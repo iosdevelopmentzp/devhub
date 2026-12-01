@@ -14,10 +14,12 @@ final class BuildStore: BuildLookup {
     private(set) var isLoadingSchemeSuggestions = false
     private(set) var hasLog = false
     private(set) var issues: [BuildIssue] = []
+    private(set) var lastBuild: LastBuild?
     @ObservationIgnored private var buildLog = BuildLog(maxLines: 20_000, trimSlack: 2_000)
 
     @ObservationIgnored let repository: any BuildRepository
     @ObservationIgnored let buildAndRun: BuildAndRunUseCase
+    @ObservationIgnored let lastBuildRun: RunLastBuildUseCase
     @ObservationIgnored let commandRun: CommandRunUseCase
     @ObservationIgnored private let prepareCheckout: PrepareBuildCheckoutUseCase
     @ObservationIgnored let config: ConfigStore
@@ -43,6 +45,7 @@ final class BuildStore: BuildLookup {
     init(
         repository: any BuildRepository,
         buildAndRun: BuildAndRunUseCase,
+        lastBuildRun: RunLastBuildUseCase,
         commandRun: CommandRunUseCase,
         prepareCheckout: PrepareBuildCheckoutUseCase,
         config: ConfigStore,
@@ -59,6 +62,7 @@ final class BuildStore: BuildLookup {
     ) {
         self.repository = repository
         self.buildAndRun = buildAndRun
+        self.lastBuildRun = lastBuildRun
         self.commandRun = commandRun
         self.prepareCheckout = prepareCheckout
         self.config = config
@@ -222,10 +226,13 @@ final class BuildStore: BuildLookup {
     enum Goal {
         case build
         case run
-        case runAndAttach
+        case buildAndAttach
+        case runLastBuild
+        case attachLastBuild
 
+        var buildsApp: Bool { self == .build || self == .run || self == .buildAndAttach }
         var launchesApp: Bool { self != .build }
-        var attachesDebugger: Bool { self == .runAndAttach }
+        var attachesDebugger: Bool { self == .buildAndAttach || self == .attachLastBuild }
     }
 
     func run() {
@@ -236,17 +243,33 @@ final class BuildStore: BuildLookup {
         run(goal: .build)
     }
 
-    func runAndAttach() {
-        guard isCommandProject == false else {
-            activity.log("Run & Attach needs an Xcode project", detail: "This project builds with build.command and run.command.", outcome: .failure)
-            return
+    func buildAndAttach() {
+        guard canAttach(action: "Build & Attach") else { return }
+        run(goal: .buildAndAttach)
+    }
+
+    func runLastBuild() {
+        guard canUseLastBuild(action: "Run Last Build") else { return }
+        run(goal: .runLastBuild)
+    }
+
+    func attachLastBuild() {
+        guard canUseLastBuild(action: "Attach Last Build"), canAttach(action: "Attach Last Build") else { return }
+        run(goal: .attachLastBuild)
+    }
+
+    func refreshLastBuild() {
+        let found = target.flatMap { target in
+            isCommandProject ? nil : repository.lastBuild(
+                projectPath: sourcePath,
+                container: container,
+                scheme: state.scheme,
+                configuration: state.configuration,
+                isPhysicalDevice: target.isPhysical
+            )
         }
-        guard target?.isPhysical != true else {
-            activity.log("Run & Attach is not available on a physical device yet", detail: "Use Build & Run, then attach Xcode by hand.", outcome: .failure)
-            return
-        }
-        guard ensureAccessibility() else { return }
-        run(goal: .runAndAttach)
+        guard found != lastBuild else { return }
+        lastBuild = found
     }
 
     func writeFixPrompt() async -> String? {
@@ -292,7 +315,7 @@ final class BuildStore: BuildLookup {
             guard let self else { return }
             var launchRecord: LaunchRecord?
             do {
-                let prepared = try await prepare()
+                let prepared = goal.buildsApp ? try await prepare() : currentCheckout
                 try Task.checkCancellation()
                 logPrepared(prepared)
                 lastSourcePath = prepared.path
@@ -310,7 +333,7 @@ final class BuildStore: BuildLookup {
                     launchesApp: goal.launchesApp,
                     isPhysicalDevice: simulator.isPhysical
                 )
-                for try await event in events(for: request, prepared: prepared, simulator: simulator) {
+                for try await event in events(for: request, goal: goal, prepared: prepared, simulator: simulator) {
                     if case .launched(let record) = event {
                         launchRecord = record
                     }
@@ -323,18 +346,20 @@ final class BuildStore: BuildLookup {
                 case .build:
                     activity.log("Built \(scheme)", detail: "\(configuration) · \(sourceName)", outcome: .success, kind: .build, target: .build)
                     notifier.buildFinished(title: "Built \(scheme)", detail: "\(configuration) · \(sourceName)", symbol: .success)
-                case .run, .runAndAttach:
-                    activity.log(goal.attachesDebugger ? "Launched \(scheme), Xcode attached" : "Launched \(scheme)", detail: "\(simulator.name) · \(configuration) · \(sourceName)\(profileTitle)", outcome: .success, kind: .build, target: .build)
+                case .run, .buildAndAttach, .runLastBuild, .attachLastBuild:
+                    let title = goal.buildsApp ? "Launched \(scheme)" : "Launched the last build of \(scheme)"
+                    activity.log(goal.attachesDebugger ? "\(title), Xcode attached" : title, detail: "\(simulator.name) · \(configuration) · \(sourceName)\(profileTitle)", outcome: .success, kind: .build, target: .build)
                     notifier.buildFinished(title: "Launched \(scheme)", detail: "\(simulator.name) · \(sourceName)", symbol: .launched)
                 }
             } catch is CancellationError {
                 state.phase = .idle
-                activity.log("Build cancelled", detail: scheme, outcome: .info, kind: .build, target: .build)
+                activity.log(goal.buildsApp ? "Build cancelled" : "Launch cancelled", detail: scheme, outcome: .info, kind: .build, target: .build)
             } catch {
                 logCheckoutFailure(error)
                 state.phase = .failed(error.localizedDescription)
-                activity.log("Build failed", detail: error.localizedDescription, outcome: .failure, kind: .build, target: .build)
-                notifier.buildFinished(title: "Build failed: \(scheme)", detail: error.localizedDescription, symbol: .failure)
+                let title = goal.buildsApp ? "Build failed" : "Launch failed"
+                activity.log(title, detail: error.localizedDescription, outcome: .failure, kind: .build, target: .build)
+                notifier.buildFinished(title: "\(title): \(scheme)", detail: error.localizedDescription, symbol: .failure)
             }
             buildTask = nil
             events.post(.buildFinished(simulatorID: simulator.id, launch: launchRecord))
@@ -366,6 +391,40 @@ final class BuildStore: BuildLookup {
             events.post(.worktreeCheckoutPrepared)
         }
         return prepared
+    }
+
+    private var currentCheckout: PrepareBuildCheckoutUseCase.Prepared {
+        let resolution = sourceResolution
+        return PrepareBuildCheckoutUseCase.Prepared(
+            path: resolution.path,
+            worktreeName: resolution.worktreeID == nil ? nil : resolution.label,
+            createdWorktree: false,
+            bootstrapped: false
+        )
+    }
+
+    private func canUseLastBuild(action title: String) -> Bool {
+        guard isCommandProject == false else {
+            activity.log("\(title) needs an Xcode project", detail: "This project builds with build.command and run.command.", outcome: .failure)
+            return false
+        }
+        if case .branch(let name) = source, worktrees.checkoutPath(forBranch: name) == nil {
+            activity.log("\(name) has no checkout yet", detail: "\(title) needs a build of this branch. Use Build & Run first.", outcome: .failure)
+            return false
+        }
+        return true
+    }
+
+    private func canAttach(action title: String) -> Bool {
+        guard isCommandProject == false else {
+            activity.log("\(title) needs an Xcode project", detail: "This project builds with build.command and run.command.", outcome: .failure)
+            return false
+        }
+        guard target?.isPhysical != true else {
+            activity.log("\(title) is not available on a physical device yet", detail: "Launch the app, then attach Xcode by hand.", outcome: .failure)
+            return false
+        }
+        return ensureAccessibility()
     }
 
     private func showPreparationStep(_ step: String) {

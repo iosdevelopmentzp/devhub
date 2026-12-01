@@ -285,10 +285,10 @@ import DevHubTestSupport
         #expect(harness.spies.build.calls.isEmpty)
     }
 
-    @Test func runAndAttachAttachesXcode() async throws {
+    @Test func buildAndAttachAttachesXcode() async throws {
         harness.spies.simulators.launchResult = .success(42)
 
-        store.runAndAttach()
+        store.buildAndAttach()
 
         try await waitUntil { hasFinished }
         #expect(harness.spies.build.calls.first == .build(request(path: ProjectSample.path, attachDebugger: true)))
@@ -296,10 +296,10 @@ import DevHubTestSupport
         #expect(harness.lastActivity?.title == "Launched App, Xcode attached")
     }
 
-    @Test func runAndAttachAsksForAccessibilityFirst() {
+    @Test func buildAndAttachAsksForAccessibilityFirst() {
         harness.spies.attacher.isTrusted = false
 
-        store.runAndAttach()
+        store.buildAndAttach()
 
         #expect(store.isRunning == false)
         #expect(harness.spies.attacher.calls == [.requestTrust])
@@ -444,9 +444,12 @@ import DevHubTestSupport
         await harness.config.reload()
         #expect(store.commandsSummary == "scripts/build.sh → scripts/run.sh")
 
-        store.runAndAttach()
+        store.buildAndAttach()
         #expect(store.isRunning == false)
-        #expect(harness.lastActivity?.title == "Run & Attach needs an Xcode project")
+        #expect(harness.lastActivity?.title == "Build & Attach needs an Xcode project")
+        store.runLastBuild()
+        #expect(store.isRunning == false)
+        #expect(harness.lastActivity?.title == "Run Last Build needs an Xcode project")
 
         store.run()
         try await waitUntil { hasFinished }
@@ -577,15 +580,96 @@ import DevHubTestSupport
         #expect(harness.spies.simulators.calls.contains { if case .boot = $0 { true } else { false } } == false)
     }
 
-    @Test func runAndAttachOnADeviceLogsAndDoesNotBuild() {
+    @Test func buildAndAttachOnADeviceLogsAndDoesNotBuild() {
         harness.simulators.groups = [SimulatorGroup(runtime: SimulatorGroup.devicesTitle, simulators: [SimulatorSample.device])]
         store.selectTarget(id: SimulatorSample.device.id)
 
-        store.runAndAttach()
+        store.buildAndAttach()
 
         #expect(store.isRunning == false)
-        #expect(harness.lastActivity?.title == "Run & Attach is not available on a physical device yet")
+        #expect(harness.lastActivity?.title == "Build & Attach is not available on a physical device yet")
         #expect(harness.spies.build.calls.isEmpty)
+    }
+
+    // MARK: Last build
+
+    @Test func runLastBuildInstallsTheLastBuildWithoutBuilding() async throws {
+        harness.spies.build.lastBuildResult = LastBuild(product: product, builtAt: .now)
+
+        store.runLastBuild()
+
+        try await waitUntil { hasFinished }
+        #expect(harness.spies.build.calls == [.lastBuild(projectPath: ProjectSample.path, scheme: "App", configuration: "Debug", isPhysicalDevice: false)])
+        #expect(harness.spies.simulators.calls.contains(.install(udid: simulator.id, appPath: product.appPath)))
+        #expect(harness.spies.attacher.calls.isEmpty)
+        guard case .succeeded(_, let launched) = store.state.phase else {
+            Issue.record("Expected a success, got \(store.state.phase)")
+            return
+        }
+        #expect(launched)
+        #expect(harness.lastActivity?.title == "Launched the last build of App")
+        #expect(harness.lastActivity?.outcome == .success)
+    }
+
+    @Test func attachLastBuildAttachesXcode() async throws {
+        harness.spies.build.lastBuildResult = LastBuild(product: product, builtAt: .now)
+        harness.spies.simulators.launchResult = .success(42)
+
+        store.attachLastBuild()
+
+        try await waitUntil { hasFinished }
+        #expect(harness.spies.build.calls.contains { if case .build = $0 { true } else { false } } == false)
+        #expect(harness.spies.attacher.calls == [.attach(pid: 42, destination: .simulator(simulator.id), projectPath: ProjectSample.path, container: nil)])
+        #expect(harness.lastActivity?.title == "Launched the last build of App, Xcode attached")
+    }
+
+    @Test func runLastBuildWithoutABuildFailsAsALaunch() async throws {
+        store.runLastBuild()
+
+        try await waitUntil { hasFinished }
+        #expect(store.state.phase == .failed("No Debug build of App in this checkout. Use Build or Build & Run first."))
+        #expect(harness.lastActivity?.title == "Launch failed")
+        #expect(harness.lastActivity?.outcome == .failure)
+    }
+
+    @Test func runLastBuildOfABranchWithoutACheckoutLogsAndDoesNotStart() {
+        store.useSource(branch: "feature/ABC-123-short-title")
+
+        store.runLastBuild()
+
+        #expect(store.isRunning == false)
+        #expect(harness.lastActivity?.title == "feature/ABC-123-short-title has no checkout yet")
+        #expect(harness.spies.build.calls.isEmpty)
+    }
+
+    @Test func attachLastBuildOnADeviceLogsAndDoesNotStart() {
+        harness.simulators.groups = [SimulatorGroup(runtime: SimulatorGroup.devicesTitle, simulators: [SimulatorSample.device])]
+        store.selectTarget(id: SimulatorSample.device.id)
+
+        store.attachLastBuild()
+
+        #expect(store.isRunning == false)
+        #expect(harness.lastActivity?.title == "Attach Last Build is not available on a physical device yet")
+    }
+
+    @Test func refreshLastBuildAsksForTheSourceAndTheTargetPlatform() {
+        let found = LastBuild(product: product, builtAt: Date(timeIntervalSince1970: 1_800_000_000))
+        harness.spies.build.lastBuildResult = found
+
+        store.refreshLastBuild()
+
+        #expect(store.lastBuild == found)
+        #expect(harness.spies.build.calls == [.lastBuild(projectPath: ProjectSample.path, scheme: "App", configuration: "Debug", isPhysicalDevice: false)])
+    }
+
+    @Test func refreshLastBuildWithoutATargetClearsIt() {
+        harness.spies.build.lastBuildResult = LastBuild(product: product, builtAt: .now)
+        store.refreshLastBuild()
+        harness.simulators.groups = []
+
+        store.refreshLastBuild()
+
+        #expect(store.lastBuild == nil)
     }
 
     @Test func lastBuiltAppPathFollowsTheTargetPlatform() {

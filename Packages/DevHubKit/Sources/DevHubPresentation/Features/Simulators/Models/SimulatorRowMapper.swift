@@ -102,7 +102,7 @@ enum SimulatorRowMapper {
         "device",
         tint: .indigo,
         systemImage: "cable.connector",
-        hint: "A physical device paired with this Mac. DevHub installs and launches the app with devicectl. Logs, mocks, Run & Attach, deep links and push are not available here yet."
+        hint: "A physical device paired with this Mac. DevHub installs and launches the app with devicectl. Logs, mocks, Build & Attach, deep links and push are not available here yet."
     )
 
     private static func isTransitioning(_ state: Simulator.State) -> Bool {

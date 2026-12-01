@@ -282,6 +282,7 @@ package final class PresentationAssembly {
         build = BuildStore(
             repository: ports.build,
             buildAndRun: useCases.buildAndRun,
+            lastBuildRun: useCases.runLastBuild,
             commandRun: useCases.commandRun,
             prepareCheckout: useCases.prepareBuildCheckout,
             config: config,

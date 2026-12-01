@@ -33,8 +33,11 @@ struct RunBarModel: Equatable {
     var isRunning: Bool
     var canRun: Bool
     var canAttach: Bool
+    var canRunLastBuild: Bool
     var runHint: String
     var attachHint: String
+    var lastBuildTitle: String
+    var lastBuildHint: String
     var canShowLog: Bool
     var canRefreshSimulators: Bool
 
@@ -56,8 +59,11 @@ struct RunBarModel: Equatable {
         isRunning: false,
         canRun: true,
         canAttach: true,
+        canRunLastBuild: true,
         runHint: "Build and launch on the target simulator (⌘R)",
         attachHint: "Build, launch frozen with --wait-for-debugger and attach Xcode (⇧⌘R). Xcode's console stays empty for an attached process.",
+        lastBuildTitle: "Last build · 5 min. ago",
+        lastBuildHint: "Run Last Build (⌃⌘R) or Attach Last Build (⌃⇧⌘R): install the last build and launch it, without a build",
         canShowLog: true,
         canRefreshSimulators: true
     )

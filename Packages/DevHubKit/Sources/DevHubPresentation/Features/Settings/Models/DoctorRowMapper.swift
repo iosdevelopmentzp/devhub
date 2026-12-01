@@ -80,7 +80,7 @@ enum DoctorRowMapper {
         DoctorRowModel(
             id: "accessibility",
             name: "Accessibility",
-            purpose: "Run & Attach clicks Debug → Attach to Process in Xcode",
+            purpose: "Build & Attach and Attach Last Build click Debug → Attach to Process in Xcode",
             stateText: isTrusted ? "allowed" : "not allowed",
             stateTint: isTrusted ? .green : .orange,
             icon: isTrusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",

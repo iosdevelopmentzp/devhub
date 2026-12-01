@@ -6,6 +6,13 @@ package struct PrepareBuildCheckoutUseCase: Sendable {
         package let worktreeName: String?
         package let createdWorktree: Bool
         package let bootstrapped: Bool
+
+        package init(path: String, worktreeName: String?, createdWorktree: Bool, bootstrapped: Bool) {
+            self.path = path
+            self.worktreeName = worktreeName
+            self.createdWorktree = createdWorktree
+            self.bootstrapped = bootstrapped
+        }
     }
 
     package let worktrees: any WorktreeRepository
