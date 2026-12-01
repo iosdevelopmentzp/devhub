@@ -10,6 +10,7 @@ package final class SpyBuildRepository: BuildRepository, @unchecked Sendable {
         case locateProduct(BuildRequest, hints: [String])
         case lastBuiltAppPath(projectPath: String, scheme: String, configuration: String)
         case product(appPath: String)
+        case lastBuild(projectPath: String, scheme: String, configuration: String, isPhysicalDevice: Bool)
 
         package static func == (lhs: Call, rhs: Call) -> Bool {
             switch (lhs, rhs) {
@@ -23,6 +24,8 @@ package final class SpyBuildRepository: BuildRepository, @unchecked Sendable {
                 left == right
             case let (.lastBuiltAppPath(leftPath, leftScheme, leftConfiguration), .lastBuiltAppPath(rightPath, rightScheme, rightConfiguration)):
                 leftPath == rightPath && leftScheme == rightScheme && leftConfiguration == rightConfiguration
+            case let (.lastBuild(leftPath, leftScheme, leftConfiguration, leftPhysical), .lastBuild(rightPath, rightScheme, rightConfiguration, rightPhysical)):
+                leftPath == rightPath && leftScheme == rightScheme && leftConfiguration == rightConfiguration && leftPhysical == rightPhysical
             default:
                 false
             }
@@ -55,6 +58,7 @@ package final class SpyBuildRepository: BuildRepository, @unchecked Sendable {
     private var _locateProductResult: Result<BuildProduct, any Error> = .success(BuildProduct(appPath: "", bundleID: ""))
     private var _lastBuiltAppPathResult: String? = nil
     private var _lastBuiltAppPathPlatforms: [Bool] = []
+    private var _lastBuildResult: LastBuild? = nil
 
     package init() {}
 
@@ -107,6 +111,11 @@ package final class SpyBuildRepository: BuildRepository, @unchecked Sendable {
         set { lock.withLock { _lastBuiltAppPathResult = newValue } }
     }
 
+    package var lastBuildResult: LastBuild? {
+        get { lock.withLock { _lastBuildResult } }
+        set { lock.withLock { _lastBuildResult = newValue } }
+    }
+
     package func schemes(projectPath: String, container: String?) async -> [String] {
         record(.schemes(projectPath: projectPath)) { _schemesResult }
     }
@@ -139,6 +148,10 @@ package final class SpyBuildRepository: BuildRepository, @unchecked Sendable {
     package func lastBuiltAppPath(projectPath: String, container: String?, scheme: String, configuration: String, isPhysicalDevice: Bool) -> String? {
         lock.withLock { _lastBuiltAppPathPlatforms.append(isPhysicalDevice) }
         return record(.lastBuiltAppPath(projectPath: projectPath, scheme: scheme, configuration: configuration)) { _lastBuiltAppPathResult }
+    }
+
+    package func lastBuild(projectPath: String, container: String?, scheme: String, configuration: String, isPhysicalDevice: Bool) -> LastBuild? {
+        record(.lastBuild(projectPath: projectPath, scheme: scheme, configuration: configuration, isPhysicalDevice: isPhysicalDevice)) { _lastBuildResult }
     }
 
     package var lastBuiltAppPathPlatforms: [Bool] {

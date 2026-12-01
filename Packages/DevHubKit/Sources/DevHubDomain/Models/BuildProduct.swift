@@ -1,6 +1,6 @@
 import Foundation
 
-package struct BuildProduct: Sendable {
+package struct BuildProduct: Hashable, Sendable {
     package let appPath: String
     package let bundleID: String
 

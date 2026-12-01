@@ -80,7 +80,8 @@ import Testing
             identity: nil,
             mockState: nil,
             hasLog: true,
-            isLoadingSimulators: true
+            isLoadingSimulators: true,
+            lastBuild: nil
         )
 
         #expect(model.canShowLog)
@@ -110,7 +111,8 @@ import Testing
             identity: nil,
             mockState: nil,
             hasLog: false,
-            isLoadingSimulators: false
+            isLoadingSimulators: false,
+            lastBuild: nil
         )
 
         let target = try #require(model.target)
@@ -161,7 +163,8 @@ import Testing
             identity: identity,
             mockState: nil,
             hasLog: false,
-            isLoadingSimulators: false
+            isLoadingSimulators: false,
+            lastBuild: nil
         )
     }
 
@@ -189,10 +192,51 @@ import Testing
             mockState: nil,
             hasLog: false,
             isLoadingSimulators: false,
+            lastBuild: nil,
             isCommandProject: true
         )
 
         #expect(model.canAttach == false)
-        #expect(model.attachHint == "Run & Attach needs an Xcode project. This project builds with its commands.")
+        #expect(model.attachHint == "Build & Attach needs an Xcode project. This project builds with its commands.")
+        #expect(model.canRunLastBuild == false)
+        #expect(model.lastBuildTitle == "Needs an Xcode project")
+        #expect(model.lastBuildHint == "Run Last Build needs an Xcode project. This project builds with its commands.")
+    }
+
+    // MARK: Last build
+
+    @Test func aFoundBuildNamesItsAge() {
+        let lastBuild = LastBuild(product: BuildProduct(appPath: "/derived/App.app", bundleID: "com.example.app"), builtAt: .now)
+
+        let model = RunBarMapper.model(
+            state: BuildState(),
+            target: SimulatorFixture.iPhone,
+            runtime: nil,
+            identity: nil,
+            mockState: nil,
+            hasLog: false,
+            isLoadingSimulators: false,
+            lastBuild: lastBuild
+        )
+
+        #expect(model.canRunLastBuild)
+        #expect(model.lastBuildHint == "Run Last Build (⌃⌘R) or Attach Last Build (⌃⇧⌘R): install the last build and launch it, without a build")
+        #expect(model.lastBuildTitle.hasPrefix("Last build · "))
+        #expect(model.lastBuildTitle.count > "Last build · ".count)
+    }
+
+    @Test func withoutAFoundBuildTheItemsStayOnAndTheTitleSaysSo() {
+        var state = BuildState()
+        state.scheme = "App"
+        state.configuration = "Release"
+
+        let model = map(state: state, target: SimulatorFixture.iPhone, identity: nil)
+
+        #expect(model.canRunLastBuild)
+        #expect(model.lastBuildTitle == "No Release build of App found")
+    }
+
+    @Test func withoutATargetTheLastBuildIsOff() {
+        #expect(map(state: BuildState(), target: nil, identity: nil).canRunLastBuild == false)
     }
 }

@@ -29,6 +29,29 @@ import DevHubUI
         #expect(BuiltinAction.homeDefaults.contains(.build) == false)
     }
 
+    @Test func theLastBuildActionsFollowTheBuildAndStayOffTheDefaultGrid() {
+        let run = QuickActionTileMapper.model(for: .builtin(.runLastBuild), scheme: "ExampleApp", branch: nil, words: .gitLab, isBuildRunning: false, isRunning: false)
+        let attach = QuickActionTileMapper.model(for: .builtin(.attachLastBuild), scheme: "ExampleApp", branch: nil, words: .gitLab, isBuildRunning: true, isRunning: false)
+
+        #expect(run.id == "builtin.runLastBuild")
+        #expect(run.title == "Run Last Build")
+        #expect(run.isEnabled)
+        #expect(attach.id == "builtin.attachLastBuild")
+        #expect(attach.title == "Attach Last Build")
+        #expect(attach.isRunning)
+        #expect(attach.isEnabled == false)
+        #expect(BuiltinAction.homeDefaults.contains(.runLastBuild) == false)
+        #expect(BuiltinAction.homeDefaults.contains(.attachLastBuild) == false)
+    }
+
+    @Test func buildAndAttachKeepsTheOldID() {
+        let model = QuickActionTileMapper.model(for: .builtin(.buildAttach), scheme: nil, branch: nil, words: .gitLab, isBuildRunning: false, isRunning: false)
+
+        #expect(model.id == "builtin.runAttach")
+        #expect(model.title == "Build & Attach")
+        #expect(BuiltinAction.named("builtin.runAttach") == .buildAttach)
+    }
+
     @Test func copyBranchNeedsABranch() {
         #expect(QuickActionTileMapper.model(for: .builtin(.copyBranch), scheme: nil, branch: nil, words: .gitLab, isBuildRunning: false, isRunning: false).isEnabled == false)
         #expect(QuickActionTileMapper.model(for: .builtin(.copyBranch), scheme: nil, branch: "main", words: .gitLab, isBuildRunning: false, isRunning: false).subtitle == "main")

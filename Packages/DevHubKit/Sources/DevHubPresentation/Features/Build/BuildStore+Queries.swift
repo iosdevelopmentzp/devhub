@@ -101,6 +101,10 @@ extension BuildStore {
         return commands.isEmpty ? "No build.command or run.command" : commands.joined(separator: " → ")
     }
 
+    var lastBuildKey: [String] {
+        [sourcePath, state.scheme, state.configuration, target?.id ?? "", isRunning ? "running" : "idle"]
+    }
+
     func lastBuiltAppPath() -> String? {
         lastBuiltAppPath(isPhysicalDevice: target?.isPhysical == true)
     }

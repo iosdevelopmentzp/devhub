@@ -19,6 +19,13 @@ struct MockBuildRepository: BuildRepository {
         nil
     }
 
+    func lastBuild(projectPath: String, container: String?, scheme: String, configuration: String, isPhysicalDevice: Bool) -> LastBuild? {
+        LastBuild(
+            product: BuildProduct(appPath: "/tmp/DerivedData/Build/Products/\(configuration)-\(isPhysicalDevice ? "iphoneos" : "iphonesimulator")/\(scheme).app", bundleID: "com.example.app"),
+            builtAt: .now.addingTimeInterval(-300)
+        )
+    }
+
     func clean(_ request: BuildRequest, onEvent: @escaping @Sendable (BuildEvent) -> Void) async throws {
         try await Task.sleep(for: .milliseconds(300))
     }

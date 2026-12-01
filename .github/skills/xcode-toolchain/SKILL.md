@@ -16,7 +16,7 @@ relative to `Packages/DevHubKit/Sources/`.
 | Simulators | `DevHubData/Simulators/`: `SimctlSimulatorRepository`, `SimctlAppLaunchRepository`, `SimctlMessagingRepository`, `SimctlAppDataRepository`, `DefaultsExportParser`, `AppGroupListParser`, `AppDataScanner`, `SimctlRunner`, `SimctlListParser`, `ContainerLocator`, `ProfileDefaultsPlan`, `AppURLSchemeParser`, `Dictionary+ChildEnvironment` |
 | Logs | `DevHubData/Logs/`: `SimctlAppLogRepository`, `AppLogParser`, `LogRedactor`, `LogCounter`; `AppLogPredicatePolicy` (Domain) |
 | Attach | `DevHubData/Workspace/AccessibilityXcodeAttacher` |
-| Pipelines | `DevHubDomain/UseCases/`: `BuildAndRunUseCase`, `CommandRunUseCase`, `AppInstallStep`, `LaunchInstalledAppUseCase`, `MockLaunchPreparation` |
+| Pipelines | `DevHubDomain/UseCases/`: `BuildAndRunUseCase`, `RunLastBuildUseCase`, `CommandRunUseCase`, `AppInstallStep`, `LaunchInstalledAppUseCase`, `MockLaunchPreparation` |
 | Project detection | `DevHubData/Workspace/XcodeProjectDetector` (scheme and bundle ID of a new project) |
 
 ## Which Xcode runs
@@ -55,6 +55,17 @@ xcrun simctl launch --terminate-running-process [--wait-for-debugger] <udid> <bu
 - The process ID is the last `: <pid>` of the `simctl launch` output (`LaunchOutput.pid(from:)`).
 - `kind: command` projects use `CommandRunUseCase`: boot, `build.command`, `run.command`, then the same
   `AppInstallStep` when a command printed `@devhub {"app": "<path>"}`.
+
+### Run Last Build (`RunLastBuildUseCase`)
+
+No `xcodebuild`. `BuildRepository.lastBuild(projectPath:container:scheme:configuration:isPhysicalDevice:)` gives a
+`LastBuild`: the `.app` from step 2 of the product lookup below (`lastBuiltAppPath`), its bundle ID and the
+modification date of the `.app` (the `Touch` step of `xcodebuild` sets it). No `.app` → `BuildError.noLastBuild`
+before the boot. Then `simctl boot` (simulator only) and the same `AppInstallStep` as Build & Run, so the profile,
+the ID, Clean install and Attach work the same. `BuildStore` runs it with the goals `.runLastBuild` and
+`.attachLastBuild`: no `PrepareBuildCheckoutUseCase` (no worktree, no bootstrap), and a `.branch` source without a
+checkout is refused. `BuildStore.refreshLastBuild()` fills `lastBuild` for the menu header; `RunBar` calls it in
+`.task(id: build.lastBuildKey)` (source, scheme, configuration, target, running).
 
 ### Never do this
 
@@ -132,13 +143,13 @@ A paired iPhone or iPad is a `Simulator` value with `isPhysical == true` and its
 | Build | the same `xcodebuild` as a simulator with `-destination id=<udid>` plus `-allowProvisioningUpdates`; the project signs itself (automatic signing with a team, Xcode logged in). The product lands in `Debug-iphoneos` |
 | Install | `devicectl device install app --device <udid> <App.app>` |
 | Uninstall | `devicectl device info apps --device <udid> --bundle-id <id> --json-output <file>` first; when the app is listed, `devicectl device uninstall app --device <udid> <bundle ID>` |
-| Launch | `devicectl device process launch --device <udid> --terminate-existing [--start-stopped] --environment-variables '<JSON>' --json-output <file> <bundle ID> <args>`. The environment is a JSON dictionary with sorted keys (`DevicectlDeviceRepository.launchArguments`); no `SIMCTL_CHILD_` prefix. The pid is `result.process.processIdentifier` (`DevicectlLaunchParser`). The app opens in the foreground. Error 10004 ("process identifier could not be determined") was seen once right after a terminate. `--start-stopped` keeps the process stopped for Run & Attach |
+| Launch | `devicectl device process launch --device <udid> --terminate-existing [--start-stopped] --environment-variables '<JSON>' --json-output <file> <bundle ID> <args>`. The environment is a JSON dictionary with sorted keys (`DevicectlDeviceRepository.launchArguments`); no `SIMCTL_CHILD_` prefix. The pid is `result.process.processIdentifier` (`DevicectlLaunchParser`). The app opens in the foreground. Error 10004 ("process identifier could not be determined") was seen once right after a terminate. `--start-stopped` keeps the process stopped for Build & Attach |
 | Installed app facts | `devicectl device info apps --bundle-id` gives the version (`DevicectlAppListParser`). The identity markers are read with `AppBundleMarkers` from the last built product on the Mac (`BuildLookup.lastBuiltAppPath()`), only when its `Info.plist` has the same bundle ID; the device binary cannot be read |
 | Profile defaults and stored profile | `devicectl device copy from --domain-type appDataContainer --domain-identifier <bundle ID> --source Library/Preferences/<suite>.plist --destination <local>`, `defaults write <local folder>/<suite> <key> -string\|-bool\|-integer\|-float <value>` on the Mac, then `copy to` with the same paths (`ProfileDefaultsPlan.localWriteArguments`, `preferencesPath`). Checked on an iPhone: the copied key survived a relaunch of the app. The plist of a `group.` suite is read from the app data container too: `appGroupDataContainer` listing failed on that phone (CoreDevice error 3), and the app kept its group suite plist under its own `Library/Preferences` |
 | Clean install | `uninstall` then `install` of the last built product. No keychain reset on a device |
 | Not available | `log stream` (no devicectl command; `idevicesyslog` or `pymobiledevice3` would be a new tool), the mock server (listens on 127.0.0.1 only), `openurl`, `push`, erase, app data, QA settings. The row hides those actions |
 
-| Run & Attach | launch with `--start-stopped`, then `AccessibilityXcodeAttacher.attach(pid:destination: .device(udid), …)`. Without a pid from the launch JSON the use case throws. Covered by tests only, not run on a real device |
+| Build & Attach | launch with `--start-stopped`, then `AccessibilityXcodeAttacher.attach(pid:destination: .device(udid), …)`. Without a pid from the launch JSON the use case throws. Covered by tests only, not run on a real device |
 
 Facts of the paired devices (name, serial, ECID, UDID) are personal: `DevicectlListFixture` uses sample values.
 
@@ -164,7 +175,7 @@ xcrun simctl spawn <udid> log stream --style ndjson --level debug --predicate 's
 - The command log entry has the kind `appLog`, so it records no lines. Nothing goes to disk.
 - A stream that ends with a non-zero code and no cancel throws `AppLogError.streamStopped`.
 
-## Run & Attach (Xcode)
+## Build & Attach (Xcode)
 
 `AccessibilityXcodeAttacher.attach(pid:destination:projectPath:container:)`, `AttachDestination` is `.simulator(udid)` or `.device(udid)`:
 
@@ -189,6 +200,6 @@ can lose the Accessibility permission; Settings → Doctor shows it.
 - Parsers: `BuildOutputParserTests`, `SimctlListParserTests`, `AppLogParserTests`, `LogRedactorTests` with fixtures.
 - File code over `TemporaryDirectory`: `XcodeContainerTests`, `ProductLocatorTests`, `ContainerLocatorTests`
   (`SimulatorContainerTree` in `DevHubDataTests/Support/`).
-- Pipelines over spies: `BuildAndRunUseCaseTests`, `CommandRunUseCaseTests`, `LaunchInstalledAppUseCaseTests`.
+- Pipelines over spies: `BuildAndRunUseCaseTests`, `RunLastBuildUseCaseTests`, `CommandRunUseCaseTests`, `LaunchInstalledAppUseCaseTests`.
 - A real run: `DEVHUB_BUILD_RUN=<simulator name or UDID>` with `DEVHUB_BUILD_PROFILE`, `DEVHUB_BUILD_BRANCH` and
   `DEVHUB_LAUNCH_ID` (`build-and-run`).

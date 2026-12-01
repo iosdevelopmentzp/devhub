@@ -12,9 +12,11 @@ enum RunBarMapper {
         mockState: MockServerState?,
         hasLog: Bool,
         isLoadingSimulators: Bool,
+        lastBuild: LastBuild?,
         isCommandProject: Bool = false
     ) -> RunBarModel {
         let isPhysical = target?.isPhysical == true
+        let canUseXcode = target != nil && isCommandProject == false
         return RunBarModel(
             targetLabel: "Target",
             target: target.map { targetModel(for: $0, runtime: runtime, identity: identity, mockState: mockState, cleanInstallIsOn: state.cleanInstall) },
@@ -23,9 +25,14 @@ enum RunBarMapper {
             outcome: outcome(state.phase, targetName: target?.name, scheme: state.scheme),
             isRunning: state.isRunning,
             canRun: target != nil,
-            canAttach: target != nil && isCommandProject == false,
+            canAttach: canUseXcode,
+            canRunLastBuild: canUseXcode,
             runHint: isPhysical ? "Build and launch on the target device (⌘R)" : "Build and launch on the target simulator (⌘R)",
             attachHint: attachHint(isCommandProject: isCommandProject, isPhysical: isPhysical),
+            lastBuildTitle: lastBuildTitle(lastBuild, scheme: state.scheme, configuration: state.configuration, isCommandProject: isCommandProject),
+            lastBuildHint: isCommandProject
+                ? "Run Last Build needs an Xcode project. This project builds with its commands."
+                : "Run Last Build (⌃⌘R) or Attach Last Build (⌃⇧⌘R): install the last build and launch it, without a build",
             canShowLog: hasLog,
             canRefreshSimulators: isLoadingSimulators == false
         )
@@ -50,8 +57,14 @@ enum RunBarMapper {
         )
     }
 
+    private static func lastBuildTitle(_ lastBuild: LastBuild?, scheme: String, configuration: String, isCommandProject: Bool) -> String {
+        if isCommandProject { return "Needs an Xcode project" }
+        guard let lastBuild else { return "No \(configuration) build of \(scheme) found" }
+        return "Last build · \(lastBuild.builtAt.relativeDescription)"
+    }
+
     private static func attachHint(isCommandProject: Bool, isPhysical: Bool) -> String {
-        if isCommandProject { return "Run & Attach needs an Xcode project. This project builds with its commands." }
+        if isCommandProject { return "Build & Attach needs an Xcode project. This project builds with its commands." }
         if isPhysical { return "Build, launch stopped with devicectl --start-stopped and attach Xcode (⇧⌘R). Xcode's console stays empty for an attached process." }
         return "Build, launch frozen with --wait-for-debugger and attach Xcode (⇧⌘R). Xcode's console stays empty for an attached process."
     }

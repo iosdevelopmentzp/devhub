@@ -3,7 +3,7 @@ import Foundation
 import DevHubDomain
 
 package extension PresentationAssembly {
-    func debugBuildRun(target: String, profile: String?, identity: String?, branch: String?) async {
+    func debugBuildRun(target: String, profile: String?, identity: String?, branch: String?, lastBuild: Bool) async {
         await worktrees.refresh()
         await simulators.refresh()
         await config.reload()
@@ -22,7 +22,11 @@ package extension PresentationAssembly {
         if let branch {
             build.useSource(branch: branch)
         }
-        build.run()
+        if lastBuild {
+            build.runLastBuild()
+        } else {
+            build.run()
+        }
         for _ in 0..<3_000 {
             try? await Task.sleep(for: .milliseconds(100))
             guard build.isRunning else { break }

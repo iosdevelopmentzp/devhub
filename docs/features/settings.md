@@ -180,7 +180,7 @@ Two permission rows follow:
 
 | Row | What it shows | Action |
 |---|---|---|
-| Accessibility | "allowed" or "not allowed". Run & Attach needs it to click Debug → Attach to Process in Xcode | **Open System Settings** asks macOS for the permission |
+| Accessibility | "allowed" or "not allowed". Build & Attach and Attach Last Build need it to click Debug → Attach to Process in Xcode | **Open System Settings** asks macOS for the permission |
 | Notifications | "allowed", "denied" or "not asked" | none here; see the Notifications section |
 
 A tool that a project does not use can stay missing.

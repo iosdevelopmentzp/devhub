@@ -135,7 +135,7 @@ What works on a device, through `xcrun devicectl`:
 - **The identity panel** reads the installed version with `devicectl device info apps`, the stored profile from the copied preferences plist, and the identity hook from the last product that DevHub built on this Mac ([Device identity](device-identity.md)).
 - **Uninstall**, **Favorites**, **Copy UDID**, config actions of the row (`DEVHUB_SIMULATOR_KIND=device`) and the status script (with empty container variables).
 
-Not available on a device, and hidden in its row: boot and shutdown, erase, delete, remove all apps, logs, app data, QA settings, deep links, push and the mock server. Build & Run, Run & Attach and Launch & Attach on a device that is "Not connected" are disabled.
+Not available on a device, and hidden in its row: boot and shutdown, erase, delete, remove all apps, logs, app data, QA settings, deep links, push and the mock server. Build & Run, Build & Attach and Launch & Attach on a device that is "Not connected" are disabled.
 
 ### Simulator app
 
@@ -154,7 +154,7 @@ Xcode 27 has no Simulator.app. Device Hub (`DeviceHub.app`, bundle ID `com.apple
 
 ### Crash reports
 
-After DevHub launches the app on a simulator (Build & Run, Run & Attach, Launch), it watches the folder of the macOS crash reports, `~/Library/Logs/DiagnosticReports`. It starts no process and no timer: one file system event source (one open folder) wakes DevHub when a file is added, and DevHub reads only the `.ips` files newer than the launch. A report counts when it is a crash (`bug_type` 309), comes from a simulator (`CoreSimulator/Devices/<UDID>` in the process path), has the bundle ID of the launched app, and is not older than 5 seconds before the launch. The watch stays on until DevHub quits.
+After DevHub launches the app on a simulator (Build & Run, Build & Attach, Run Last Build, Launch), it watches the folder of the macOS crash reports, `~/Library/Logs/DiagnosticReports`. It starts no process and no timer: one file system event source (one open folder) wakes DevHub when a file is added, and DevHub reads only the `.ips` files newer than the launch. A report counts when it is a crash (`bug_type` 309), comes from a simulator (`CoreSimulator/Devices/<UDID>` in the process path), has the bundle ID of the launched app, and is not older than 5 seconds before the launch. The watch stays on until DevHub quits.
 
 A crash shows a red block in the run bar:
 
@@ -168,9 +168,9 @@ A crash shows a red block in the run bar:
 
 Each crash is also a red line in Recent with a click to the run bar, and a macOS notification of the kind "App crashes on a simulator" (its own switch in Settings).
 
-### Run & Attach
+### Build & Attach
 
-Run & Attach (⇧⌘R) works only for an Xcode project.
+Build & Attach (⇧⌘R) works only for an Xcode project. It was called Run & Attach before; the quick action id is still `builtin.runAttach`.
 
 1. DevHub checks the Accessibility permission. Without it, DevHub asks for it and stops.
 2. DevHub builds and installs as above, then launches with `--wait-for-debugger`.
@@ -184,6 +184,16 @@ Xcode's console stays empty for an attached process.
 ### Build only
 
 Build (⌘B) runs the steps of Build & Run up to "Locate the app" and stops: no clean install, no install, no launch. The result line says "Built <scheme>, not launched", the app path is the last line of the build log (Show log), and the Recent list and a notification (panel closed) say "Built <scheme>". For a `kind: command` project it runs `build.command` only; an `app` line goes to the log and nothing is installed. `builtin.build` in `home.quickActions` puts the same action on Home, and the ⌘K palette lists it as "Build".
+
+### Run Last Build
+
+The arrow next to Build & Run opens a menu with Run Last Build (⌃⌘R) and Attach Last Build (⌃⇧⌘R). They work like Xcode's "Run Without Building": no `xcodebuild`, so the app starts in a few seconds.
+
+1. DevHub looks for the `.app` of the run bar source, scheme and configuration in DerivedData, in the same way as step "Locate the app" of Build & Run (`Build/Products/<Configuration>-iphonesimulator`, or `-iphoneos` for a device). The newest file wins. Without one the run stops with "No Debug build of <scheme> in this checkout. Use Build or Build & Run first."
+2. DevHub boots the simulator, then installs and launches the app with the launch profile, the ID and the Clean install option, as in Build & Run.
+3. Attach Last Build launches with `--wait-for-debugger` and attaches Xcode as in Build & Attach.
+
+The header of the menu says how old the found build is ("Last build · 5 min. ago") or that there is none. DevHub reads it when the run bar shows, when the source, scheme, configuration or target changes, and after each run. A build made in Xcode counts too: it uses the same DerivedData folder. The run never creates a worktree or runs the bootstrap script: a branch without a checkout is refused with "<branch> has no checkout yet". A `kind: command` project has no last build. Attach Last Build has the same limits as Build & Attach. `builtin.runLastBuild` and `builtin.attachLastBuild` put the actions on Home, and the ⌘K palette lists both.
 
 ### Other run bar actions
 
@@ -275,7 +285,7 @@ The same line also shows under the target in the run bar.
 | Field | Effect here | Schema |
 |---|---|---|
 | `kind` | `xcode` builds with `xcodebuild`; `command` runs `build.command` and `run.command` | [§2](../extensions.md#2-projectjson) |
-| `xcode.container` | The workspace or project for `xcodebuild`, the scheme list and the project that Run & Attach opens in Xcode | [§2](../extensions.md#2-projectjson) |
+| `xcode.container` | The workspace or project for `xcodebuild`, the scheme list and the project that Build & Attach opens in Xcode | [§2](../extensions.md#2-projectjson) |
 | `xcode.scheme`, `xcode.schemes` | The default scheme and the schemes in the picker | [§2](../extensions.md#2-projectjson) |
 | `xcode.configuration` | The default configuration | [§2](../extensions.md#2-projectjson) |
 | `xcode.bundleID`, `xcode.bundleIDs` | The bundle ID for the status script (`DEVHUB_BUNDLE_ID`), the identity panel, deep links, push and "Uninstall" | [§2](../extensions.md#2-projectjson) |
@@ -306,8 +316,8 @@ The run options belong to the simulator. A click on another row loads the scheme
 
 1. Only iOS simulators and paired iPhones and iPads are listed. watchOS, tvOS and visionOS are not shown.
 2. `xcrun simctl boot` on a booted simulator shows a red row in the Output panel (exit code 149). The run goes on.
-3. Run & Attach is off for `kind: command` projects.
-4. Run & Attach needs the Accessibility permission. It clicks Xcode menus by name, so a changed Xcode menu breaks it.
+3. Build & Attach, Run Last Build and Attach Last Build are off for `kind: command` projects.
+4. Build & Attach and Attach Last Build need the Accessibility permission. It clicks Xcode menus by name, so a changed Xcode menu breaks it.
 5. Launch & Attach in a row needs `launch.identity`. Without it DevHub does not read whether the app is installed.
 6. Profile values (`env`, `args`, `defaults`) reach the app only on a launch from DevHub. A launch from Xcode or the home screen does not get them.
 7. The status script runs only for booted, favorite and target simulators.

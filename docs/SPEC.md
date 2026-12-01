@@ -43,7 +43,7 @@ The core is generic. Swift code never names a project, a path, a bundle ID, a ho
 
 ### 1.4 Non-goals
 
-- Physical devices beyond build, install and launch (`devicectl`): logs, mocks, Run & Attach, deep links, push, erase and app data stay simulator only.
+- Physical devices beyond build, install and launch (`devicectl`): logs, mocks, Build & Attach, deep links, push, erase and app data stay simulator only.
 - App Store distribution, notarization or the App Sandbox. The app uses ad-hoc signing. A sandbox would block `git`, `xcrun` and `xcodebuild`.
 - Chat integrations. A project that needs one adds an action with a script.
 - An AI chat inside the app. The AI tab lists sessions, resumes them and shows quotas.
@@ -169,7 +169,7 @@ Every tab filters its lists with the search field in its toolbar (⌘F focuses i
 ### 3.1 Home
 
 - **Project card.** Name, path (a click copies it), branch, clean or changed state, and buttons for Finder, the editor, the terminal and the repository web page.
-- **Quick actions.** A grid of tiles. The built-ins are Build & Run, Run & Attach, Open in Editor, Open Folder, Terminal, Copy Branch, Repository and New Pull Request; Build (compile only) and Pull Requests appear only when `home.quickActions` lists them. Config actions with the placement `home.quickActions` join the grid. `home.quickActions` in `project.json` sets the order and hides the others.
+- **Quick actions.** A grid of tiles. The built-ins are Build & Run, Build & Attach, Open in Editor, Open Folder, Terminal, Copy Branch, Repository and New Pull Request; Build (compile only), Run Last Build, Attach Last Build and Pull Requests appear only when `home.quickActions` lists them. Config actions with the placement `home.quickActions` join the grid. `home.quickActions` in `project.json` sets the order and hides the others.
 - **Config problems.** A file that does not decode shows its name and the reason. The other files still load.
 - **Scripts.** One row per script from `.devhub/scripts` of every config layer. A row has inputs when the header declares them, a Run button, an inline confirmation, a result area and the last run time.
 - **Recent.** The last activity events with an outcome dot.
@@ -209,14 +209,14 @@ The count appears next to the menu bar icon (`3 PR` on GitHub, `3 MR` on GitLab)
 
 ### 3.5 Simulators and Build & Run
 
-- **Run bar.** Scheme, configuration, build source (the main checkout, a worktree or any branch), Fast (no clean), Clean install, the launch profile and the target simulator. Buttons: Build (⌘B, compile only: no install, no launch), Build & Run (⌘R), Run & Attach (⇧⌘R), Launch (the installed app, no build), Cancel. Config actions with the placement `simulators.runBar` appear under the target. The options are saved per simulator.
+- **Run bar.** Scheme, configuration, build source (the main checkout, a worktree or any branch), Fast (no clean), Clean install, the launch profile and the target simulator. Buttons: Build (⌘B, compile only: no install, no launch), Build & Attach (⇧⌘R), Build & Run (⌘R) with an arrow menu for Run Last Build (⌃⌘R) and Attach Last Build (⌃⇧⌘R) (install and launch the last build from DerivedData, no build), Cancel. Config actions with the placement `simulators.runBar` appear under the target. The options are saved per simulator.
 - **List.** Favourites first, then one section per iOS runtime, newest first. A row shows the state, the runtime, the target tag, the number of installed apps and the line of the status script (`simulators.statusScript`).
 - **Row.** A click on a row makes that simulator the target.
 - **Row buttons.** Build & Run on this simulator, deep link and push (the schemes come from `CFBundleURLTypes` of the installed app), the identity panel (section 3.6), Remove All Installed Apps, and the power button (boot or shut down).
 - **Row menu.** Open in Simulator (Open in Device Hub with Xcode 27), Stream App Logs, Launch & Attach Xcode, Copy UDID, Erase Content and Settings (inline confirmation), and config actions with the placement `simulators.row`.
 - Remove Apps from All removes the user apps from every simulator, one at a time, with progress and Stop.
 - A build of a branch without a checkout creates a worktree first. The main checkout keeps its branch.
-- A `kind: command` project runs `build.command`, then `run.command`, instead of `xcodebuild`. Run & Attach is off for these projects.
+- A `kind: command` project runs `build.command`, then `run.command`, instead of `xcodebuild`. Build & Attach and the last build actions are off for these projects.
 
 ### 3.6 Device identity
 
@@ -453,7 +453,7 @@ Traps:
 - **App container of a shut-down simulator.** `simctl get_app_container` fails. DevHub reads `.com.apple.mobile_container_manager.metadata.plist` in each container folder and compares `MCMMetadataIdentifier` with the bundle ID.
 - **Profile defaults.** DevHub gets the data container, or the group container when the suite is an app group of the installed app (`simctl get_app_container <udid> <bundle ID> groups`), with `simctl get_app_container`. An app without that app group keeps a `group.` suite in its data container. Then it runs `xcrun simctl spawn <udid> defaults write <container>/Library/Preferences/<suite>.plist <key> -string|-bool|-integer|-float <value>`.
 - **Launch without a build.** DevHub keeps a copy of the installed app (`ditto`) in `~/Library/Caches/DevHub/Apps/` and installs it again from there for a clean install.
-- **Run & Attach.** Xcode has no command to attach. DevHub opens the container in Xcode (`xcode.container`, else the first workspace or project of the checkout), waits up to 150 s for a window, chooses the run destination by UDID through Xcode's AppleScript dictionary, then clicks "Attach to Process by PID or Name…" in the Debug menu through `System Events`. It **sets the value** of the text field of the sheet (keystrokes do not reach it) and clicks Attach. Within 25 s, `ps -o stat= -p <pid>` must no longer start with `T`. This needs Accessibility and the Apple Events usage text in `Info.plist`. The menu item name is the contract with Xcode: a renamed item breaks the attach.
+- **Build & Attach.** Xcode has no command to attach. DevHub opens the container in Xcode (`xcode.container`, else the first workspace or project of the checkout), waits up to 150 s for a window, chooses the run destination by UDID through Xcode's AppleScript dictionary, then clicks "Attach to Process by PID or Name…" in the Debug menu through `System Events`. It **sets the value** of the text field of the sheet (keystrokes do not reach it) and clicks Attach. Within 25 s, `ps -o stat= -p <pid>` must no longer start with `T`. This needs Accessibility and the Apple Events usage text in `Info.plist`. The menu item name is the contract with Xcode: a renamed item breaks the attach.
 - **Deep link and push.** `simctl openurl <udid> <url>`. `simctl push <udid> <bundleID> <file>` with a JSON body that has an `aps` key.
 - One build at a time. Cancel stops `xcodebuild` and returns to the idle state.
 
@@ -599,7 +599,7 @@ Run these checks by hand on a test repository with a remote and the example fold
 22. Build & Run the main checkout on a shut-down simulator. The simulator boots, the footer shows the steps, and the app launches.
 23. Choose "Other branch…" with a branch that has no checkout, then Build & Run. A new worktree appears, and the main checkout keeps its branch.
 24. Choose a launch profile with `env` and `defaults`. The app receives the values.
-25. Run & Attach. Xcode opens and attaches to the app (Accessibility is needed).
+25. Build & Attach. Xcode opens and attaches to the app (Accessibility is needed). Run Last Build right after it starts the same build again in a few seconds.
 26. Open a deep link and send a push from the row menu.
 
 ### Device identity

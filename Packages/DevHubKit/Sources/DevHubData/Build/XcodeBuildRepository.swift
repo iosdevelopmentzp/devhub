@@ -28,6 +28,15 @@ struct XcodeBuildRepository: BuildRepository {
         return productLocator.appPath(hints: [], container: container, scheme: scheme, configuration: configuration, isPhysicalDevice: isPhysicalDevice)
     }
 
+    func lastBuild(projectPath: String, container: String?, scheme: String, configuration: String, isPhysicalDevice: Bool) -> LastBuild? {
+        guard
+            let appPath = lastBuiltAppPath(projectPath: projectPath, container: container, scheme: scheme, configuration: configuration, isPhysicalDevice: isPhysicalDevice),
+            let bundleID = productLocator.bundleID(ofApp: appPath)
+        else { return nil }
+        let builtAt = FileManager.default.modificationDate(of: URL(fileURLWithPath: appPath))
+        return LastBuild(product: BuildProduct(appPath: appPath, bundleID: bundleID), builtAt: builtAt)
+    }
+
     func product(atAppPath path: String) throws -> BuildProduct {
         let expanded = (path as NSString).expandingTildeInPath
         guard let bundleID = productLocator.bundleID(ofApp: expanded) else { throw BuildError.appNotFound }

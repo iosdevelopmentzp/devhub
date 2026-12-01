@@ -27,8 +27,9 @@ extension BuildStore {
         }
     }
 
-    func events(for request: BuildRequest, prepared: PrepareBuildCheckoutUseCase.Prepared, simulator: Simulator) -> AsyncThrowingStream<BuildEvent, Error> {
+    func events(for request: BuildRequest, goal: Goal, prepared: PrepareBuildCheckoutUseCase.Prepared, simulator: Simulator) -> AsyncThrowingStream<BuildEvent, Error> {
         let project = config.resolved.project
+        guard goal.buildsApp else { return lastBuildRun.run(request) }
         guard isCommandProject else { return buildAndRun.run(request) }
         let context = ActionContextPolicy.make(ActionContextInputs(
             projectPath: ProjectPath(session.selectedProject.path).expanded,

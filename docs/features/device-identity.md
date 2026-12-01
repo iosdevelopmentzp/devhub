@@ -67,7 +67,7 @@ These buttons launch the installed app. They do not build.
 | Button | What it does |
 |---|---|
 | Launch | Launches the installed app with the profile of this simulator and the chosen ID. The title is "Reinstall & Launch" when the launch makes a clean install |
-| Launch & Attach | The same launch with `--wait-for-debugger`, then attaches Xcode (see [Run & Attach](simulators.md#run--attach)). Needs the Accessibility permission |
+| Launch & Attach | The same launch with `--wait-for-debugger`, then attaches Xcode (see [Build & Attach](simulators.md#build--attach)). Needs the Accessibility permission |
 | Refresh (arrow button) | Reads the installed app again |
 | Close | Closes the panel |
 
