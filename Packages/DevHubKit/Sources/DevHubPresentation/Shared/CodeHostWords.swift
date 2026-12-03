@@ -102,10 +102,6 @@ struct CodeHostWords: Equatable {
         }
     }
 
-    var pageSize: Int {
-        kind == .gitlab ? 100 : 50
-    }
-
     func checks(_ gitLabVerb: String, _ gitHubVerb: String) -> String {
         kind == .gitlab ? "Pipeline \(gitLabVerb)" : "Checks \(gitHubVerb)"
     }

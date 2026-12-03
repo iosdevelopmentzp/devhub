@@ -42,7 +42,7 @@ Each row shows:
 
 A click on a row opens the details under it. When the panel is 960 points wide or more, the list and the details show side by side. A handle between them changes the width of the list.
 
-At the end of the list, "Load N more" reads the next page. N is the page size of the host: 50 on GitHub, 100 on GitLab.
+At the end of the list, "Load N more" reads the next page. N is `git.pullRequests.pageSize`, 30 by default, from 1 to 100, the same for every scope and both hosts. Make it smaller when the host answers 502 on a large list.
 
 The search field in the toolbar filters the loaded rows by title, number, author, branches and labels. The filter menu narrows the same rows by exact values.
 
@@ -202,7 +202,7 @@ The Create button says "Push & Create" when step 1 is needed.
 
 | Read | GitHub | GitLab |
 |---|---|---|
-| The list | `gh api graphql` with a search such as `repo:<path> is:pr author:@me is:open sort:updated-desc`, 50 per page | `glab api graphql` over `authoredMergeRequests`, `assignedMergeRequests` or `project.mergeRequests`, 100 per page |
+| The list | `gh api graphql` with a search such as `repo:<path> is:pr author:@me is:open sort:updated-desc`, `git.pullRequests.pageSize` per page (30 by default) | `glab api graphql` over `authoredMergeRequests`, `assignedMergeRequests` or `project.mergeRequests`, `git.pullRequests.pageSize` per page |
 | Open requests for branch tags and the review badge | The first page of "All · Open" | The first page of "All · Open" |
 | The request line in the Git tab | `gh api graphql` over the pull requests of the branch and the checks of `refs/heads/<branch>` | `glab api … projects/<project>/merge_requests?source_branch=<branch>&state=all&order_by=updated_at&per_page=5` and `…/pipelines?ref=<branch>&per_page=1&order_by=id` |
 
@@ -299,6 +299,7 @@ For a bug report about CircleCI: "Copy CI Diagnostics" and "Save CI Diagnostics�
 | `git.pullRequests.targets` | The order of the target picker | [`project.json`](../extensions.md#2-projectjson) |
 | `git.pullRequests.template` | The template of a new description | [`project.json`](../extensions.md#2-projectjson) |
 | `git.pullRequests.staleDays` | Days without an update before the `stale` tag (default 14) | [`project.json`](../extensions.md#2-projectjson) |
+| `git.pullRequests.pageSize` | Requests per page of the list and the N of "Load N more" (default 30, from 1 to 100) | [`project.json`](../extensions.md#2-projectjson) |
 | `git.pullRequests.hiddenFiles` | Patterns of the files that the details hide until "Show N hidden" (default: none) | [`project.json`](../extensions.md#2-projectjson) |
 | `git.pullRequests.defaults.draft`, `.deleteSourceBranch`, `.squash` | The boxes of the new request form. The last two apply only on GitLab | [`project.json`](../extensions.md#2-projectjson) |
 | `git.commitPrefix.pattern`, `git.ticketURL` | The ticket chip and the ticket key in a new title | [`project.json`](../extensions.md#2-projectjson) |

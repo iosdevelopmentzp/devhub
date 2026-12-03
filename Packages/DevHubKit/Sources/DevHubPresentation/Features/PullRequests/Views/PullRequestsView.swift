@@ -55,7 +55,7 @@ struct PullRequestsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Theme.surface)
-        .task(id: "\(openCount)#\(pullRequests.query.scope.rawValue)#\(pullRequests.query.state.rawValue)") {
+        .task(id: "\(openCount)#\(pullRequests.query.scope.rawValue)#\(pullRequests.query.state.rawValue)#\(pullRequests.query.pageSize)") {
             await pullRequests.refreshIfStale()
         }
         .task(id: "\(openCount)#\(pullRequests.scope.rawValue)") {
@@ -224,12 +224,12 @@ struct PullRequestsView: View {
                 ProgressView()
                     .controlSize(.small)
             }
-            Button("Load \(words.pageSize) more", systemImage: "arrow.down.circle") {
+            Button("Load \(pullRequests.query.pageSize) more", systemImage: "arrow.down.circle") {
                 Task { await pullRequests.loadMore() }
             }
             .controlSize(.small)
             .disabled(pullRequests.isLoadingMore)
-            .hint("\(words.hostTitle) sends \(words.pageSize) \(words.requests) at a time. Search and filters work on the loaded ones.")
+            .hint("DevHub reads \(pullRequests.query.pageSize) \(words.requests) at a time. Set the number with git.pullRequests.pageSize in project.json. Search and filters work on the loaded ones.")
             Spacer()
         }
         .padding(.vertical, 10)

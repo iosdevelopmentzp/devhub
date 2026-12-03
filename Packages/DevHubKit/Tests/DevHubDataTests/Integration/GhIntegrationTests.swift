@@ -16,7 +16,7 @@ struct GhIntegrationTests {
     }
 
     @Test func openRequestsBelongToTheRepository() async throws {
-        let list = try await repository.list(PullRequestQuery(scope: .all, state: .opened), after: nil, repository: host)
+        let list = try await repository.list(PullRequestQuery(scope: .all, state: .opened, pageSize: 30), after: nil, repository: host)
 
         #expect(list.username.isEmpty == false)
         #expect(list.requests.isEmpty == false)
@@ -25,7 +25,7 @@ struct GhIntegrationTests {
     }
 
     @Test func mergedRequestsHaveAMergeDate() async throws {
-        let list = try await repository.list(PullRequestQuery(scope: .all, state: .merged), after: nil, repository: host)
+        let list = try await repository.list(PullRequestQuery(scope: .all, state: .merged, pageSize: 30), after: nil, repository: host)
 
         #expect(list.requests.allSatisfy { $0.state == .merged && $0.mergedAt != nil })
     }

@@ -19,7 +19,7 @@ import DevHubTestSupport
     }
 
     @Test func scopeAndFilterArePersistedAndTheStateAlwaysStartsOpen() {
-        #expect(store.query == PullRequestQuery(scope: .mine, state: .opened))
+        #expect(store.query == PullRequestQuery(scope: .mine, state: .opened, pageSize: 30))
         #expect(store.filter == PullRequestFilter())
 
         harness.store.set("merged", forKey: "gitlab.state")
@@ -29,7 +29,7 @@ import DevHubTestSupport
 
         #expect(harness.store.string(forKey: "gitlab.scope") == "assigned")
         let restored = StoreHarness(store: harness.store).pullRequests
-        #expect(restored.query == PullRequestQuery(scope: .assigned, state: .opened))
+        #expect(restored.query == PullRequestQuery(scope: .assigned, state: .opened, pageSize: 30))
         #expect(restored.filter == PullRequestFilter(labels: ["tech"], onlyConflicts: true))
     }
 
@@ -63,7 +63,7 @@ import DevHubTestSupport
         store.stateFilter = .merged
         store.scope = .reviewing
 
-        #expect(store.query == PullRequestQuery(scope: .reviewing, state: .opened))
+        #expect(store.query == PullRequestQuery(scope: .reviewing, state: .opened, pageSize: 30))
     }
 
     @Test func refreshLoadsTheListForTheQuery() async {
@@ -76,7 +76,7 @@ import DevHubTestSupport
         #expect(store.hasLoaded)
         #expect(store.error == nil)
         #expect(store.isLoading == false)
-        #expect(harness.spies.codeHost.calls == [.list(PullRequestQuery(scope: .mine, state: .opened), after: nil, repository: remote)])
+        #expect(harness.spies.codeHost.calls == [.list(PullRequestQuery(scope: .mine, state: .opened, pageSize: 30), after: nil, repository: remote)])
     }
 
     @Test func withoutARemoteTheErrorIsNotGitLab() async {
@@ -310,8 +310,8 @@ import DevHubTestSupport
         #expect(store.stateFilter == .all)
         #expect(store.filter == PullRequestFilter())
         #expect(store.expandedID == 99)
-        #expect(harness.spies.codeHost.calls.contains(.list(PullRequestQuery(scope: .all, state: .opened), after: nil, repository: remote)))
-        #expect(harness.spies.codeHost.calls.contains(.list(PullRequestQuery(scope: .all, state: .all), after: nil, repository: remote)))
+        #expect(harness.spies.codeHost.calls.contains(.list(PullRequestQuery(scope: .all, state: .opened, pageSize: 30), after: nil, repository: remote)))
+        #expect(harness.spies.codeHost.calls.contains(.list(PullRequestQuery(scope: .all, state: .all, pageSize: 30), after: nil, repository: remote)))
     }
 
     private var listCalls: Int {
@@ -335,7 +335,7 @@ import DevHubTestSupport
 
         #expect(store.requests.map(\.iid) == [21, 5])
         #expect(store.hasMore == false)
-        #expect(harness.spies.codeHost.calls.last == .list(PullRequestQuery(scope: .mine, state: .opened), after: "c1", repository: remote))
+        #expect(harness.spies.codeHost.calls.last == .list(PullRequestQuery(scope: .mine, state: .opened, pageSize: 30), after: "c1", repository: remote))
     }
 
     @Test func aFailedPageIsLoggedAndKeepsTheCursor() async {
@@ -476,6 +476,19 @@ import DevHubTestSupport
         harness.events.post(.refreshRequested(.pullRequests))
 
         try await waitUntil { harness.spies.codeHost.calls.filter { $0 == .list(store.query, after: nil, repository: remote) }.count == 2 }
+    }
+
+    @Test func theListAsksForThePageSizeFromConfig() async {
+        let config = ProjectConfig(git: GitConfig(pullRequests: PullRequestsConfig(pageSize: 20)))
+        harness.spies.config.loadResult = ResolvedConfig(project: config, actions: [], tabs: [], issues: [], layers: [])
+        await harness.config.reload()
+        script([PullRequestSummaryFixture.open])
+        store.scope = .all
+
+        await store.refresh()
+
+        #expect(store.query == PullRequestQuery(scope: .all, state: .opened, pageSize: 20))
+        #expect(harness.spies.codeHost.calls.contains(.list(PullRequestQuery(scope: .all, state: .opened, pageSize: 20), after: nil, repository: remote)))
     }
 
     @Test func theReviewingScopeFollowsTheAssignedRule() async {

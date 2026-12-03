@@ -8,8 +8,9 @@ package struct PullRequestsConfig: Codable, Hashable, Sendable {
     package var fileGroups: [FileGroupConfig]? = nil
     package var defaults: PullRequestDefaultsConfig? = nil
     package var reviewQueue: String? = nil
+    package var pageSize: Int? = nil
 
-    package init(targets: [String]? = nil, template: String? = nil, staleDays: Int? = nil, hiddenFiles: [String]? = nil, fileGroups: [FileGroupConfig]? = nil, defaults: PullRequestDefaultsConfig? = nil, reviewQueue: String? = nil) {
+    package init(targets: [String]? = nil, template: String? = nil, staleDays: Int? = nil, hiddenFiles: [String]? = nil, fileGroups: [FileGroupConfig]? = nil, defaults: PullRequestDefaultsConfig? = nil, reviewQueue: String? = nil, pageSize: Int? = nil) {
         self.targets = targets
         self.template = template
         self.staleDays = staleDays
@@ -17,5 +18,6 @@ package struct PullRequestsConfig: Codable, Hashable, Sendable {
         self.fileGroups = fileGroups
         self.defaults = defaults
         self.reviewQueue = reviewQueue
+        self.pageSize = pageSize
     }
 }

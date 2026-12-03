@@ -11,18 +11,22 @@ import Testing
         (.reviewing, .merged, "repo:example/app is:pr review-requested:@me is:open sort:updated-desc"),
     ])
     func searchBuildsTheQualifiers(scope: PullRequestScope, state: PullRequestStateFilter, expected: String) {
-        #expect(GhGraphQLQueries.search(PullRequestQuery(scope: scope, state: state), repository: "example/app") == expected)
+        #expect(GhGraphQLQueries.search(PullRequestQuery(scope: scope, state: state, pageSize: 30), repository: "example/app") == expected)
     }
 
     @Test func theChecksCarryTheirTitleAndWorkflow() {
-        #expect(GhGraphQLQueries.list.contains("comments(last: 10) { nodes { databaseId author { login } } }"))
-        #expect(GhGraphQLQueries.list.contains("recentThreads: reviewThreads(last: 10) { nodes { comments(last: 2) { nodes { databaseId author { login } } } } }"))
-        #expect(GhGraphQLQueries.list.contains("... on CheckRun { databaseId name title conclusion status detailsUrl startedAt completedAt checkSuite { workflowRun { databaseId workflow { name } } } }"))
+        #expect(GhGraphQLQueries.list(pageSize: 30).contains("comments(last: 10) { nodes { databaseId author { login } } }"))
+        #expect(GhGraphQLQueries.list(pageSize: 30).contains("recentThreads: reviewThreads(last: 10) { nodes { comments(last: 2) { nodes { databaseId author { login } } } } }"))
+        #expect(GhGraphQLQueries.list(pageSize: 30).contains("... on CheckRun { databaseId name title conclusion status detailsUrl startedAt completedAt checkSuite { workflowRun { databaseId workflow { name } } } }"))
         #expect(GhGraphQLQueries.details.contains("comments(first: 100) { nodes { databaseId body author { login } createdAt } }"))
     }
 
+    @Test func theListAsksForOnePageOfTheGivenSize() {
+        #expect(GhGraphQLQueries.list(pageSize: 20).contains("search(query: $search, type: ISSUE, first: 20, after: $after)"))
+    }
+
     @Test func theListReadsTheNodeIDAndTheSubscription() {
-        #expect(GhGraphQLQueries.list.contains("id viewerSubscription number title"))
+        #expect(GhGraphQLQueries.list(pageSize: 30).contains("id viewerSubscription number title"))
     }
 
     @Test func theSubscriptionMutationUpdatesEveryIDInOneCall() {

@@ -6,6 +6,8 @@ package enum GitSettingsPolicy {
     package static let defaultTicketPattern = #"^([A-Z][A-Z0-9]+-\d+)"#
     package static let defaultTicketFormat = "$1: "
     package static let defaultStaleDays = 14
+    package static let defaultPageSize = 30
+    package static let maxPageSize = 100
     package static let defaultReviewCommand = "claude \"$(cat {prompt})\""
     package static let defaultCopilotCommand = "copilot -i \"$(cat {prompt})\""
 
@@ -56,7 +58,8 @@ package enum GitSettingsPolicy {
             squash: config?.defaults?.squash ?? false,
             aiCommands: aiCommands(ai),
             aiTextCommands: AITextCommandPolicy.commands(ai),
-            reviewQueue: ReviewQueuePolicy.rule(config?.reviewQueue)
+            reviewQueue: ReviewQueuePolicy.rule(config?.reviewQueue),
+            pageSize: config?.pageSize.map { min(max($0, 1), maxPageSize) } ?? defaultPageSize
         )
     }
 

@@ -10,24 +10,24 @@ import Testing
         (.reviewing, .closed, "project(fullPath: $path)", ["path=team/app", "state=opened"]),
     ])
     func listQueryAndVariables(scope: PullRequestScope, state: PullRequestStateFilter, field: String, variables: [String]) {
-        let query = PullRequestQuery(scope: scope, state: state)
+        let query = PullRequestQuery(scope: scope, state: state, pageSize: 30)
 
-        #expect(GlabGraphQLQueries.list(scope).contains(field))
-        #expect(GlabGraphQLQueries.list(scope).contains("headPipeline"))
-        #expect(GlabGraphQLQueries.list(scope).contains("diffStatsSummary { additions deletions fileCount }"))
-        #expect(GlabGraphQLQueries.list(scope).contains("userPermissions { canMerge canApprove }"))
-        #expect(GlabGraphQLQueries.list(scope).contains("notes(last: 20) { nodes { id system author { username } } }"))
+        #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains(field))
+        #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("headPipeline"))
+        #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("diffStatsSummary { additions deletions fileCount }"))
+        #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("userPermissions { canMerge canApprove }"))
+        #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("notes(last: 20) { nodes { id system author { username } } }"))
         #expect(GlabGraphQLQueries.listVariables(query, after: nil, projectPath: "team/app").map { "\($0.name)=\($0.value)" } == variables)
     }
 
     @Test func aCursorReadsTheNextPage() {
-        let variables = GlabGraphQLQueries.listVariables(PullRequestQuery(scope: .all, state: .merged), after: "abc", projectPath: "team/app")
+        let variables = GlabGraphQLQueries.listVariables(PullRequestQuery(scope: .all, state: .merged, pageSize: 30), after: "abc", projectPath: "team/app")
 
         #expect(variables.map { "\($0.name)=\($0.value)" } == ["path=team/app", "state=merged", "after=abc"])
         for scope in PullRequestScope.allCases {
-            #expect(GlabGraphQLQueries.list(scope).contains("$after: String"))
-            #expect(GlabGraphQLQueries.list(scope).contains("first: 100, after: $after"))
-            #expect(GlabGraphQLQueries.list(scope).contains("pageInfo { hasNextPage endCursor }"))
+            #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("$after: String"))
+            #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("first: 30, after: $after"))
+            #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("pageInfo { hasNextPage endCursor }"))
         }
     }
 
@@ -38,7 +38,7 @@ import Testing
 
     @Test func theListReadsTheReviewStateOfEveryReviewer() {
         for scope in PullRequestScope.allCases {
-            #expect(GlabGraphQLQueries.list(scope).contains("reviewers { nodes { username mergeRequestInteraction { reviewState } } }"))
+            #expect(GlabGraphQLQueries.list(scope, pageSize: 30).contains("reviewers { nodes { username mergeRequestInteraction { reviewState } } }"))
         }
     }
 
@@ -51,6 +51,6 @@ import Testing
     }
 
     @Test func theListReadsTheSubscription() {
-        #expect(GlabGraphQLQueries.list(.all).contains("autoMergeEnabled subscribed"))
+        #expect(GlabGraphQLQueries.list(.all, pageSize: 30).contains("autoMergeEnabled subscribed"))
     }
 }

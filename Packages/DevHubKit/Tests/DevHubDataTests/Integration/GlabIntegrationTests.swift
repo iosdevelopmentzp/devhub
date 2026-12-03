@@ -48,14 +48,14 @@ struct GlabIntegrationTests {
 
     @Test func labelsAndDiffsCanBeRead() async throws {
         _ = try await repository.labels(repository: host)
-        let list = try await repository.list(PullRequestQuery(scope: .all, state: .merged), after: nil, repository: host)
+        let list = try await repository.list(PullRequestQuery(scope: .all, state: .merged, pageSize: 30), after: nil, repository: host)
         let merged = try #require(list.requests.first)
 
         #expect(try await repository.diffs(iid: merged.iid, repository: host).isEmpty == false)
     }
 
     private func request(_ iid: Int, _ state: PullRequestStateFilter) async throws -> PullRequestSummary? {
-        try await repository.list(PullRequestQuery(scope: .all, state: state), after: nil, repository: host).requests.first { $0.iid == iid }
+        try await repository.list(PullRequestQuery(scope: .all, state: state, pageSize: 30), after: nil, repository: host).requests.first { $0.iid == iid }
     }
 
     private func makeBranch(_ branch: String) async throws {

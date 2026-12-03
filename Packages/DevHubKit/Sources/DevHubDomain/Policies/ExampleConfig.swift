@@ -42,6 +42,7 @@ Copy this folder into a project as `.devhub/` and adjust the values. Every field
     "pullRequests": {
       "targets": ["main", "release"],
       "staleDays": 10,
+      "pageSize": 30,
       "hiddenFiles": ["*.lock"],
       "fileGroups": [
         { "name": "Tests", "patterns": ["*Tests/*", "*Tests.swift"], "hidden": true },

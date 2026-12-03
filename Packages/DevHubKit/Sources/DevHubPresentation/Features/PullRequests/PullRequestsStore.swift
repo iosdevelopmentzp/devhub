@@ -57,6 +57,7 @@ final class PullRequestsStore {
     @ObservationIgnored private let repository: CodeHostRepository
     @ObservationIgnored private let remote: any CodeHostLookup
     @ObservationIgnored private let openRequests: any OpenRequestsLookup
+    @ObservationIgnored private let checkout: any CheckoutContext
     @ObservationIgnored private let store: any KeyValueStore
     @ObservationIgnored private let activity: ActivityLog
     @ObservationIgnored private let operations: OperationLog
@@ -77,10 +78,11 @@ final class PullRequestsStore {
         openRequests.reviewer(username: username)
     }
 
-    init(repository: CodeHostRepository, remote: any CodeHostLookup, openRequests: any OpenRequestsLookup, activity: ActivityLog, operations: OperationLog, events: AppEvents, store: any KeyValueStore) {
+    init(repository: CodeHostRepository, remote: any CodeHostLookup, openRequests: any OpenRequestsLookup, checkout: any CheckoutContext, activity: ActivityLog, operations: OperationLog, events: AppEvents, store: any KeyValueStore) {
         self.repository = repository
         self.remote = remote
         self.openRequests = openRequests
+        self.checkout = checkout
         self.store = store
         self.activity = activity
         self.operations = operations
@@ -111,7 +113,7 @@ final class PullRequestsStore {
     }
 
     var query: PullRequestQuery {
-        PullRequestQuery(scope: scope, state: scope == .reviewing ? .opened : stateFilter)
+        PullRequestQuery(scope: scope, state: scope == .reviewing ? .opened : stateFilter, pageSize: checkout.gitSettings.pullRequests.pageSize)
     }
 
     var hasLoaded: Bool {

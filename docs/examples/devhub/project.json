@@ -26,6 +26,7 @@
     "pullRequests": {
       "targets": ["main", "release"],
       "staleDays": 10,
+      "pageSize": 30,
       "hiddenFiles": ["*.lock"],
       "fileGroups": [
         { "name": "Tests", "patterns": ["*Tests/*", "*Tests.swift"], "hidden": true },

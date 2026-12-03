@@ -21,7 +21,7 @@ struct GlabPullRequestRepository: CodeHostRepository {
     func list(_ query: PullRequestQuery, after cursor: String?, repository: CodeHost) async throws -> PullRequestList {
         let host = try GlabClient.host(of: repository)
         let data = try await client.graphql(
-            GlabGraphQLQueries.list(query.scope),
+            GlabGraphQLQueries.list(query.scope, pageSize: query.pageSize),
             variables: GlabGraphQLQueries.listVariables(query, after: cursor, projectPath: GlabClient.projectPath(of: repository)),
             host: host
         )
@@ -29,7 +29,7 @@ struct GlabPullRequestRepository: CodeHostRepository {
     }
 
     func openRequests(repository: CodeHost) async throws -> PullRequestList {
-        try await list(PullRequestQuery(scope: .all, state: .opened), after: nil, repository: repository)
+        try await list(PullRequestQuery(scope: .all, state: .opened, pageSize: Self.openRequestsPageSize), after: nil, repository: repository)
     }
 
     func details(iid: Int, repository: CodeHost) async throws -> PullRequestDetails {
@@ -244,6 +244,7 @@ struct GlabPullRequestRepository: CodeHostRepository {
         _ = try await client.rest("todos/\(Self.encoded(id))/mark_as_done", method: "POST", fields: [], host: try GlabClient.host(of: repository))
     }
 
+    static let openRequestsPageSize = 100
     static let inboxEndpoint = "todos?state=pending&per_page=50"
 
     static func fileContentEndpoint(path: String, ref: String, project: String) -> String {

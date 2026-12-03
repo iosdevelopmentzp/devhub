@@ -14,7 +14,7 @@ struct GhPullRequestRepository: CodeHostRepository {
     }
 
     func list(_ query: PullRequestQuery, after cursor: String?, repository: CodeHost) async throws -> PullRequestList {
-        let data = try await client.graphql(GhGraphQLQueries.list, variables: Self.listVariables(query, after: cursor, repository: repository), host: repository)
+        let data = try await client.graphql(GhGraphQLQueries.list(pageSize: query.pageSize), variables: Self.listVariables(query, after: cursor, repository: repository), host: repository)
         return try GhPullRequestParser.list(from: data)
     }
 
@@ -24,7 +24,7 @@ struct GhPullRequestRepository: CodeHostRepository {
     }
 
     func openRequests(repository: CodeHost) async throws -> PullRequestList {
-        try await list(PullRequestQuery(scope: .all, state: .opened), after: nil, repository: repository)
+        try await list(PullRequestQuery(scope: .all, state: .opened, pageSize: Self.openRequestsPageSize), after: nil, repository: repository)
     }
 
     func details(iid: Int, repository: CodeHost) async throws -> PullRequestDetails {
@@ -200,6 +200,7 @@ struct GhPullRequestRepository: CodeHostRepository {
         _ = try await client.rest("notifications/threads/\(id)", method: "PATCH", fields: [], host: repository)
     }
 
+    static let openRequestsPageSize = 50
     static let inboxEndpoint = "notifications?per_page=50"
     static let actorLookupLimit = 10
 

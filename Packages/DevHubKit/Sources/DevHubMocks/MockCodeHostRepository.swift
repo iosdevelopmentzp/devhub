@@ -41,7 +41,7 @@ struct MockCodeHostRepository: CodeHostRepository {
     }
 
     func openRequests(repository: CodeHost) async throws -> PullRequestList {
-        try await list(PullRequestQuery(scope: .all, state: .opened), after: nil, repository: repository)
+        try await list(PullRequestQuery(scope: .all, state: .opened, pageSize: GitSettingsPolicy.defaultPageSize), after: nil, repository: repository)
     }
 
     func details(iid: Int, repository: CodeHost) async throws -> PullRequestDetails {

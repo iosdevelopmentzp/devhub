@@ -131,6 +131,21 @@ import Testing
         ))
     }
 
+    @Test(arguments: [(Int?.none, 30), (20, 20), (0, 1), (500, 100)])
+    func thePageSizeStaysBetweenOneAndOneHundred(configured: Int?, expected: Int) {
+        let config = ProjectConfig(git: GitConfig(pullRequests: PullRequestsConfig(pageSize: configured)))
+
+        #expect(GitSettingsPolicy.settings(for: config).pullRequests.pageSize == expected)
+    }
+
+    @Test func thePageSizeDecodes() throws {
+        let object: [String: Any] = ["git": ["pullRequests": ["pageSize": 20]]]
+
+        let config = try ConfigDecoding.decode(ProjectConfig.self, from: object)
+
+        #expect(config.git?.pullRequests?.pageSize == 20)
+    }
+
     @Test func theReviewQueueIsOpenByDefault() {
         #expect(GitSettingsPolicy.settings(for: ProjectConfig()).pullRequests.reviewQueue == .open)
     }

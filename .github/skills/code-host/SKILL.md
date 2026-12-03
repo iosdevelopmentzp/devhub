@@ -54,7 +54,7 @@ The stores that use the port: `PullRequestsStore` (the list), `OpenPullRequestsS
 
 | Operation | GitHub (`gh`) | GitLab (`glab`) |
 |---|---|---|
-| `list`, `details` | `gh api graphql` (search API for the list, 50 per page). The list reads `reviewRequests` with `... on Team { combinedSlug }` into `requestedTeams`; the details read `viewer { login }`, `reviews(last: 50)` and `commits(last: 50)` into `myLastReview` and `commitDates` (a review made in the browser) | `glab api graphql` (100 per page) |
+| `list`, `details` | `gh api graphql` (search API for the list, `PullRequestQuery.pageSize` per page from `git.pullRequests.pageSize`, 30 by default; `openRequests` reads one page of 50). The list reads `reviewRequests` with `... on Team { combinedSlug }` into `requestedTeams`; the details read `viewer { login }`, `reviews(last: 50)` and `commits(last: 50)` into `myLastReview` and `commitDates` (a review made in the browser) | `glab api graphql` (`PullRequestQuery.pageSize` per page; `openRequests` reads one page of 100) |
 | `status` of a branch | GraphQL: pull requests of the head branch and the check rollup of the branch | REST: merge requests of the source branch, then the last pipeline of the branch |
 | `diffs` | REST `pulls/<n>/files` | REST `merge_requests/<n>/diffs` |
 | `approve` | `gh pr review --approve` | REST `approve` |
@@ -134,7 +134,6 @@ Review and job facts in the values:
 | `retryChecksTitle` | Re-run Failed Checks | Retry Pipeline | Re-run Failed Checks |
 | `updateBranchTitle(target:)` | Update Branch from … | Rebase onto … | Update Branch from … |
 | `tool` | `gh` | `glab` | gh or glab |
-| `pageSize` ("Load N more") | 50 | 100 | 50 |
 
 Rules:
 
@@ -165,6 +164,7 @@ Other repository facts: `squashOnMerge` (GitHub `viewerDefaultMergeMethod` is `S
 | `git.host.kind` | `github` or `gitlab`; set it for GitHub Enterprise on a host without `github` in the name |
 | `git.host.name` | the value for `--hostname` |
 | `git.pullRequests.targets`, `template`, `staleDays`, `defaults.*` | the new request form and the `stale` tag (`PullRequestSettings`) |
+| `git.pullRequests.pageSize` | requests per page of the list in every scope, 1 to 100, default 30 (`GitSettingsPolicy.defaultPageSize`); `PullRequestsStore.query` carries it, so a new size reloads the list and the cache keeps pages per size. The number goes into the GraphQL text as `first: N` |
 | `git.pullRequests.reviewQueue` | `open` (default: every open request that is not a draft, not mine and not approved by me) or `assigned` (only those where I or one of my teams from `myTeams` is a requested reviewer or I am an assignee); `ReviewQueuePolicy` with `ReviewerIdentity`, used by the To review scope, the Today card, the badge and the review reminder |
 | `git.pullRequests.hiddenFiles` | glob patterns of the files hidden from the details file list (`PullRequestSettings.hiddenFiles`, `HiddenFilePolicy`); the default is `[]`: nothing is hidden until the user or this list says so |
 | `git.pullRequests.fileGroups` | named groups of glob patterns (`PullRequestSettings.fileGroups`, `FileGroupPolicy`); the details show a chip per matched group that hides or shows it, `hidden: true` starts hidden |

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-03 (one feature is one squash commit on `main`, decision 92)
+Last updated: 2026-12-03 (`git.pullRequests.pageSize`: the request list reads 30 per page by default; one feature is one squash commit on `main`, decision 92)
 
 ## Stage
 
@@ -152,6 +152,8 @@ Numbered. What, then why. A later session must not undo these without a new numb
 91. **Run Last Build installs from DerivedData and never prepares a checkout.** `RunLastBuildUseCase` takes the `.app` that `BuildRepository.lastBuild` finds for the run bar source, scheme and configuration (the newest product, also one built in Xcode) and runs the same `AppInstallStep` as Build & Run. It skips `PrepareBuildCheckoutUseCase`, so a branch source without a checkout is refused instead of getting a worktree. The menu items stay on when no build was found: a build made in Xcode after the last read still runs, and the failure names the missing build. Run & Attach is renamed to Build & Attach in the text, but `BuiltinAction.buildAttach` keeps the raw value `runAttach`, so `builtin.runAttach` in old configs still works. Why: the owner wants a quick start of the last good build, like Xcode's "Run Without Building", and a last-build run must not start git or bootstrap work.
 
 92. **One feature is one commit on `main`.** A feature is built on a branch and goes into `main` with `git merge --squash` and one conventional commit about the whole feature; then the branch is deleted with `git branch -D`. No merge commits, no `--no-ff`, no `merge:` commits. A small change that is not a feature may be one commit on `main` directly. Merge commits that are already pushed stay, because the remote is never force-pushed. Why: the history of `main` reads as a list of features, one ADR step log row matches one feature, and a feature can be reverted with one `git revert`. Rule: Git in `AGENTS.md`.
+
+93. **The request list page size is config, the open requests page is not.** `git.pullRequests.pageSize` (default 30, 1 to 100, `GitSettingsPolicy`) goes into `PullRequestQuery.pageSize` and into the GraphQL text as `first: N` on both hosts. `openRequests` keeps one page of 50 on GitHub and 100 on GitLab (`openRequestsPageSize`). Why: a page of 50 requests with their checks and threads made the GitHub search call answer 502 on a large All list; a smaller page is a lighter call. Branch tags, the review badge and the own request notifications need as many open requests as one call gives, so they do not follow the list setting.
 
 ## Next steps
 

@@ -20,12 +20,14 @@ enum GhGraphQLQueries {
 
     private static let repositoryFields = "viewerPermission viewerDefaultMergeMethod deleteBranchOnMerge autoMergeAllowed"
 
-    static let list = """
-    query($search: String!, $owner: String!, $name: String!, $after: String) { viewer { login } \
-    repository(owner: $owner, name: $name) { \(repositoryFields) } \
-    search(query: $search, type: ISSUE, first: 50, after: $after) { issueCount pageInfo { hasNextPage endCursor } \
-    nodes { ... on PullRequest { \(fields) } } } }
-    """
+    static func list(pageSize: Int) -> String {
+        """
+        query($search: String!, $owner: String!, $name: String!, $after: String) { viewer { login } \
+        repository(owner: $owner, name: $name) { \(repositoryFields) } \
+        search(query: $search, type: ISSUE, first: \(pageSize), after: $after) { issueCount pageInfo { hasNextPage endCursor } \
+        nodes { ... on PullRequest { \(fields) } } } }
+        """
+    }
 
     static let status = """
     query($owner: String!, $name: String!, $branch: String!, $ref: String!) { repository(owner: $owner, name: $name) { \

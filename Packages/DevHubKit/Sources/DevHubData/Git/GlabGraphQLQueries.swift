@@ -14,10 +14,9 @@ enum GlabGraphQLQueries {
     notes(last: 20) { nodes { id system author { username } } } }
     """
 
-    private static let connection = "(state: $state, sort: UPDATED_DESC, first: 100, after: $after) { \(fields) }"
-
-    static func list(_ scope: PullRequestScope) -> String {
-        switch scope {
+    static func list(_ scope: PullRequestScope, pageSize: Int) -> String {
+        let connection = "(state: $state, sort: UPDATED_DESC, first: \(pageSize), after: $after) { \(fields) }"
+        return switch scope {
         case .mine:
             "query($projectPath: String!, $state: MergeRequestState, $after: String) { currentUser { username authoredMergeRequests(projectPath: $projectPath, \(connection.dropFirst()) } }"
         case .assigned:

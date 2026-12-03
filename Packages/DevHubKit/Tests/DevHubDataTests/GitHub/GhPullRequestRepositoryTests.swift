@@ -11,7 +11,7 @@ import Testing
     }
 
     @Test func listSearchesTheRepositoryAndPassesTheCursor() {
-        let variables = GhPullRequestRepository.listVariables(PullRequestQuery(scope: .mine, state: .merged), after: "abc", repository: .gitHubSample)
+        let variables = GhPullRequestRepository.listVariables(PullRequestQuery(scope: .mine, state: .merged, pageSize: 30), after: "abc", repository: .gitHubSample)
 
         #expect(variables.map { "\($0.name)=\($0.value)" } == [
             "search=repo:example/app is:pr author:@me is:merged sort:updated-desc",
@@ -22,7 +22,7 @@ import Testing
     }
 
     @Test func theFirstPageHasNoCursor() {
-        let variables = GhPullRequestRepository.listVariables(PullRequestQuery(scope: .all, state: .opened), after: nil, repository: .gitHubSample)
+        let variables = GhPullRequestRepository.listVariables(PullRequestQuery(scope: .all, state: .opened, pageSize: 30), after: nil, repository: .gitHubSample)
 
         #expect(variables.contains { $0.name == "after" } == false)
     }
