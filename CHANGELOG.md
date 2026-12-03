@@ -60,6 +60,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Launch profiles: `routes` send a path prefix to another real server, for HTTP and WebSocket, for example `/socket.io/` to a socket host.
 
 ### Infrastructure
+- Git rule: one feature is one commit on `main`. A feature branch goes into `main` with `git merge --squash` and one conventional commit, then the branch is deleted. No merge commits on `main`. `AGENTS.md`, the `update-docs` skill and STATUS decision 92 say this.
 - Tests: the toast test waits with the default limit of 10 seconds. With 4 seconds it failed in some full runs, when the main actor was busy with other suites.
 - Debug switch `DEVHUB_TICKET=<key>` opens the details of a ticket in Utils → Tickets for a headless snapshot.
 - Debug launch: `DEVHUB_PULL_REQUEST_WINDOW=1` waits until the request list has the request (up to 30 s) before it opens the window; `DEVHUB_REVEAL_FILE=*` opens every file of the request.

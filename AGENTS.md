@@ -11,7 +11,7 @@ Read first, in this order: this file, `docs/STATUS.md` (where the project stands
 - No App Sandbox. Ad-hoc signing ("Sign to Run Locally"). `INFOPLIST_KEY_LSUIElement = YES`: no Dock icon by default. Keep it this way: a sandbox would block `git`, `xcrun` and `xcodebuild`.
 - `DevHub/` is an Xcode synchronized folder. Edit `project.pbxproj` only for build settings, never for file lists. New code goes into the package.
 - No third-party packages. No new executable, GitHub Action, host or version change without the owner's consent and a risk analysis first: `.claude/rules/dependencies.md`. The inventory is `docs/DEPENDENCIES.md`; `Scripts/check-dependencies.sh` enforces `Scripts/allowed-tools.txt` and `Scripts/allowed-hosts.txt`.
-- The remote `origin` is a public GitHub repository. Push `main` after a commit when build, tests, the anonymity check and the smoke check are green. Never force-push. Everything pushed is public, so the anonymity rules apply to every file and every commit message. A separate playground repository on the same account tests the pull request features.
+- The remote `origin` is a public GitHub repository. Push `main` after each squash commit when build, tests, the anonymity check and the smoke check are green (see Git). Never force-push. Everything pushed is public, so the anonymity rules apply to every file and every commit message. A separate playground repository on the same account tests the pull request features.
 
 ## Build and test
 
@@ -101,8 +101,31 @@ Documentation, UI text, hints, commit messages and the changelog use short sente
 
 - `CHANGELOG.md`: what changed, newest first. Every session that changes code adds lines under `[Unreleased]`. The stop hook blocks a session that changed `DevHub/`, `Packages/`, `Scripts/`, `.github/` or `.claude/rules/` without touching the changelog.
 - `docs/STATUS.md`: stage, what is real per screen, decisions that must not be undone, next steps, known gaps.
-- `docs/adr/001-port-from-main-devhub.md`: one step log row per commit (hash and what it did). A commit cannot hold its own hash, so its row lands in the next commit.
-- Commit after every finished step, only when build, tests, the anonymity check and the smoke check are green. Conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`) with a plain English body. A half-done feature is not reachable from the UI.
+- `docs/adr/001-port-from-main-devhub.md`: one step log row per commit on `main` (hash and what it did). A commit cannot hold its own hash, so its row lands in the next commit.
+
+## Git
+
+One feature is one commit on `main`. Features reach `main` only through `git merge --squash`.
+
+1. Start the feature on a branch: `git switch -c <topic>` from `main`.
+2. Commit on the branch after every finished step. The branch may have many commits.
+3. When the feature is done and build, tests, the anonymity check and the smoke check are green, squash it into `main`:
+
+   ```sh
+   git switch main
+   git merge --squash <topic>
+   git commit
+   git branch -D <topic>
+   ```
+
+4. Run `Scripts/check-anonymous.sh` again (it reads the new commit message), then push `main`.
+
+- The squash commit is a conventional commit (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`) with a plain English body about the whole feature. Replace the list of branch commits that git puts into the message.
+- No merge commits on `main`: no `git merge` without `--squash`, no `--no-ff`, no `merge:` commits.
+- A small change that is not a feature (a doc fix, a step log row) may be one commit on `main` directly.
+- `git branch -D` is needed because git does not count a squashed branch as merged.
+- A half-done feature is not reachable from the UI.
+- Never force-push. Commits that are already pushed stay as they are, merge commits too.
 
 ## Skills
 

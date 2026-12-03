@@ -43,12 +43,12 @@ Change only the parts that moved:
 
 ## 4. ADR 001 step log
 
-`docs/adr/001-port-from-main-devhub.md`, section "Step log": one row per commit with the short hash, the milestone and
-what the commit did.
+`docs/adr/001-port-from-main-devhub.md`, section "Step log": one row per commit on `main` (one per feature, see Git in
+`AGENTS.md`) with the short hash, the milestone and what the commit did.
 
 A commit cannot hold its own hash. So the row of a commit lands in the next commit:
 
-1. Commit the step.
+1. Squash the feature into `main` (step 8).
 2. Read its hash with `git log --oneline -1`.
 3. Add the row `| \`<hash>\` | M<n> | <what it did> |` and keep it in the working tree. It goes into the next step
    commit, or into a small `docs:` commit at the end of the session.
@@ -99,25 +99,33 @@ Scripts/test.sh
 Scripts/smoke.sh
 ```
 
-`layers: ok`, `anonymous: ok`, the app path, one passing test line and `alive`. Then commit locally:
+`layers: ok`, `anonymous: ok`, the app path, one passing test line and `alive`. Then commit on the feature branch,
+and squash the finished feature into `main` as one commit (Git in `AGENTS.md`):
 
 ```sh
 git add -A
 git commit
+git switch main
+git merge --squash <topic>
+git commit
+git branch -D <topic>
 ```
 
+- One feature is one commit on `main`. No merge commits, no `--no-ff`, no `merge:` commits. A small change that is not
+  a feature may be one commit on `main` directly.
 - Conventional commits: `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, with a plain English body and the
-  attribution lines of the session.
+  attribution lines of the session. The squash commit describes the whole feature, not the list of branch commits.
 - `Scripts/check-anonymous.sh` also reads the last commit message. Run it again after the commit; when it fails,
   amend the message with sample words only.
-- Push `main` to `origin` after the commit, when `Scripts/check-anonymous.sh` prints `anonymous: ok`. Never force-push. The remote is public (STATUS decision 1).
+- Push `main` to `origin` after the squash commit, when `Scripts/check-anonymous.sh` prints `anonymous: ok`. Never force-push. The remote is public (STATUS decision 1).
 - A failing check blocks the commit until it is fixed.
 
 ## Done when
 
 - `git diff HEAD~1 -- CHANGELOG.md` shows the new lines.
+- `git log --oneline -3` on `main` shows one commit for the feature and no `merge:` commit.
 - `docs/STATUS.md` has today's date.
 - `docs/DEPENDENCIES.md`, `Scripts/allowed-tools.txt` and `Scripts/allowed-hosts.txt` when the session added or changed an executable, a host, a GitHub Action or a version (`.claude/rules/dependencies.md`).
-- The step log has a row for every commit before the last one.
+- The step log has a row for every commit on `main` before the last one.
 - Nothing in `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/extensions.md`, `docs/features/` or the skills contradicts
   the code.
