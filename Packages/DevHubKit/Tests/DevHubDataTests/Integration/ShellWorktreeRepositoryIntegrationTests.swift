@@ -190,6 +190,25 @@ import Testing
         #expect(lines.values == ["boot", "done"])
     }
 
+    @Test func bootstrapRunsABashScriptWithoutTheExecutableBitThroughBash() async throws {
+        let script = "#!/bin/bash\nset -eu\ncd \"$(dirname \"${BASH_SOURCE[0]}\")\"\nbasename \"$(pwd)\"\n"
+        try repo.write(script, at: (repo.linkedPath as NSString).appendingPathComponent("scripts/init.sh"))
+        let lines = LineBox()
+
+        try await repository.bootstrap(worktreePath: repo.linkedPath, script: "scripts/init.sh") { lines.append($0) }
+
+        #expect(lines.values == ["scripts"])
+    }
+
+    @Test func bootstrapRunsAnEnvShebangThroughTheNamedShell() async throws {
+        try repo.write("#!/usr/bin/env bash\necho \"${BASH_VERSION:+bash}\"\n", at: (repo.linkedPath as NSString).appendingPathComponent("init.sh"))
+        let lines = LineBox()
+
+        try await repository.bootstrap(worktreePath: repo.linkedPath, script: "init.sh") { lines.append($0) }
+
+        #expect(lines.values == ["bash"])
+    }
+
     @Test func failingBootstrapThrows() async throws {
         try repo.write("exit 3\n", at: (repo.linkedPath as NSString).appendingPathComponent("setup.sh"))
 

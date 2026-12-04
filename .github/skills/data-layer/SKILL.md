@@ -13,7 +13,8 @@ Paths below are relative to `Packages/DevHubKit/Sources/`.
 
 ```
 DevHubData/
-    Shell/          ShellRunner (package actor), ShellResult, LineBatcher, LineCollector, CommandFormatter, ISO8601, LoginShellVariables
+    Shell/          ShellRunner (package actor), ShellResult, LineBatcher, LineCollector, CommandFormatter, ISO8601, LoginShellVariables,
+                    ScriptInterpreter, ShebangParser (a script without the executable bit runs through its `#!` line, else `/bin/zsh`)
     Persistence/    UserDefaultsKeyValueStore(defaults:)
     Git/            ShellGitRepository, ShellWorktreeRepository, ShellGitChangesRepository, GitCommandRunner,
                     GitCommandEncoder, GitLogQuery, GitStatusParser, WorktreePorcelainParser, TrackingInfoParser,

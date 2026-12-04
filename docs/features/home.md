@@ -64,7 +64,7 @@ Build & Run, Build & Attach, Build, Run Last Build and Attach Last Build are dis
 A config action runs in the same way on every placement:
 
 1. When the action has `inputs` or `confirm`, a prompt opens under the tile grid or under the script row. Run starts the action, Cancel closes the prompt.
-2. `run.script` starts the file with the context variables. A file without the executable bit runs through `/bin/zsh`. Output lines go to the Output panel. `@devhub` lines are directives.
+2. `run.script` starts the file with the context variables. A file without the executable bit runs through the interpreter of its `#!` line, or through `/bin/zsh` when it has none. Output lines go to the Output panel. `@devhub` lines are directives.
 3. `run.command` starts the argument array after placeholder expansion.
 4. `run.terminal` opens the terminal app from Settings and runs the text there.
 5. `run.open` opens a URL or a path with the default app.

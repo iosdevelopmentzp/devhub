@@ -43,7 +43,7 @@ The search field in the toolbar filters action rows by title and subtitle, and s
 ### Source sections
 
 1. DevHub finds the script by its file name: `source.script` = `scripts/list-devices.sh` means the header script action `script:list-devices`. The script must be a file in the `scripts/` folder of one of the `.devhub` layers.
-2. It runs the script like a script action, with the context variables and the default input values. A file without the executable bit runs through `/bin/zsh`.
+2. It runs the script like a script action, with the context variables and the default input values. A file without the executable bit runs through the interpreter of its `#!` line, or through `/bin/zsh` when it has none.
 3. The last `@devhub {"view": …}` line of the run fills the section.
 4. `source.refresh` decides when the script runs:
 

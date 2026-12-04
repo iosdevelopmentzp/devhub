@@ -43,8 +43,7 @@ struct ShellScriptRunner: ScriptRunning {
 
     static func invocation(_ request: ScriptRunRequest) -> (executable: String, arguments: [String]) {
         let path = request.executable
-        let isFile = path.contains("/") && FileManager.default.fileExists(atPath: path)
-        guard isFile, FileManager.default.isExecutableFile(atPath: path) == false else { return (path, request.arguments) }
-        return ("/bin/zsh", [path] + request.arguments)
+        guard path.contains("/"), FileManager.default.fileExists(atPath: path) else { return (path, request.arguments) }
+        return ScriptInterpreter.invocation(file: path, arguments: request.arguments)
     }
 }

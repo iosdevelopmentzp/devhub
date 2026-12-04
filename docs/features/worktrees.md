@@ -81,7 +81,8 @@ New…, the Git tab, the Pull Requests tab and the command palette all use the s
 The bootstrap script runs inside the worktree:
 
 - an executable file runs as is: `<worktree>/<script>`;
-- another file runs with zsh: `/bin/zsh <worktree>/<script>`.
+- another file runs with the interpreter of its `#!` line: `#!/bin/bash` gives `/bin/bash <worktree>/<script>`, `#!/usr/bin/env bash` gives `/usr/bin/env bash <worktree>/<script>`;
+- a file without a `#!` line runs with zsh: `/bin/zsh <worktree>/<script>`.
 
 The output goes to the Output panel. A non-zero exit code shows a red Recent row "Bootstrap failed".
 

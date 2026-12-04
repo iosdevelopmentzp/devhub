@@ -36,7 +36,7 @@ All fields optional. Missing values are detected (see "default").
 | `xcode.schemes` | [string] | every scheme found | the schemes shown in the run bar, in this order; use it to hide test and tool schemes |
 | `xcode.bundleIDs` | {key: string} | — | bundle ID per scheme for white-label projects with one scheme per brand; a key is `<scheme>` or `<scheme>/<configuration>` and the more exact key wins; falls back to `xcode.bundleID` |
 | `xcode.developerDir` | string | — | the Xcode of this project: an `.app` path (`/Applications/Xcode-beta.app`) or its `Contents/Developer` folder; DevHub passes it as `DEVELOPER_DIR` to `xcodebuild`, `xcrun` (simctl) and `xed`, and opens that Xcode. A choice in Settings → Projects wins; without both the Xcode of `xcode-select` is used |
-| `build.command` | path | — | `kind: command` only. Runs before `run.command` in the checkout of the run bar, with the variables of section 3.4. Streams output. A file without the executable bit runs through `/bin/zsh`. |
+| `build.command` | path | — | `kind: command` only. Runs before `run.command` in the checkout of the run bar, with the variables of section 3.4. Streams output. A file without the executable bit runs through the interpreter of its `#!` line, or through `/bin/zsh` when it has none. |
 | `run.command` | path | — | `kind: command` only. Either command may print `@devhub {"app": "<path>"}` (a relative path is read from the checkout); then DevHub installs and launches that app on the target simulator with the launch profile. Otherwise the script launches by itself. |
 | `git.remote` | string | `origin` | the remote that fetch, pull, push, the remote branch list, the web link and the base branch use |
 | `git.host.kind` | `"github"` \| `"gitlab"` | `github` when the host of the remote contains `github`, else `gitlab` | which CLI (`gh` or `glab`) and which words the merge request features use; set it for GitHub Enterprise on a custom host |
@@ -51,7 +51,7 @@ All fields optional. Missing values are detected (see "default").
 | `git.ticketURL` | string | the "Ticket link" of Settings | `{key}` is replaced with the ticket key; the ticket chip opens it; without a link the chip copies the key |
 | `git.worktrees.folder` | path relative to the repo | `.worktrees` when git ignores `.worktrees/` (Worktrees → New… → "Keep Inside the Project"), else sibling `<repo>-<branch>` | where new worktrees go; slashes in branch names become dashes |
 | `git.worktrees.include` | [path] | `[]` | files copied from the main checkout into a new worktree when they are missing there |
-| `git.worktrees.bootstrap` | path relative to the worktree | — | script run inside a new worktree when `bootstrapMarker` exists in the main checkout and not in the worktree; an executable file runs as is, another file runs with `zsh`; a worktree row offers it in its menu |
+| `git.worktrees.bootstrap` | path relative to the worktree | — | script run inside a new worktree when `bootstrapMarker` exists in the main checkout and not in the worktree; an executable file runs as is, another file runs with the interpreter of its `#!` line, or with `zsh` when it has none; a worktree row offers it in its menu |
 | `git.worktrees.bootstrapMarker` | path | — | see above; without a marker the bootstrap runs once after creation |
 | `git.pullRequests.targets` | [string] | `dev`, the base branch, `develop`, `main`, `master` | the order of the target picker in the new request form; names that do not exist on the remote are skipped; the other remote branches follow, sorted |
 | `git.pullRequests.template` | path relative to the checkout | `.github/pull_request_template.md` on GitHub, `.gitlab/merge_request_templates/Default.md` on GitLab | the description of a new request starts with this file when it exists |
@@ -254,7 +254,7 @@ The selected profile is saved per simulator. A simulator without a saved choice 
 
 The script may also print a `state` line (section 7) with what the app reports about itself: identity, profile, host, user and version. DevHub keeps the last one per simulator.
 
-A relative path is looked up in the user, project and global config folders, then in the project folder; the first file that exists runs. When no file exists, the row shows "Status script not found". A file without the executable bit runs through `/bin/zsh`.
+A relative path is looked up in the user, project and global config folders, then in the project folder; the first file that exists runs. When no file exists, the row shows "Status script not found". A file without the executable bit runs through the interpreter of its `#!` line, or through `/bin/zsh` when it has none.
 
 ## 7. Script line protocol
 

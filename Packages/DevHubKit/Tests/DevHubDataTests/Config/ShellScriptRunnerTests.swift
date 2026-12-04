@@ -20,6 +20,15 @@ import Testing
         #expect(invocation.arguments == [path, "--fast"])
     }
 
+    @Test func aScriptWithoutTheExecutableBitRunsThroughItsShebang() throws {
+        let path = try directory.write("#!/bin/bash\necho hi\n", to: "build.sh").path
+
+        let invocation = ShellScriptRunner.invocation(request(path))
+
+        #expect(invocation.executable == "/bin/bash")
+        #expect(invocation.arguments == [path, "--fast"])
+    }
+
     @Test func anExecutableScriptRunsItself() throws {
         let path = try directory.write("echo hi", to: "run.sh").path
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)

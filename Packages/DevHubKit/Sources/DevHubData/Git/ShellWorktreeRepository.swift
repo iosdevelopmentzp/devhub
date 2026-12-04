@@ -108,8 +108,8 @@ struct ShellWorktreeRepository: WorktreeRepository {
     func bootstrap(worktreePath: String, script: String, onLine: @escaping @Sendable (String) -> Void) async throws {
         let path = (worktreePath as NSString).expandingTildeInPath
         let file = (path as NSString).appendingPathComponent(script)
-        let isExecutable = FileManager.default.isExecutableFile(atPath: file)
-        let exitCode = try await shell.stream(isExecutable ? file : "/bin/zsh", isExecutable ? [] : [file], cwd: path, onLine: onLine)
+        let invocation = ScriptInterpreter.invocation(file: file, arguments: [])
+        let exitCode = try await shell.stream(invocation.executable, invocation.arguments, cwd: path, onLine: onLine)
         try Task.checkCancellation()
         guard exitCode == 0 else { throw WorktreeError.command("\(script) exited with code \(exitCode).") }
     }

@@ -93,7 +93,7 @@ For an Xcode project (`kind: xcode`), the steps are:
 For a `kind: command` project, the steps are:
 
 1. Prepare the source and boot, as above.
-2. Run `build.command`, then `run.command`, in the checkout. Each command gets the context variables of [extensions §3.4](../extensions.md#34-context-variables). A file without the executable bit runs through `/bin/zsh`.
+2. Run `build.command`, then `run.command`, in the checkout. Each command gets the context variables of [extensions §3.4](../extensions.md#34-context-variables). A file without the executable bit runs through the interpreter of its `#!` line, or through `/bin/zsh` when it has none.
 3. A line `@devhub {"app": "<path>"}` names the app. A relative path starts at the checkout. Without this line, DevHub stops here: the commands launch the app by themselves.
 4. With an app path, DevHub installs and launches it the same way as for an Xcode project.
 

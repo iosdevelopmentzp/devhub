@@ -459,7 +459,7 @@ Traps:
 
 ### 5.7 `kind: command` projects
 
-`build.command` and `run.command` run in the checkout of the run bar with the context variables. A file without the executable bit runs through `/bin/zsh`, because a fresh clone often loses the bit. Either command may print `@devhub {"app": "<path>"}`. Then DevHub installs and launches that app with the launch profile. A relative path starts at the checkout. Without the line, the script launches the app by itself.
+`build.command` and `run.command` run in the checkout of the run bar with the context variables. A file without the executable bit runs through the interpreter of its `#!` line, or through `/bin/zsh` when it has none, because a fresh clone often loses the bit. Either command may print `@devhub {"app": "<path>"}`. Then DevHub installs and launches that app with the launch profile. A relative path starts at the checkout. Without the line, the script launches the app by itself.
 
 ### 5.8 Launch identities, the `state` directive and the clean install rule
 
