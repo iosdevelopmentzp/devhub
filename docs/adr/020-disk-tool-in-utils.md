@@ -68,3 +68,4 @@ An empty folder gives no line. A booted simulator is listed but cannot be select
 
 | Commit | What it did |
 |---|---|
+| `ce8cbff` | The Disk tool: `UtilityID.disk`, `DiskCleanupView` with the volume card, the sections, the selection boxes and the bottom bar; `DiskCleanupRepository.status()`; the new kinds, areas, safety levels and presets in `DiskCleanupPolicy`; `SimctlDeviceDataParser`; the folder tables of `DiskFolderScanner`; `SelectionBox` in DevHubUI; the Disk section of Settings is a link. |
