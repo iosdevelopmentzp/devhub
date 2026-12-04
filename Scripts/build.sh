@@ -19,5 +19,10 @@ xcodebuild \
     -derivedDataPath "$DERIVED" \
     -quiet \
     build 2>&1 | { grep -v -E 'IDERunDestination: Supported platforms|^$' || true; }
+BUILD_STATUS=${pipestatus[1]}
+if [ "$BUILD_STATUS" -ne 0 ]; then
+    echo "build: failed ($BUILD_STATUS)" >&2
+    exit "$BUILD_STATUS"
+fi
 
 echo "$DERIVED/Build/Products/$CONFIG/DevHub.app"
