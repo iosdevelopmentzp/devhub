@@ -77,4 +77,48 @@ enum DiskCleanupFixture {
       }
     }
     """
+
+    static let deviceData = """
+    {
+      "devices" : {
+        "com.apple.CoreSimulator.SimRuntime.iOS-26-4" : [
+          {
+            "lastBootedAt" : "2026-11-18T22:23:56Z",
+            "dataPath" : "/Users/alex/Library/Developer/CoreSimulator/Devices/AAAA/data",
+            "dataPathSize" : 4000,
+            "udid" : "AAAA",
+            "isAvailable" : true,
+            "state" : "Shutdown",
+            "name" : "iPhone 17"
+          },
+          {
+            "dataPath" : "/Users/alex/Library/Developer/CoreSimulator/Devices/BBBB/data",
+            "dataPathSize" : 9000,
+            "udid" : "BBBB",
+            "isAvailable" : true,
+            "state" : "Booted",
+            "name" : "iPhone 17 Pro"
+          },
+          {
+            "dataPath" : "/Users/alex/Library/Developer/CoreSimulator/Devices/CCCC/data",
+            "dataPathSize" : 10,
+            "udid" : "CCCC",
+            "isAvailable" : true,
+            "state" : "Shutdown",
+            "name" : "iPad Air"
+          }
+        ],
+        "com.apple.CoreSimulator.SimRuntime.iOS-17-0" : [
+          {
+            "dataPath" : "/Users/alex/Library/Developer/CoreSimulator/Devices/DDDD/data",
+            "dataPathSize" : 8000,
+            "udid" : "DDDD",
+            "isAvailable" : false,
+            "state" : "Shutdown",
+            "name" : "iPhone 15"
+          }
+        ]
+      }
+    }
+    """
 }

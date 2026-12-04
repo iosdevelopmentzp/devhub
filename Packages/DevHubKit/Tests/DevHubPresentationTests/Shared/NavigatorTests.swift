@@ -85,7 +85,7 @@ import Testing
 
         #expect(navigator.utilsSelection == .utility(.compressVideo))
         #expect(navigator.utilsTab == .utility(.compressVideo))
-        #expect(navigator.tabs(in: .utils) == [.utility(.compressVideo), .utility(.tickets)])
+        #expect(navigator.tabs(in: .utils) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk)])
     }
 
     @Test func aSavedUtilitySelectionIsReadInBothForms() {
@@ -134,7 +134,7 @@ import Testing
         #expect(navigator.selection == .feature(.utils))
         #expect(navigator.utilsSelection == .feature(.logs))
         #expect(navigator.placement(of: .feature(.logs)) == .utils)
-        #expect(navigator.tabs(in: .utils) == [.feature(.logs), .utility(.compressVideo), .utility(.tickets)])
+        #expect(navigator.tabs(in: .utils) == [.feature(.logs), .utility(.compressVideo), .utility(.tickets), .utility(.disk)])
         #expect(store.stringMap(forKey: "tabs.layout") == ["logs": "utils"])
         #expect(self.navigator().placement(of: .feature(.logs)) == .utils)
     }
@@ -190,9 +190,9 @@ import Testing
 
         navigator.reorder(.utility(.tickets), to: .utility(.compressVideo))
 
-        #expect(navigator.tabs(in: .utils) == [.utility(.tickets), .utility(.compressVideo)])
-        #expect(store.strings(forKey: "tabs.order") == ["utility.tickets", "utility.compressVideo"])
-        #expect(self.navigator().tabs(in: .utils) == [.utility(.tickets), .utility(.compressVideo)])
+        #expect(navigator.tabs(in: .utils) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk)])
+        #expect(store.strings(forKey: "tabs.order") == ["utility.tickets", "utility.compressVideo", "utility.disk"])
+        #expect(self.navigator().tabs(in: .utils) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk)])
     }
 
     @Test func draggingTheShownTabIntoUtilsKeepsItOnScreen() {
@@ -203,7 +203,7 @@ import Testing
 
         #expect(navigator.selection == .feature(.utils))
         #expect(navigator.utilsSelection == .feature(.logs))
-        #expect(navigator.tabs(in: .utils) == [.utility(.compressVideo), .feature(.logs), .utility(.tickets)])
+        #expect(navigator.tabs(in: .utils) == [.utility(.compressVideo), .feature(.logs), .utility(.tickets), .utility(.disk)])
         #expect(store.stringMap(forKey: "tabs.layout") == ["logs": "utils"])
     }
 

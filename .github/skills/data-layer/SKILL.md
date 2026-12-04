@@ -65,8 +65,10 @@ DevHubData/
                     (AppKit allowed here only)
     Jira/           JiraIssueRepository(shell:tools:configFile:), JiraClient, JiraIssueParser, JiraDateParser (the jira tool
                     of jira-cli with the user's own login; the token stays in the keychain or ~/.netrc, ADR 016)
-    Disk/           XcodeDiskCleanupRepository(shell:home:derivedDataRoot:), DiskFolderScanner, SimctlRuntimeListParser,
-                    SimctlUnavailableDeviceParser
+    Disk/           XcodeDiskCleanupRepository(shell:home:derivedDataRoot:) (`status()` reads the volume of the home folder
+                    and `pgrep -x Xcode`; `du -sck`, `rm -rf --` behind `DiskCleanupPolicy.isRemovable`, `simctl` for
+                    every simulator delete and erase; ADR 020), DiskFolderScanner (the folder tables `cacheFolders` and
+                    `simulatorSets`), SimctlRuntimeListParser, SimctlUnavailableDeviceParser, SimctlDeviceDataParser
     Media/          AVMediaRepository(chromes:) (GIF through AVAssetImageGenerator and CGImageDestination, MP4 through
                     AVAssetExportSession, device frames through DeviceChromeLocator, DeviceChromeParser,
                     DeviceFrameLayout and DeviceFrameRenderer, framed GIF frames through DeviceFrameOverlay, framed

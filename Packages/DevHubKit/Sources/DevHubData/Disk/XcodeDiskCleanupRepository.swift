@@ -14,14 +14,21 @@ struct XcodeDiskCleanupRepository: DiskCleanupRepository {
         self.derivedDataRoot = derivedDataRoot
     }
 
+    func status() async -> DiskCleanupStatus {
+        let xcode = try? await shell.run("pgrep", ["-x", "Xcode"], cwd: nil)
+        return DiskCleanupStatus(volume: Self.volume(at: home), isXcodeRunning: xcode?.exitCode == 0)
+    }
+
     func items() async throws -> [DiskCleanupItem] {
         let folders = await Task.detached(priority: .utility) { [home, derivedDataRoot] in
             DiskFolderScanner.items(home: home, derivedDataRoot: derivedDataRoot)
         }.value
-        let devices = try await simctl.run(["list", "devices", "unavailable", "-j"], failure: DiskCleanupError.command)
+        let devices = try await simctl.run(["list", "devices", "-j"], failure: DiskCleanupError.command)
         let runtimes = try await simctl.run(["runtime", "list", "-j"], failure: DiskCleanupError.command)
-        let unavailable = try SimctlUnavailableDeviceParser.item(from: Data(devices.stdout.utf8))
-        return folders + (unavailable.map { [$0] } ?? []) + (try SimctlRuntimeListParser.items(from: Data(runtimes.stdout.utf8)))
+        let deviceList = Data(devices.stdout.utf8)
+        let unavailable = try SimctlUnavailableDeviceParser.item(from: deviceList)
+        let deviceData = try SimctlDeviceDataParser.items(from: deviceList, minimumSize: DiskCleanupPolicy.minimumSimulatorDataSize)
+        return folders + (unavailable.map { [$0] } ?? []) + deviceData + (try SimctlRuntimeListParser.items(from: Data(runtimes.stdout.utf8)))
     }
 
     func size(of item: DiskCleanupItem) async -> Int64? {
@@ -38,9 +45,25 @@ struct XcodeDiskCleanupRepository: DiskCleanupRepository {
         case .simulatorRuntime:
             guard let runtimeID = item.runtimeID else { return }
             try await simctl.run(["runtime", "delete", runtimeID], failure: DiskCleanupError.command)
-        case .staleDerivedData, .derivedData, .archives, .deviceSupport, .swiftPMCache, .cocoaPodsCache:
+        case .simulatorData:
+            guard let deviceID = item.deviceID else { return }
+            try await simctl.run(["erase", deviceID], failure: DiskCleanupError.command)
+        case .previewSimulators:
+            try await deleteDeviceSet("previews")
+        case .testSimulators:
+            try await deleteDeviceSet("testing")
+        case .staleDerivedData, .derivedData, .sharedBuildCaches, .documentationCache, .xcodeCache, .deviceSupport, .archives, .simulatorLogs,
+             .swiftPMCache, .cocoaPodsCache, .carthageCache, .homebrewCache, .npmCache, .yarnCache, .pipCache, .gradleCache, .goBuildCache:
             try await remove(item.paths)
         }
+    }
+
+    static func volume(at url: URL) -> DiskVolume? {
+        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey, .volumeLocalizedNameKey]
+        guard let values = try? url.resourceValues(forKeys: keys), let total = values.volumeTotalCapacity else { return nil }
+        let important = values.volumeAvailableCapacityForImportantUsage ?? 0
+        let available = important > 0 ? important : Int64(values.volumeAvailableCapacity ?? 0)
+        return DiskVolume(name: values.volumeLocalizedName, total: Int64(total), available: available)
     }
 
     static func sizeArguments(_ paths: [String]) -> [String] {
@@ -55,6 +78,15 @@ struct XcodeDiskCleanupRepository: DiskCleanupRepository {
 
     static func removeArguments(_ paths: [String]) -> [String] {
         ["-rf", "--"] + paths
+    }
+
+    static func deviceSetArguments(_ set: String, _ action: String) -> [String] {
+        ["--set", set, action, "all"]
+    }
+
+    private func deleteDeviceSet(_ set: String) async throws {
+        try await simctl.run(Self.deviceSetArguments(set, "shutdown"), failure: DiskCleanupError.command)
+        try await simctl.run(Self.deviceSetArguments(set, "delete"), failure: DiskCleanupError.command)
     }
 
     private func remove(_ paths: [String]) async throws {

@@ -15,50 +15,117 @@ import Testing
         home.url.appendingPathComponent("Library/Developer/Xcode/DerivedData")
     }
 
-    private func derivedData(_ folder: String, workspace: String) throws {
-        let plist = """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0"><dict><key>WorkspacePath</key><string>\(workspace)</string></dict></plist>
-        """
-        _ = try home.write(plist, to: "Library/Developer/Xcode/DerivedData/\(folder)/info.plist")
+    private var items: [DiskCleanupItem] {
+        DiskFolderScanner.items(home: home.url, derivedDataRoot: derivedDataRoot)
     }
 
-    @Test func derivedDataOfAnExistingProjectIsOneItemEachAndTheRestIsStale() throws {
-        _ = try home.write("", to: "Developer/example-app/ExampleApp.xcworkspace")
-        try derivedData("ExampleApp-abc", workspace: home.path("Developer/example-app/ExampleApp.xcworkspace"))
-        try derivedData("OldApp-def", workspace: home.path("Developer/old-app/OldApp.xcodeproj"))
-        try derivedData("GoneApp-ghi", workspace: home.path("Developer/gone-app/GoneApp.xcodeproj"))
-        _ = try home.write("", to: "Library/Developer/Xcode/DerivedData/ModuleCache.noindex/x")
+    private func ends(_ paths: [String], with relativePaths: [String]) -> Bool {
+        paths.count == relativePaths.count && zip(paths, relativePaths).allSatisfy { $0.hasSuffix(home.path($1)) }
+    }
 
-        let items = DiskFolderScanner.derivedData(root: derivedDataRoot)
+    private func plist(_ body: String) -> String {
+        """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0"><dict>\(body)</dict></plist>
+        """
+    }
+
+    @Test func aCacheFolderWithFilesIsOneItemAndAnEmptyOneIsLeftOut() throws {
+        _ = try home.write("x", to: "Library/Caches/Homebrew/downloads/a.tar.gz")
+        _ = try home.write("x", to: ".npm/_cacache/index-v5/a")
+        _ = try home.write("x", to: ".gradle/caches/modules-2/a")
+        try FileManager.default.createDirectory(atPath: home.path("Library/Caches/pip"), withIntermediateDirectories: true)
+
+        #expect(items.map(\.kind) == [.homebrewCache, .npmCache, .gradleCache])
+        #expect(items.map(\.id) == ["homebrewCache", "npmCache", "gradleCache"])
+        #expect(items[1].paths == [home.path(".npm/_cacache")])
+    }
+
+    @Test func everyCacheFolderOfTheTableIsFound() throws {
+        for folder in DiskFolderScanner.cacheFolders {
+            _ = try home.write("x", to: folder.path + "/a")
+        }
+
+        #expect(items.map(\.kind) == DiskFolderScanner.cacheFolders.map(\.kind))
+    }
+
+    @Test func derivedDataIsSplitByTheProjectThatStillExists() throws {
+        let workspace = try home.write("", to: "Developer/example-app/ExampleApp.xcworkspace/contents.xcworkspacedata").deletingLastPathComponent()
+        _ = try home.write(plist("<key>WorkspacePath</key><string>\(workspace.path)</string>"), to: "Library/Developer/Xcode/DerivedData/ExampleApp-abc/info.plist")
+        _ = try home.write(plist("<key>WorkspacePath</key><string>/gone/Old.xcodeproj</string>"), to: "Library/Developer/Xcode/DerivedData/Old-def/info.plist")
 
         #expect(items.map(\.kind) == [.staleDerivedData, .derivedData])
-        #expect(items[0].count == 2)
-        #expect(items[0].paths.map { ($0 as NSString).lastPathComponent } == ["GoneApp-ghi", "OldApp-def"])
-        #expect(items[1].id.hasPrefix("derivedData:/"))
-        #expect(items[1].id.hasSuffix("/Library/Developer/Xcode/DerivedData/ExampleApp-abc"))
+        #expect(ends(items[0].paths, with: ["Library/Developer/Xcode/DerivedData/Old-def"]))
         #expect(items[1].name == "ExampleApp.xcworkspace")
-        #expect(items[1].detail == home.path("Developer/example-app/ExampleApp.xcworkspace"))
+        #expect(ends(items[1].paths, with: ["Library/Developer/Xcode/DerivedData/ExampleApp-abc"]))
     }
 
-    @Test func archivesDeviceSupportAndCachesAreFound() throws {
-        _ = try home.write("", to: "Library/Developer/Xcode/Archives/2026-10-01/ExampleApp.xcarchive/Info.plist")
-        _ = try home.write("", to: "Library/Developer/Xcode/Archives/2026-10-02/ExampleApp.xcarchive/Info.plist")
-        _ = try home.write("", to: "Library/Developer/Xcode/iOS DeviceSupport/18.6 (22G86)/Symbols/x")
-        _ = try home.write("", to: "Library/Developer/Xcode/watchOS DeviceSupport/11.0 (22R100)/Symbols/x")
-        _ = try home.write("", to: "Library/Caches/org.swift.swiftpm/repositories/x")
+    @Test func theSharedCachesOfDerivedDataAreOneItem() throws {
+        _ = try home.write("x", to: "Library/Developer/Xcode/DerivedData/ModuleCache.noindex/a.pcm")
+        _ = try home.write("x", to: "Library/Developer/Xcode/DerivedData/SourcePackages.noindex/b")
+        try FileManager.default.createDirectory(atPath: home.path("Library/Developer/Xcode/DerivedData/SymbolCache.noindex"), withIntermediateDirectories: true)
 
-        let items = DiskFolderScanner.items(home: home.url, derivedDataRoot: derivedDataRoot)
+        let item = try #require(items.first)
 
-        #expect(items.map(\.kind) == [.archives, .deviceSupport, .swiftPMCache])
+        #expect(items.count == 1)
+        #expect(item.kind == .sharedBuildCaches)
+        #expect(item.count == 2)
+        #expect(ends(item.paths, with: ["Library/Developer/Xcode/DerivedData/ModuleCache.noindex", "Library/Developer/Xcode/DerivedData/SourcePackages.noindex"]))
+    }
+
+    @Test func deviceSupportIsOneItemPerVersion() throws {
+        _ = try home.write("x", to: "Library/Developer/Xcode/iOS DeviceSupport/iPhone17,1 26.4 (23E244)/Symbols/a")
+        _ = try home.write("x", to: "Library/Developer/Xcode/watchOS DeviceSupport/Watch7,1 26.0 (23R100)/Symbols/a")
+
+        #expect(items.map(\.kind) == [.deviceSupport, .deviceSupport])
+        #expect(items.map(\.name) == ["iPhone17,1 26.4 (23E244)", "Watch7,1 26.0 (23R100)"])
+        #expect(items.map(\.detail) == ["iOS", "watchOS"])
+        #expect(items[0].id == "deviceSupport:" + items[0].paths[0])
+        #expect(ends(items[0].paths, with: ["Library/Developer/Xcode/iOS DeviceSupport/iPhone17,1 26.4 (23E244)"]))
+        #expect(items[0].lastUsed != nil)
+    }
+
+    @Test func everyArchiveIsOneItemWithItsVersionAndDate() throws {
+        let info = plist("""
+        <key>CreationDate</key><date>2026-10-01T10:30:00Z</date>
+        <key>ApplicationProperties</key><dict>
+        <key>CFBundleShortVersionString</key><string>2.0</string><key>CFBundleVersion</key><string>34</string>
+        </dict>
+        """)
+        _ = try home.write(info, to: "Library/Developer/Xcode/Archives/2026-10-01/ExampleApp 01.10.2026, 12.30.xcarchive/Info.plist")
+        _ = try home.write("x", to: "Library/Developer/Xcode/Archives/2026-10-02/ExampleApp 02.10.2026, 09.00.xcarchive/dSYMs/a")
+        _ = try home.write("x", to: "Library/Developer/Xcode/Archives/2026-10-02/notes.txt")
+
+        #expect(items.map(\.kind) == [.archives, .archives])
+        #expect(items[0].name == "ExampleApp 01.10.2026, 12.30")
+        #expect(items[0].detail == "2.0 (34)")
+        #expect(items[0].lastUsed == ISO8601DateFormatter().date(from: "2026-10-01T10:30:00Z"))
+        #expect(ends(items[0].paths, with: ["Library/Developer/Xcode/Archives/2026-10-01/ExampleApp 01.10.2026, 12.30.xcarchive"]))
+        #expect(items[1].detail == nil)
+        #expect(items[1].lastUsed != nil)
+    }
+
+    @Test func theSimulatorLogsAreOneItemWithEveryFolder() throws {
+        _ = try home.write("x", to: "Library/Logs/CoreSimulator/A1B2/system.log")
+        _ = try home.write("x", to: "Library/Logs/CoreSimulator/C3D4/system.log")
+
+        #expect(items.map(\.kind) == [.simulatorLogs])
         #expect(items[0].count == 2)
-        #expect(items[1].count == 2)
-        #expect(items[1].paths.allSatisfy { $0.contains(" DeviceSupport/") })
-        #expect(items[2].paths == [home.path("Library/Caches/org.swift.swiftpm")])
+        #expect(ends(items[0].paths, with: ["Library/Logs/CoreSimulator/A1B2", "Library/Logs/CoreSimulator/C3D4"]))
     }
 
-    @Test func anEmptyHomeHasNothingToClean() {
-        #expect(DiskFolderScanner.items(home: home.url, derivedDataRoot: derivedDataRoot).isEmpty)
+    @Test func aSimulatorSetCountsItsDevicesAndAnEmptySetIsLeftOut() throws {
+        _ = try home.write("x", to: "Library/Developer/Xcode/UserData/Previews/Simulator Devices/A1B2/device.plist")
+        _ = try home.write("x", to: "Library/Developer/Xcode/UserData/Previews/Simulator Devices/C3D4/device.plist")
+        _ = try home.write("x", to: "Library/Developer/Xcode/UserData/Previews/Simulator Devices/device_set.plist")
+        _ = try home.write("x", to: "Library/Developer/XCTestDevices/device_set.plist")
+
+        #expect(items.map(\.kind) == [.previewSimulators])
+        #expect(items[0].count == 2)
+        #expect(items[0].paths == [home.path("Library/Developer/Xcode/UserData/Previews/Simulator Devices")])
+    }
+
+    @Test func anEmptyHomeGivesNothing() {
+        #expect(items.isEmpty)
     }
 }

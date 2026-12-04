@@ -10,6 +10,8 @@ package struct DiskCleanupItem: Identifiable, Hashable, Sendable {
     package var size: Int64?
     package var lastUsed: Date?
     package var runtimeID: String?
+    package var deviceID: String?
+    package var isInUse: Bool
 
     package init(
         id: String,
@@ -20,7 +22,9 @@ package struct DiskCleanupItem: Identifiable, Hashable, Sendable {
         count: Int = 1,
         size: Int64? = nil,
         lastUsed: Date? = nil,
-        runtimeID: String? = nil
+        runtimeID: String? = nil,
+        deviceID: String? = nil,
+        isInUse: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -31,5 +35,7 @@ package struct DiskCleanupItem: Identifiable, Hashable, Sendable {
         self.size = size
         self.lastUsed = lastUsed
         self.runtimeID = runtimeID
+        self.deviceID = deviceID
+        self.isInUse = isInUse
     }
 }

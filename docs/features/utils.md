@@ -8,6 +8,7 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Utils/`, `Shell/
 |---|---|
 | Compress Video | makes a screen recording or any video much smaller with ffmpeg, next to the original |
 | Tickets | the Jira tickets of the project through `jira-cli`: mine, sprint, reported, watching or the whole project; group, sort and filter; details with comments; Start, Move to, Assign to Me, Add Comment, the branch name, the link (ADR 016) |
+| Disk | scans the Xcode, simulator and package manager folders and deletes what you select (ADR 020) |
 | a custom tab | the sections of a `.devhub/tabs/<id>.json` file ([Custom tabs](custom-tabs.md)) |
 | a moved built-in tab | the same screen as in the tab bar, for example Logs or Network |
 
@@ -19,7 +20,7 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Utils/`, `Shell/
 - The choice is saved for the user, for every project, under `tabs.layout` (`tab.<id>` to `bar` or `utils`) and the order under `tabs.order` (the raw ids, both bars in one list). It wins over the `placement` field of a custom tab file. A custom tab without `placement` starts in Utils.
 - ⌘1 to ⌘9 follow the positions in the tab bar, so a move or a drag changes the numbers. Sub-tabs have no shortcut; the ⌘K palette lists every tab of both places and opens it where it is.
 - A notification, a palette entry or a row action that opens a moved tab (for example "Open the Logs tab") opens Utils on that sub-tab. The search field and its saved text follow the shown sub-tab.
-- `DEVHUB_TAB` takes a sub-tab too: `utility.compressVideo`, `tab.<id>`, or a built-in id. The Debug build opens Utils on it when the layout puts it there.
+- `DEVHUB_TAB` takes a sub-tab too: `utility.compressVideo`, `utility.disk`, `tab.<id>`, or a built-in id. The Debug build opens Utils on it when the layout puts it there.
 
 ## Tickets
 
@@ -64,6 +65,77 @@ The tab reads Jira through the `jira` tool of `jira-cli`, with the user's own lo
 6. **Commands.** `jira version`, `jira me`, `jira issue list -q <jql> --raw --paginate 0:50 --order-by <field> [-p <project>]` (or `0:100` after Show up to 100 tickets), `jira issue view <key> --raw` (reads), `jira issue move`, `jira issue assign <key> <login>`, `jira issue assign <key> x` (unassign), `jira issue watch <key> <login>`, `jira issue comment add` (actions), and the login `zsh -lc …` read (a secret command: its output is not recorded). All in the Output panel.
 
 7. **Limits.** Checked by tests, the mock ports and headless snapshots (`DEVHUB_TICKET=ABC-123`); the scopes, the details, the actions and the cache were not run against a live Jira in the sessions that built them. Sprint needs Jira Software; without it the JQL fails and the list shows the message. Recent needs a Jira that keeps the issue history. The list is one page of 50 or 100. Jira statuses are matched by name, as `jira issue move` takes them. `jira-cli` can add a watcher but not remove one, so there is no Unwatch. A saved list has no age limit; the toolbar shows when it was read. The due day follows the calendar and time zone of the Mac. A summary without ASCII letters gives a branch name of the key alone. The `~/.zshrc` read covers `zsh` only, and a `.zshrc` that stops early for a non-interactive shell gives no variables. The ticket chip of the Git tab still shows only the key.
+
+## Disk
+
+Source: `DevHubPresentation/Features/DiskCleanup/`, `DevHubData/Disk/`, `DevHubDomain/Policies/DiskCleanupPolicy.swift`, `DevHubDomain/Repositories/DiskCleanupRepository.swift`. Decisions: ADR 020.
+
+### What it shows
+
+1. **The disk card.** The name of the volume of the home folder, "free of total" (the free space that Finder shows), and a bar with three parts: other files (grey), can be cleaned (orange), selected (green). On the right: the total that the scan found, the count of places, and "Scan Again". While the scan measures, the caption counts the folders that are left.
+2. **A notice** while Xcode is open, and a notice after a clean ("Deleted 23 GB in 6 places.", or the count of the failed deletes). "OK" hides the result.
+3. **The list**, in three sections with their totals: Xcode, Simulators, Package managers. A line has a selection box, an icon, the title, a safety tag, one detail line and the size. A kind with many items is a folded group (DerivedData by project, Device support files, Archives, Simulator data, Simulator runtimes): the group line has its own box (off, on, mixed) and an arrow; the lines inside are sorted by size.
+4. **The bottom bar.** "Select" with Recommended, All Safe and None; the count and the size of the selection; "Clean Selected…".
+
+The first time the tool opens in a launch, DevHub scans. Later opens read only the free space and whether Xcode runs. The search field filters the lines by title and detail and opens every group.
+
+### Safety tags
+
+| Tag | Meaning | Kinds |
+|---|---|---|
+| not needed (green) | Nothing uses the files | DerivedData of deleted projects, unavailable simulators, simulator logs |
+| rebuilt when needed (grey) | The tool makes or downloads the files again | DerivedData by project, shared build caches, documentation cache, Xcode cache, device support files, preview simulators, test simulator clones, every package manager cache |
+| check first (orange) | Something is lost that does not come back by itself | archives (the dSYM files of a shipped build), simulator data (apps and their data), simulator runtimes (a download of several GB) |
+
+A booted simulator has the tag "booted": its box and its Erase button are off until it is shut down.
+
+### Lines
+
+| Line | What it is | Delete runs |
+|---|---|---|
+| DerivedData of deleted projects | DerivedData folders whose `info.plist` names a `WorkspacePath` that no longer exists | `rm -rf -- <folders>` |
+| DerivedData by project | One line per DerivedData folder whose project exists, with the workspace or project path | `rm -rf -- <folder>` |
+| Shared build caches | The `*.noindex` folders of the DerivedData root (modules, packages, symbols) | `rm -rf -- <folders>` |
+| Documentation cache | `~/Library/Developer/Xcode/DocumentationCache` | `rm -rf -- <folder>` |
+| Xcode cache | `~/Library/Caches/com.apple.dt.Xcode` | `rm -rf -- <folder>` |
+| Device support files | One line per version folder in `~/Library/Developer/Xcode/<platform> DeviceSupport`, with the platform and when it was copied | `rm -rf -- <folder>` |
+| Archives | One line per `.xcarchive` in `~/Library/Developer/Xcode/Archives`, with the app version and the date from its `Info.plist` | `rm -rf -- <archive>` |
+| Unavailable simulators | Simulators whose runtime is not installed; the size is the sum of their `dataPathSize` | `xcrun simctl delete unavailable` |
+| Preview simulators | The device set `~/Library/Developer/Xcode/UserData/Previews/Simulator Devices` | `xcrun simctl --set previews shutdown all`, then `delete all` |
+| Test simulator clones | The device set `~/Library/Developer/XCTestDevices` of parallel tests | `xcrun simctl --set testing shutdown all`, then `delete all` |
+| Simulator logs | The folders in `~/Library/Logs/CoreSimulator` | `rm -rf -- <folders>` |
+| Simulator data | One line per available simulator whose data is over 100 MB (`dataPathSize`), with the runtime and the last boot | `xcrun simctl erase <udid>`: the apps and their data go, the simulator stays |
+| Simulator runtimes | One line per deletable runtime of `xcrun simctl runtime list -j` | `xcrun simctl runtime delete <id>` |
+| Swift Package Manager, CocoaPods, Carthage cache | `~/Library/Caches/org.swift.swiftpm`, `CocoaPods`, `org.carthage.CarthageKit` | `rm -rf -- <folder>` |
+| Homebrew downloads | `~/Library/Caches/Homebrew`. Installed formulae stay | `rm -rf -- <folder>` |
+| npm, Yarn, pip cache | `~/.npm/_cacache`, `~/Library/Caches/Yarn`, `~/Library/Caches/pip` | `rm -rf -- <folder>` |
+| Gradle caches, Go build cache | `~/.gradle/caches`, `~/Library/Caches/go-build` | `rm -rf -- <folder>` |
+
+A folder that is empty or does not exist gives no line. The sizes come from `du -sck`, four folders at a time; `simctl` gives the sizes of simulators and runtimes.
+
+### Actions
+
+| Action | What it does |
+|---|---|
+| Scan Again | Reads the folders and the `simctl` lists again and measures them. The selection keeps the lines that still exist |
+| Click a line, or its box | Adds the line to the selection or takes it out |
+| The box of a group | Selects every line of the group that can be cleaned, or takes them all out |
+| Recommended | Selects the "not needed" lines. The first scan does the same |
+| All Safe | Selects the "not needed" and the "rebuilt when needed" lines |
+| None | Clears the selection |
+| Clean Selected… | Asks over the bar: the count, the size and one warning line per kind. Then it deletes one item after another as one operation card ("Clean 6 places"). A failed item does not stop the others; it stays selected, and Retry on the card runs the rest again |
+| Delete (trash, on hover) or Erase (for simulator data) | Asks inside the line with the warnings of the kind, then runs as its own operation card |
+| Reveal in Finder (folder, on hover) | Selects the folder in Finder |
+| Right-click | Add to or take out of the selection, Reveal in Finder, Copy Path, Delete… or Erase… |
+
+Nothing goes to the Trash: the Trash is on the same disk, so nothing would be freed. `DiskCleanupPolicy.isRemovable` checks every path before `rm`: it must be inside the DerivedData folder, `~/Library/Developer/Xcode`, `~/Library/Caches`, `~/Library/Logs/CoreSimulator`, `~/.npm` or `~/.gradle` (also after the symbolic links are resolved), never one of these folders itself and never with `..`.
+
+### Limits
+
+- A clone on APFS and a hard link count in full, so the freed space can be smaller than the size shown.
+- The `simctl` deletes and `simctl erase` were checked by tests of their arguments only, not on a real simulator.
+- DevHub does not block a delete while Xcode builds. It warns in the notice and in the confirmation.
+- Not read: the Trash, Time Machine snapshots, the caches of other apps, pnpm stores, Cargo registries, the runtime caches in `/Library/Developer` (they need an administrator).
 
 ## Compress Video
 

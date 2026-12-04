@@ -7,7 +7,7 @@ package enum DiskCleanupError: LocalizedError, Sendable {
     package var errorDescription: String? {
         switch self {
         case .notAllowed(let path):
-            "DevHub deletes only inside DerivedData, ~/Library/Developer/Xcode and ~/Library/Caches. Not deleted: \(path)"
+            "DevHub deletes only inside the folders that the Disk tool lists. Not deleted: \(path)"
         case .command(let message):
             message
         }

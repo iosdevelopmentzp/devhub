@@ -7,6 +7,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 ## [Unreleased]
 
 ### Added
+- Utils: a Disk tool that frees disk space. A card shows the free space of the disk and a bar with the part that can be cleaned and the part that is selected. The scan lists Xcode folders (DerivedData of deleted projects, DerivedData by project, shared build caches, documentation cache, Xcode cache, device support by version, archives one by one), simulators (unavailable, preview and test simulators, logs, the data of each simulator, runtimes) and package manager caches (SwiftPM, CocoaPods, Carthage, Homebrew, npm, Yarn, pip, Gradle, Go). Each line has a tag: "not needed", "rebuilt when needed" or "check first". Select lines with the boxes or with Recommended, All Safe and None, then "Clean Selected…" deletes them as one operation after a confirmation that lists what is lost. A booted simulator cannot be erased. A notice warns while Xcode is open. ADR 020.
 - Build: Run Last Build (⌃⌘R) and Attach Last Build (⌃⇧⌘R) install the last build of the run bar source, scheme and configuration from DerivedData and launch it, without `xcodebuild`. Attach Last Build also attaches Xcode. Both are in the arrow menu next to Build & Run, which shows how old the last build is, in the ⌘K palette, and as `builtin.runLastBuild` and `builtin.attachLastBuild` for `home.quickActions`. Without a build the run stops with "No Debug build of <scheme> in this checkout". A branch without a checkout is refused: there is nothing built to run.
 - Pull Requests: `ci.diagnosticRetry` can allow one diagnostic re-run per plan. DevHub records a flake only when the same test is reported as passing in a later run of the same job and pipeline. Old inferred counts are no longer used.
 - Pull Requests: the last end of an auto re-run shows next to the button ("Stopped: unit-tests failed on 3 tests that are not flaky", "Checks passed"), with the full text in the hint. A read error while the plan is on shows there too. Before, the button only went back to "Auto re-run" while the panel was open, because the notification shows only when the panel is closed.
@@ -34,6 +35,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Pull requests: find in diffs. A field above the details of the request window (⌘F) and a magnifier in the header of the details pane (⌥⌘F) find text in the diffs of every listed file, open or folded. The open diffs mark every match; Return or ⌘G goes to the next match and ⇧⌘G to the previous one, which opens its file and scrolls to its line. Esc clears the field in the window and closes the bar in the pane.
 
 ### Changed
+- Settings: the Disk section is one row that opens Utils → Disk. The cleanup itself moved there.
 - Hover hints wait 1 s before they show, instead of 0.55 s, so a hint does not appear when the mouse only passes over a control. When a hint is visible, or one was hidden less than 0.8 s ago, the next hint still shows after 60 ms.
 - Pull Requests: the list reads 30 requests per page instead of 50 on GitHub and 100 on GitLab, in every scope. `git.pullRequests.pageSize` (1 to 100) sets the number, and "Load N more" shows it. A smaller page makes each GraphQL call lighter, so a host that answered 502 on the All list can answer. The open requests for branch tags and the review badge keep one page of 50 on GitHub and 100 on GitLab.
 - Build: Run & Attach is now called Build & Attach, because it builds first. The id `builtin.runAttach` in `home.quickActions` stays the same.
@@ -64,6 +66,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Launch profiles: `routes` send a path prefix to another real server, for HTTP and WebSocket, for example `/socket.io/` to a socket host.
 
 ### Infrastructure
+- ADR 020 (Disk tool in Utils). The `data-layer`, `testing`, `ui-components` and `xcode-toolchain` skills, the Utils and Settings pages and STATUS follow the new tool. `SelectionBox` is a new DevHubUI block.
 - Git rule: one feature is one commit on `main`. A feature branch goes into `main` with `git merge --squash` and one conventional commit, then the branch is deleted. No merge commits on `main`. `AGENTS.md`, the `update-docs` skill and STATUS decision 92 say this.
 - Tests: the toast test waits with the default limit of 10 seconds. With 4 seconds it failed in some full runs, when the main actor was busy with other suites.
 - Debug switch `DEVHUB_TICKET=<key>` opens the details of a ticket in Utils → Tickets for a headless snapshot.

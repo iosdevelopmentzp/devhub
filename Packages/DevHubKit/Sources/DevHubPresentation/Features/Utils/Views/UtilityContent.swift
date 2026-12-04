@@ -11,6 +11,8 @@ struct UtilityContent: View {
             VideoCompressionView()
         case .tickets:
             TicketsView()
+        case .disk:
+            DiskCleanupView()
         }
     }
 }

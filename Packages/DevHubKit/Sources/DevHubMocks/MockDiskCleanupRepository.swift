@@ -2,6 +2,10 @@ import Foundation
 import DevHubDomain
 
 struct MockDiskCleanupRepository: DiskCleanupRepository {
+    func status() async -> DiskCleanupStatus {
+        MockData.diskCleanupStatus
+    }
+
     func items() async throws -> [DiskCleanupItem] {
         try? await Task.sleep(for: .milliseconds(200))
         return MockData.diskCleanupItems

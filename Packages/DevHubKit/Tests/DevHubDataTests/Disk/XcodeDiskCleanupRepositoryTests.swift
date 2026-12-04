@@ -37,4 +37,24 @@ import Testing
         #expect(size == 42)
         #expect(recorder.events.isEmpty)
     }
+
+    @Test func aSimulatorSetIsShutDownAndDeletedByItsName() {
+        #expect(XcodeDiskCleanupRepository.deviceSetArguments("previews", "shutdown") == ["--set", "previews", "shutdown", "all"])
+        #expect(XcodeDiskCleanupRepository.deviceSetArguments("testing", "delete") == ["--set", "testing", "delete", "all"])
+    }
+
+    @Test func theVolumeOfAFolderHasATotalAndAFreeSize() throws {
+        let home = try TemporaryDirectory()
+
+        let volume = try #require(XcodeDiskCleanupRepository.volume(at: home.url))
+
+        #expect(volume.total > 0)
+        #expect(volume.available > 0)
+        #expect(volume.available <= volume.total)
+        #expect(volume.used == volume.total - volume.available)
+    }
+
+    @Test func aFolderThatDoesNotExistHasNoVolume() {
+        #expect(XcodeDiskCleanupRepository.volume(at: URL(fileURLWithPath: "/nowhere/at/all")) == nil)
+    }
 }
