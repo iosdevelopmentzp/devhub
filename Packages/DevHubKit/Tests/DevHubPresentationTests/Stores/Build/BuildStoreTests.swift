@@ -333,17 +333,31 @@ import DevHubTestSupport
 
     @Test func runBranchCreatesAWorktreeFirst() async throws {
         harness.spies.worktrees.createResult = .success(NewWorktree(path: WorktreeSample.created.path, branch: "feature/created"))
+        harness.spies.worktrees.nextListResults = [.success([WorktreeSample.main])]
         harness.spies.worktrees.listResult = .success([WorktreeSample.main, WorktreeSample.created])
 
         store.run(branch: "origin/feature/created")
 
         try await waitUntil { hasFinished }
-        #expect(harness.spies.worktrees.calls.prefix(2) == [
+        #expect(harness.spies.worktrees.calls.prefix(3) == [
+            .list(projectPath: ProjectSample.path),
             .create(branch: "feature/created", base: "origin/main", projectPath: ProjectSample.path),
             .list(projectPath: ProjectSample.path),
         ])
         #expect(harness.postedLabels.contains("worktreeCheckoutPrepared"))
         #expect(harness.activityTitles.contains("Created worktree"))
+        #expect(harness.spies.build.calls.first == .build(request(path: WorktreeSample.created.path, attachDebugger: false)))
+    }
+
+    @Test func runBranchBuildsInTheWorktreeThatSwitchedToItSinceTheLastList() async throws {
+        harness.spies.worktrees.listResult = .success([WorktreeSample.main, WorktreeSample.created])
+
+        store.run(branch: "origin/feature/created")
+
+        try await waitUntil { hasFinished }
+        #expect(harness.spies.worktrees.calls.contains { if case .create = $0 { true } else { false } } == false)
+        #expect(harness.postedLabels.contains("worktreeCheckoutPrepared"))
+        #expect(harness.activityTitles.contains("Created worktree") == false)
         #expect(harness.spies.build.calls.first == .build(request(path: WorktreeSample.created.path, attachDebugger: false)))
     }
 

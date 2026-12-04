@@ -387,7 +387,7 @@ final class BuildStore: BuildLookup {
                 }
             }
         )
-        if prepared.createdWorktree || prepared.bootstrapped {
+        if prepared.createdWorktree || prepared.bootstrapped || prepared.worktreeListWasStale {
             events.post(.worktreeCheckoutPrepared)
         }
         return prepared
@@ -399,7 +399,8 @@ final class BuildStore: BuildLookup {
             path: resolution.path,
             worktreeName: resolution.worktreeID == nil ? nil : resolution.label,
             createdWorktree: false,
-            bootstrapped: false
+            bootstrapped: false,
+            worktreeListWasStale: false
         )
     }
 

@@ -21,6 +21,7 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
     private var _remotes: [String] = []
     private var _scripts: [String] = []
     private var _listResult: Result<[Worktree], any Error> = .success([])
+    private var _nextListResults: [Result<[Worktree], any Error>] = []
     private var _baseBranchResult: String = "main"
     private var _fetchError: (any Error)? = nil
     private var _removeError: (any Error)? = nil
@@ -54,6 +55,11 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
     package var listResult: Result<[Worktree], any Error> {
         get { lock.withLock { _listResult } }
         set { lock.withLock { _listResult = newValue } }
+    }
+
+    package var nextListResults: [Result<[Worktree], any Error>] {
+        get { lock.withLock { _nextListResults } }
+        set { lock.withLock { _nextListResults = newValue } }
     }
 
     package var baseBranchResult: String {
@@ -114,7 +120,8 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
     package func list(projectPath: String, settings: GitSettings) async throws -> [Worktree] {
         try record(.list(projectPath: projectPath)) {
             _settings.append(settings)
-            return try _listResult.get()
+            let result = _nextListResults.isEmpty ? _listResult : _nextListResults.removeFirst()
+            return try result.get()
         }
     }
 

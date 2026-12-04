@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-04 (a script without the executable bit runs through its `#!` line, decision 94; hover hints wait 1 s)
+Last updated: 2026-12-04 (a branch build reads the worktree list again, decision 95; scripts run through their `#!` line, decision 94)
 
 ## Stage
 
@@ -155,6 +155,7 @@ Numbered. What, then why. A later session must not undo these without a new numb
 
 93. **The request list page size is config, the open requests page is not.** `git.pullRequests.pageSize` (default 30, 1 to 100, `GitSettingsPolicy`) goes into `PullRequestQuery.pageSize` and into the GraphQL text as `first: N` on both hosts. `openRequests` keeps one page of 50 on GitHub and 100 on GitLab (`openRequestsPageSize`). Why: a page of 50 requests with their checks and threads made the GitHub search call answer 502 on a large All list; a smaller page is a lighter call. Branch tags, the review badge and the own request notifications need as many open requests as one call gives, so they do not follow the list setting.
 94. **A script without the executable bit runs through its `#!` line.** `ScriptInterpreter` (Data) reads the first line of the file (`ShebangParser`): `#!/bin/bash` runs `/bin/bash <file>`, `#!/usr/bin/env bash` runs `/usr/bin/env bash <file>`. Only a file without a `#!` line, or with a relative interpreter, runs through `/bin/zsh`. An executable file still runs as is. The worktree bootstrap and every script that `ShellScriptRunner` starts (script actions, `build.command`, `run.command`, custom tabs, the status script, network sources) use it. Why: a bash script stored in git without the executable bit failed under zsh, for example on `${BASH_SOURCE[0]}`, and a new worktree could not build.
+95. **A branch build reads the worktree list again before it creates a worktree.** `PrepareBuildCheckoutUseCase` calls `WorktreeRepository.list` when the list it got from `WorktreesStore` has no checkout of the branch. A worktree found there is used, and `Prepared.worktreeListWasStale` makes `BuildStore` post `worktreeCheckoutPrepared`, so the Worktrees list refreshes. A failed read is `BuildSourceError.creationFailed`. Why: `WorktreesStore` refreshes only on DevHub events, and a `git switch` inside a linked worktree from a terminal or an AI session is not one. The old list made DevHub run `git worktree add` for a branch that a worktree already had, and git refused it.
 
 ## Next steps
 

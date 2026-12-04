@@ -6,12 +6,14 @@ package struct PrepareBuildCheckoutUseCase: Sendable {
         package let worktreeName: String?
         package let createdWorktree: Bool
         package let bootstrapped: Bool
+        package let worktreeListWasStale: Bool
 
-        package init(path: String, worktreeName: String?, createdWorktree: Bool, bootstrapped: Bool) {
+        package init(path: String, worktreeName: String?, createdWorktree: Bool, bootstrapped: Bool, worktreeListWasStale: Bool) {
             self.path = path
             self.worktreeName = worktreeName
             self.createdWorktree = createdWorktree
             self.bootstrapped = bootstrapped
+            self.worktreeListWasStale = worktreeListWasStale
         }
     }
 
@@ -31,10 +33,16 @@ package struct PrepareBuildCheckoutUseCase: Sendable {
     ) async throws -> Prepared {
         var current = known
         var createdWorktree = false
+        var worktreeListWasStale = false
         if case .branch(let name) = source, BuildSourceResolver.checkoutPath(forBranch: name, in: current, remote: settings.remote) == nil {
-            onStep("Creating a worktree for \(name)")
-            current = try await create(branch: name, baseBranch: baseBranch, projectPath: projectPath, settings: settings)
-            createdWorktree = true
+            current = try await freshList(branch: name, projectPath: projectPath, settings: settings)
+            if BuildSourceResolver.checkoutPath(forBranch: name, in: current, remote: settings.remote) == nil {
+                onStep("Creating a worktree for \(name)")
+                current = try await create(branch: name, baseBranch: baseBranch, projectPath: projectPath, settings: settings)
+                createdWorktree = true
+            } else {
+                worktreeListWasStale = true
+            }
         }
         let path = BuildSourceResolver.resolve(
             source: source,
@@ -45,7 +53,13 @@ package struct PrepareBuildCheckoutUseCase: Sendable {
         ).path
         let worktree = current.first { $0.path == path }
         guard let worktree, let script = settings.worktrees.bootstrap, needsBootstrap(worktree, created: createdWorktree, settings: settings.worktrees) else {
-            return Prepared(path: path, worktreeName: worktree?.displayName, createdWorktree: createdWorktree, bootstrapped: false)
+            return Prepared(
+                path: path,
+                worktreeName: worktree?.displayName,
+                createdWorktree: createdWorktree,
+                bootstrapped: false,
+                worktreeListWasStale: worktreeListWasStale
+            )
         }
         onStep("Running \(script) in \(worktree.displayName)")
         onBootstrap(worktree.path, true)
@@ -60,11 +74,25 @@ package struct PrepareBuildCheckoutUseCase: Sendable {
                 message: error.localizedDescription
             )
         }
-        return Prepared(path: path, worktreeName: worktree.displayName, createdWorktree: createdWorktree, bootstrapped: true)
+        return Prepared(
+            path: path,
+            worktreeName: worktree.displayName,
+            createdWorktree: createdWorktree,
+            bootstrapped: true,
+            worktreeListWasStale: worktreeListWasStale
+        )
     }
 
     private func needsBootstrap(_ worktree: Worktree, created: Bool, settings: WorktreeSettings) -> Bool {
         worktree.needsBootstrap || (created && worktree.isMain == false && settings.bootstrapMarker == nil)
+    }
+
+    private func freshList(branch name: String, projectPath: String, settings: GitSettings) async throws -> [Worktree] {
+        do {
+            return try await worktrees.list(projectPath: projectPath, settings: settings)
+        } catch {
+            throw BuildSourceError.creationFailed(branch: name, message: error.localizedDescription)
+        }
     }
 
     private func create(branch name: String, baseBranch: String, projectPath: String, settings: GitSettings) async throws -> [Worktree] {

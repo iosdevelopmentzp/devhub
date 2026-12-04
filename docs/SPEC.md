@@ -215,7 +215,7 @@ The count appears next to the menu bar icon (`3 PR` on GitHub, `3 MR` on GitLab)
 - **Row buttons.** Build & Run on this simulator, deep link and push (the schemes come from `CFBundleURLTypes` of the installed app), the identity panel (section 3.6), Remove All Installed Apps, and the power button (boot or shut down).
 - **Row menu.** Open in Simulator (Open in Device Hub with Xcode 27), Stream App Logs, Launch & Attach Xcode, Copy UDID, Erase Content and Settings (inline confirmation), and config actions with the placement `simulators.row`.
 - Remove Apps from All removes the user apps from every simulator, one at a time, with progress and Stop.
-- A build of a branch without a checkout creates a worktree first. The main checkout keeps its branch.
+- A build of a branch without a checkout creates a worktree first. Before that, DevHub reads `git worktree list` again, so a worktree that switched to the branch outside DevHub is used instead. The main checkout keeps its branch.
 - A `kind: command` project runs `build.command`, then `run.command`, instead of `xcodebuild`. Build & Attach and the last build actions are off for these projects.
 
 ### 3.6 Device identity

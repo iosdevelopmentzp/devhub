@@ -83,7 +83,7 @@ Build & Run starts from the run bar button (⌘R), the row play button, a quick 
 
 For an Xcode project (`kind: xcode`), the steps are:
 
-1. **Prepare the source.** For a branch without a checkout, DevHub creates a worktree first. When the worktree needs it, DevHub runs the bootstrap script of `git.worktrees`.
+1. **Prepare the source.** For a branch without a checkout, DevHub reads `git worktree list` again first. A worktree that switched to the branch after the last read (for example with `git switch` in a terminal) is used as it is, and the Worktrees list refreshes. Only when no worktree has the branch, DevHub creates one. When the worktree needs it, DevHub runs the bootstrap script of `git.worktrees`.
 2. **Boot.** `xcrun simctl boot <udid>`.
 3. **Clean.** Only when **Fast** is off: `xcodebuild -workspace <path> -scheme <scheme> -configuration <configuration> -destination id=<udid> clean`. A project without a workspace uses `-project <path>`.
 4. **Build.** `xcodebuild <the same arguments> ONLY_ACTIVE_ARCH=YES build`. The working folder is the checkout of the source.

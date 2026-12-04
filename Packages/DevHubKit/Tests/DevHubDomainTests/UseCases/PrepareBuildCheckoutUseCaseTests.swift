@@ -47,6 +47,7 @@ import Testing
         let prepared = try await prepare(ports, source: .branch("origin/feature"), known: [WorktreeFixture.main])
 
         #expect(spies.worktrees.calls == [
+            .list(projectPath: "/repo"),
             .create(branch: "feature", base: "origin/dev", projectPath: "/repo"),
             .list(projectPath: "/repo"),
         ])
@@ -55,7 +56,38 @@ import Testing
         #expect(prepared.worktreeName == "feature")
         #expect(prepared.createdWorktree)
         #expect(prepared.bootstrapped == false)
+        #expect(prepared.worktreeListWasStale == false)
         #expect(bootstraps.values.isEmpty)
+    }
+
+    @Test func branchCheckedOutInAWorktreeSinceTheLastListUsesThatWorktree() async throws {
+        let (ports, spies) = Ports.spies()
+        let switched = WorktreeFixture.linked(branch: "ABC-123", path: "/worktrees/epic-root")
+        spies.worktrees.listResult = .success([WorktreeFixture.main, switched])
+
+        let prepared = try await prepare(ports, source: .branch("origin/ABC-123"), known: [WorktreeFixture.main])
+
+        #expect(spies.worktrees.calls == [.list(projectPath: "/repo")])
+        #expect(steps.values.isEmpty)
+        #expect(prepared.path == switched.path)
+        #expect(prepared.createdWorktree == false)
+        #expect(prepared.worktreeListWasStale)
+    }
+
+    @Test func failedListBeforeCreationIsCreationFailed() async {
+        let (ports, spies) = Ports.spies()
+        spies.worktrees.listResult = .failure(TestError.scripted("git failed"))
+
+        let error = await #expect(throws: BuildSourceError.self) {
+            try await prepare(ports, source: .branch("feature"), known: [WorktreeFixture.main])
+        }
+
+        guard case .creationFailed(let branch, _) = error else {
+            Issue.record("Expected .creationFailed, got \(String(describing: error))")
+            return
+        }
+        #expect(branch == "feature")
+        #expect(spies.worktrees.calls == [.list(projectPath: "/repo")])
     }
 
     @Test func newWorktreeThatNeedsBootstrapIsBootstrapped() async throws {
@@ -67,6 +99,7 @@ import Testing
         let prepared = try await prepare(ports, source: .branch("feature"), known: [WorktreeFixture.main])
 
         #expect(spies.worktrees.calls == [
+            .list(projectPath: "/repo"),
             .create(branch: "feature", base: "origin/dev", projectPath: "/repo"),
             .list(projectPath: "/repo"),
             .bootstrap(worktreePath: fresh.path),
@@ -139,7 +172,7 @@ import Testing
             return
         }
         #expect(branch == "origin/")
-        #expect(spies.worktrees.calls.isEmpty)
+        #expect(spies.worktrees.calls == [.list(projectPath: "/repo")])
     }
 
     @Test func createdWorktreeMissingFromTheListIsNotCreated() async {
@@ -160,6 +193,7 @@ import Testing
     @Test func failedListAfterCreationIsNotCreated() async {
         let (ports, spies) = Ports.spies()
         spies.worktrees.createResult = .success(NewWorktree(path: feature.path, branch: "feature"))
+        spies.worktrees.nextListResults = [.success([WorktreeFixture.main])]
         spies.worktrees.listResult = .failure(TestError.scripted("git failed"))
 
         let error = await #expect(throws: BuildSourceError.self) {
@@ -195,6 +229,7 @@ import Testing
 
     private func scriptCreation(_ spies: PortSpies, listed: [Worktree]) {
         spies.worktrees.createResult = .success(NewWorktree(path: feature.path, branch: "feature"))
+        spies.worktrees.nextListResults = [.success([WorktreeFixture.main])]
         spies.worktrees.listResult = .success(listed)
     }
 
