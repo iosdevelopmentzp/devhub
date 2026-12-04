@@ -371,6 +371,25 @@ final class StoreHarness {
 
     lazy var aiSessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)
 
+    lazy var commandLine = CommandLineStore(
+        runner: ports.commandLine,
+        environment: CommandLineEnvironment(
+            config: config,
+            session: session,
+            checkout: git,
+            worktrees: worktrees,
+            build: build,
+            codeHosts: codeHostRemote,
+            simulators: simulators,
+            appVersion: "1.0",
+            home: "/Users/alex"
+        ),
+        activity: activity,
+        events: events,
+        store: store,
+        now: { Date(timeIntervalSince1970: 1_800_000_000) }
+    )
+
     lazy var updates = UpdateStore(repository: ports.updates, toaster: toaster, activity: activity, checkInterval: .seconds(3600), statusInterval: .milliseconds(5), now: { Date(timeIntervalSince1970: 1_800_000_000) })
 
 

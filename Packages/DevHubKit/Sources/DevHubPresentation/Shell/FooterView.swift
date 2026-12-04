@@ -13,6 +13,7 @@ struct FooterView: View {
             OperationsIndicator()
             UpdateIndicator()
             Spacer()
+            CommandLineToggle()
             OutputToggle()
             Text("⌘1–\(min(FeatureRegistry.tabBarFeatures.count + config.resolved.tabs.count, 9)) tabs")
                 .font(.caption2)

@@ -19,6 +19,9 @@ final class OutputPanelState {
     var followsOutput: Bool {
         didSet { store.set(followsOutput ? "on" : "off", forKey: Keys.follows) }
     }
+    var mode: OutputPanelMode {
+        didSet { store.set(mode.rawValue, forKey: Keys.mode) }
+    }
     var opensOnFailure: Bool {
         didSet { store.set(opensOnFailure, forKey: Keys.opensOnFailure) }
     }
@@ -35,12 +38,26 @@ final class OutputPanelState {
         showsReads = store.bool(forKey: Keys.showsReads)
         followsOutput = store.string(forKey: Keys.follows) != "off"
         opensOnFailure = store.bool(forKey: Keys.opensOnFailure)
+        mode = store.string(forKey: Keys.mode).flatMap(OutputPanelMode.init(rawValue:)) ?? .output
         height = store.doubles(forKey: Keys.height)?.first.map { max(CGFloat($0), Self.minimumHeight) } ?? Self.defaultHeight
         subscription = events.subscribe { [weak self] event in
             guard let self else { return }
             guard case .commandFailed = event, opensOnFailure else { return }
-            isVisible = true
+            show(.output)
         }
+    }
+
+    func show(_ mode: OutputPanelMode) {
+        self.mode = mode
+        isVisible = true
+    }
+
+    func toggle(_ mode: OutputPanelMode) {
+        guard isVisible, self.mode == mode else {
+            show(mode)
+            return
+        }
+        isVisible = false
     }
 
     func height(inWindowOfHeight windowHeight: CGFloat) -> CGFloat {
@@ -67,5 +84,6 @@ final class OutputPanelState {
         static let follows = "output.follows"
         static let opensOnFailure = "output.opensOnFailure"
         static let height = "output.height"
+        static let mode = "output.mode"
     }
 }

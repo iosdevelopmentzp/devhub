@@ -27,6 +27,7 @@ package struct PortSpies: Sendable {
     package let textFiles = SpyTextFileRepository()
     package let config = SpyConfigRepository()
     package let scripts = SpyScriptRunner()
+    package let commandLine = SpyCommandLineRunner()
     package let tools = SpyToolLocator()
     package let sleep = SpySleepPreventer()
     package let simulatorSettings = SpySimulatorSettingsRepository()

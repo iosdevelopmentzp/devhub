@@ -74,7 +74,7 @@ desktop, then activates DevHub and orders the window front.
 | `MenuBarPanel` | Presentation `Shell/` | `NSPanel`: `.borderless`, `canBecomeKey` true, `isFloatingPanel`, `level = .statusBar`, `hidesOnDeactivate = false`, `isReleasedWhenClosed = false`, `collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]`, `animationBehavior = .none`, `isMovable = false`, clear background, shadow |
 | `WindowLayout` | Presentation `Shared/` | `@Observable`: `size`, `panelTopLeft`, `openCount`, `isWindowOpen` (saved as `window.isOpen`); `panelFrame(anchor:anchorScreen:)`, `fit(_:)`, `resize(to:in:)`, `reset()`. Saves `window.size` and `window.panelTopLeft` through `KeyValueStore` |
 | `WindowFrame` | Presentation `Shell/` | view modifier: a fixed `frame(width:height:)` from `layout.size` in the panel; a flexible frame with `minimumSize` in the main window that writes its size back to `layout` |
-| `RootView` | Presentation `Shell/` | usage strip, `HeaderView`, `FeatureTabBar`, the selected tab or `NoProjectState`, `OutputPanel`, `FooterView`; the `OperationsTray` and `ToastView` overlay at the bottom of the tab, the palette overlay, `HintOverlay` |
+| `RootView` | Presentation `Shell/` | usage strip, `HeaderView`, `FeatureTabBar`, the selected tab or `NoProjectState`, `OutputPanel` (tabs Output and Command Line, `OutputPanelState.mode`), `FooterView`; the `OperationsTray` and `ToastView` overlay at the bottom of the tab, the palette overlay, `HintOverlay` |
 | `PanelDragArea`, `WindowDragArea` | Presentation `Shell/` | the header background moves the panel; a double click puts it back under the icon |
 | `ResizeGrip` | Presentation `Shell/` | in the footer: a drag changes `layout.size`; a double click sets 720 × 820 |
 | `WindowAppearance`, `HostWindowReader` | UI | set the window appearance from the view tree; give a view its `NSWindow` |
@@ -172,7 +172,7 @@ Tests: `StatusItemStateTests`, `StatusItemHintTests` and `StatusItemTitleTests` 
 - ⌘K opens the command palette, ⌘F focuses the search field (both in `HeaderView`). ⌘1 to ⌘9 select a tab of the tab bar
   (`TabButton`); a right-click on a tab moves it to Utils or back (`TabPlacementMenu`, `Navigator.move`), a drag
   changes the order or drops it into the other bar (`.tabReordering`, `TabDropDelegate`, `Navigator.reorder`,
-  `TabLayout.order` saved as `tabs.order`). ⇧⌘O shows the Output panel (`OutputToggle`). ⌘Q quits (`FooterView`).
+  `TabLayout.order` saved as `tabs.order`). ⇧⌘O shows the Output tab of the bottom panel (`OutputToggle`), ⌃` its Command Line tab (`CommandLineToggle`, ADR 024). ⌘Q quits (`FooterView`).
 - Esc in `SearchField` clears the search (`.onExitCommand`). Esc in the palette closes the palette.
 
 ## Appearance

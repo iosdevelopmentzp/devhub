@@ -87,8 +87,8 @@ Details: `docs/features/output.md` (Output panel) and `docs/features/palette.md`
 3. **Tab bar.** The built-in tabs, then the tabs the user placed in the bar. ⌘1 to ⌘9 select the first nine tabs. The selected tab has the accent colour. When the titles do not fit, the other tabs show only icons. A right-click on a tab moves it into Utils; a right-click on a sub-tab of Utils brings it back. Home and Utils stay.
 4. **Search filter bar.** A thin bar with "Clear search" appears only when the current tab is filtered. Without it, a saved query could hide most of a list without a sign.
 5. **The view of the selected tab.**
-6. **Output panel** (⇧⌘O). Section 2.6.
-7. **Footer.** The status text (Ready, the current build or script step with a spinner, the last result), the Output toggle with a running indicator, Quit (⌘Q) and the resize grip.
+6. **Bottom panel** with the tabs Output (⇧⌘O, section 2.6) and Command Line (⌃`, section 2.6.2).
+7. **Footer.** The status text (Ready, the current build or script step with a spinner, the last result), the Command and Output toggles with a running indicator, Quit (⌘Q) and the resize grip.
 
 ### 2.4 First launch with no project
 
@@ -119,6 +119,13 @@ An operation is one action that you started: a push, a commit, a config action o
 - A finished operation whose step failed (a commit whose push failed) is orange: "<title> · a step failed".
 - A successful operation shows a green line with the time for 4 seconds.
 - The footer shows the running operation and its progress, "N running", or "N failed" in red until you open the list. A click opens the operations of this session: the running ones and the last 30 finished ones. "Clear Finished" empties the list. Nothing is saved.
+
+### 2.6.2 Command line
+
+- The Command Line tab of the bottom panel runs one command of the user with `zsh -c` in the checkout of the Git tab. It is not a terminal: no keyboard input (stdin is `/dev/null`), no colours (`TERM=dumb`, `GIT_PAGER=cat`, `PAGER=cat`).
+- The header shows the folder and the branch; under the output the exit code and the duration. Stop (⌘.) ends the command and every process it started. ↑ and ↓ go through the last 50 commands.
+- The view keeps the last 5,000 lines and masks secrets. A `git` command makes the Git tab and Worktrees read the repository again.
+- A hint says that interactive commands do not work there, with Open in Terminal. In the ⌘K palette, `>` and a command runs it here. ADR 024, `docs/features/output.md`.
 
 ### 2.7 Command palette (⌘K)
 

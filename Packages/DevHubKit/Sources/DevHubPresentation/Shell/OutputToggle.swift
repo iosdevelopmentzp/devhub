@@ -16,7 +16,7 @@ struct OutputToggle: View {
 
     var body: some View {
         Button {
-            output.isVisible.toggle()
+            output.toggle(.output)
         } label: {
             HStack(spacing: 5) {
                 if runningCount > 0 {
@@ -25,7 +25,7 @@ struct OutputToggle: View {
                 } else if hasRecentFailure {
                     StatusDot(color: .red)
                 }
-                Image(systemName: output.isVisible ? "chevron.down" : "chevron.up")
+                Image(systemName: output.isVisible && output.mode == .output ? "chevron.down" : "chevron.up")
                 Text("Output")
             }
         }

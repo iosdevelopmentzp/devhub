@@ -73,7 +73,8 @@ Debug builds only. `DevHubComposition/Debug/DebugLaunch.swift` reads them and ca
 | `DEVHUB_OPEN_PANEL=1` | opens the panel at launch |
 | `DEVHUB_TAB=<id>` | selects a tab (saved): a built-in id, `utility.compressVideo`, `utility.tickets`, `utility.disk` or `tab.<id>`; a tab placed in Utils opens Utils on it |
 | `DEVHUB_PALETTE=<query>` | opens the command palette with that text (empty text is allowed) |
-| `DEVHUB_SHOW_OUTPUT=1` | opens the Output panel (saved) |
+| `DEVHUB_SHOW_OUTPUT=1` | opens the Output tab of the bottom panel (saved) |
+| `DEVHUB_COMMAND_LINE=<command>` | reads the worktrees and the Git state, then shows the Command Line tab (saved) and runs the command there with the real ports. It runs in the checkout of the selected project: use a read-only command or a throwaway repository |
 | `DEVHUB_SNAPSHOT=<png path>` | writes a picture of the panel |
 | `DEVHUB_SNAPSHOT_DELAY=<seconds>` | waits longer before the picture (default 1) |
 

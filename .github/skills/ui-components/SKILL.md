@@ -43,6 +43,7 @@ new element. A new shared block goes into DevHubUI and into this table.
 | `FieldLabel` | `FieldLabel("Device ID")` | A caption label of fixed width 78 in front of a field |
 | `LinkButtonStyle` | `.buttonStyle(LinkButtonStyle(.accent, weight: .medium))` | A text button in caption size, `.secondary` or `.accent` |
 | `ExpandableText` | `ExpandableText(attributed, lineLimit: 5)` | Long text with "Show all" and "Show less" |
+| `ReadOnlyTextView` | `ReadOnlyTextView(text: model.output)` | Long read-only monospaced text in an `NSTextView` (non-contiguous layout, selectable). Appends when the new text continues the old one, replaces it otherwise; follows the end only while the view is scrolled to the end. Used by the command line (thousands of lines) |
 | `PlainTextEditor` | `PlainTextEditor(text: $payload)` | A monospaced plain `NSTextView` editor without smart quotes, dashes or spelling correction (JSON, payloads) |
 | `SplitHandle` | `SplitHandle(axis: .vertical, onDrag: { … }, onEnd: { … })` | A drag handle between two panes: `.vertical` between left and right (the pull request list), `.horizontal` between top and bottom (the Output panel edge). `onDrag` gets the translation along the drag axis |
 | `ToastView` | in `RootView` | Shows `Toaster.text` at the bottom of the tab |

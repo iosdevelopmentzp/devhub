@@ -46,6 +46,7 @@ extension Ports {
             textFiles: FileTextRepository(scratchRoot: home.appendingPathComponent(".devhub/scratch", isDirectory: true)),
             config: FileConfigRepository(home: home, pollInterval: .seconds(2)),
             scripts: ShellScriptRunner(shell: shell),
+            commandLine: ShellCommandLineRunner(shell: shell, chunkInterval: .milliseconds(100)),
             tools: tools,
             notifications: SystemUserNotificationRepository(),
             sleep: IOKitSleepPreventer(),

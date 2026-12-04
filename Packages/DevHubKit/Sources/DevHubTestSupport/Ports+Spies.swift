@@ -30,6 +30,7 @@ package extension Ports {
             textFiles: spies.textFiles,
             config: spies.config,
             scripts: spies.scripts,
+            commandLine: spies.commandLine,
             tools: spies.tools,
             notifications: spies.notifications,
             sleep: spies.sleep,

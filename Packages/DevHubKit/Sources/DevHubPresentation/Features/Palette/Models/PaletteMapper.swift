@@ -10,6 +10,19 @@ enum PaletteMapper {
             + worktreeItems(sources) + pullRequestItems(sources) + sessionItems(sources) + newSessionItems(sources) + [keepAwakeItem(sources), settingsItem]
     }
 
+    static func commandLineItem(query: String, folder: String) -> PaletteItem? {
+        guard query.hasPrefix(">") else { return nil }
+        let command = String(query.dropFirst()).trimmed
+        return PaletteItem(
+            id: "commandLine",
+            title: command.isEmpty ? "Type a command after >" : "Run \(command)",
+            subtitle: "In the command line, in \(folder.abbreviatingHome)",
+            systemImage: "apple.terminal",
+            section: "Command line",
+            command: .runInCommandLine(command)
+        )
+    }
+
     static func matches(_ items: [PaletteItem], query: String) -> [PaletteItem] {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         guard words.isEmpty == false else { return Array(items.prefix(limit)) }

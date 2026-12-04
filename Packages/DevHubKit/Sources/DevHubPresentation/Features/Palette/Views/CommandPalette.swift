@@ -15,6 +15,7 @@ struct CommandPalette: View {
     @Environment(AISessionsStore.self) private var sessions
     @Environment(KeepAwakeStore.self) private var keepAwake
     @Environment(ProjectSession.self) private var session
+    @Environment(CommandLineStore.self) private var commandLine
     @Environment(\.codeHostWords) private var words
 
     let onClose: () -> Void
@@ -27,9 +28,9 @@ struct CommandPalette: View {
     var body: some View {
         @Bindable var navigator = navigator
         let query = navigator.paletteQuery
-        let matches = PaletteMapper.matches(items, query: query)
+        let matches = PaletteMapper.commandLineItem(query: query, folder: commandLine.location.folder).map { [$0] } ?? PaletteMapper.matches(items, query: query)
         VStack(alignment: .leading, spacing: 0) {
-            TextField("Type a tab, an action, a branch, a simulator…", text: $navigator.paletteQuery)
+            TextField("Type a tab, an action, a branch, a simulator… or > and a command", text: $navigator.paletteQuery)
                 .textFieldStyle(.plain)
                 .font(.title3)
                 .padding(12)
@@ -152,6 +153,8 @@ struct CommandPalette: View {
             keepAwake.toggle()
         case .selectProject(let id):
             session.selectedProjectID = id
+        case .runInCommandLine(let command):
+            appActions.runInCommandLine(command)
         }
         onClose()
     }

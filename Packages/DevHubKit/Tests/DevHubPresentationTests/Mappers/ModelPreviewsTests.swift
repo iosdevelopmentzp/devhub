@@ -11,6 +11,11 @@ import Testing
         #expect(UpdateCommitRowModel.preview.hash == "a1b2c3d")
     }
 
+    @Test func commandLinePreviewBuilds() {
+        #expect(CommandLineModel.preview.commandText == "$ git log --oneline -4")
+        #expect(CommandLineModel.preview.statusTint == .green)
+    }
+
     @Test func utilsPreviewsBuild() {
         #expect(VideoJobRowModel.preview.canStop)
         #expect(VideoEngineModel.preview.action == .install("Install ffmpeg"))

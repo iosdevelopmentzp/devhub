@@ -17,9 +17,14 @@ struct OutputPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             resizeHandle
-            header
-            Divider()
-            list
+            switch output.mode {
+            case .output:
+                header
+                Divider()
+                list
+            case .commandLine:
+                CommandLineView()
+            }
         }
         .frame(height: output.height(inWindowOfHeight: layout.size.height))
         .background(Theme.surface)
@@ -49,10 +54,7 @@ struct OutputPanel: View {
         @Bindable var output = output
         return ToolbarBar(verticalPadding: 6) {
             HStack(spacing: 8) {
-                Image(systemName: "text.alignleft")
-                    .foregroundStyle(.secondary)
-                Text("Output")
-                    .font(.caption.weight(.semibold))
+                OutputPanelTabs()
                 Text(CountText.invariant(entries.count, "commands"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)

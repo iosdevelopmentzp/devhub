@@ -13,9 +13,11 @@ Paths below are relative to `Packages/DevHubKit/Sources/`.
 
 ```
 DevHubData/
-    Shell/          ShellRunner (package actor), ShellResult, LineBatcher, LineCollector, CommandFormatter, ISO8601, LoginShellVariables,
+    Shell/          ShellRunner (package actor), ShellResult, ProcessStop (terminate, interrupt, terminateGroup), LineBatcher, LineCollector, CommandFormatter, ISO8601, LoginShellVariables,
                     ScriptInterpreter, ShebangParser (a script without the executable bit runs through its `#!` line, else `/bin/zsh`)
     Persistence/    UserDefaultsKeyValueStore(defaults:)
+    CommandLine/    ShellCommandLineRunner(shell:chunkInterval:) (`zsh -c "<command>"` of the command line, output through
+                    LogRedactor, lines in chunks through OutputChunker, Stop ends the process group; ADR 024)
     Git/            ShellGitRepository, ShellWorktreeRepository, ShellGitChangesRepository, GitCommandRunner,
                     GitCommandEncoder, GitLogQuery, GitStatusParser, WorktreePorcelainParser, TrackingInfoParser,
                     MergedBranchesQuery; GitLab: GlabPullRequestRepository, GlabClient, Glab*Parser,
@@ -149,11 +151,14 @@ package actor ShellRunner {
     nonisolated func run(_ executable: String, _ arguments: [String], cwd: String?, environment: [String: String]) async throws -> ShellResult
     func stream(_ executable: String, _ arguments: [String], cwd: String?, onLine: @escaping @Sendable (String) -> Void) async throws -> Int32
     func stream(_ executable: String, _ arguments: [String], cwd: String?, environment: [String: String], onLine: @escaping @Sendable (String) -> Void) async throws -> Int32
+    func stream(_ executable: String, _ arguments: [String], cwd: String?, environment: [String: String], stop: ProcessStop, onLine: …) async throws -> Int32
+    func stream(_ executable: String, _ arguments: [String], cwd: String?, environment: [String: String], stop: ProcessStop, redactsOutput: Bool, onLine: …) async throws -> Int32
 }
 ```
 
 - Launches through `/usr/bin/env <executable>`, puts `/opt/homebrew/bin:/usr/local/bin` in front of `PATH`, merges
-  the extra environment, expands `~` in `cwd`.
+  the extra environment, expands `~` in `cwd`. Every process reads stdin from `/dev/null` (`FileHandle.nullDevice`), so a
+  command that asks for input gets end of file instead of waiting.
 - `run` throws only when the process cannot start. A non-zero exit comes back in `ShellResult.exitCode`; the caller
   decides. `ShellResult.failureMessage` is stderr, else stdout, else "Exited with code N.".
 - **The deadlock trap.** Never read process output with a blocking call (`readDataToEndOfFile()`,
@@ -165,7 +170,9 @@ package actor ShellRunner {
   `AsyncStream<String>` through `readabilityHandler`, so no cooperative thread waits on the pipe (`FileHandle.bytes.lines` did, and
   starved the store tests on a 3-core CI runner); `withTaskCancellationHandler` whose `onCancel` terminates the process (SIGTERM). With `stop: .interrupt` it sends SIGINT
   instead, for a tool that writes its result on SIGINT (`simctl io recordVideo`); such a stop is not logged as "Cancelled", and the
-  caller treats it as the normal end. After a stream the caller runs `try Task.checkCancellation()`: a cancelled stream ends without
+  caller treats it as the normal end. With `stop: .terminateGroup` it sends SIGTERM to the process group of the child (a
+  `Process` child leads its own group), so a shell stops with every process it started. `redactsOutput: true` passes
+  every line through `LogRedactor` before the command log and `onLine` see it. After a stream the caller runs `try Task.checkCancellation()`: a cancelled stream ends without
   throwing.
 - No token in arguments. A token goes into a request header in memory and is dropped after the request.
 

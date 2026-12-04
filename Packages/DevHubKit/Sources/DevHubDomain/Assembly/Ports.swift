@@ -27,6 +27,7 @@ package struct Ports: Sendable {
     package let textFiles: any TextFileRepository
     package let config: any ConfigRepository
     package let scripts: any ScriptRunning
+    package let commandLine: any CommandLineRunning
     package let tools: any ToolLocating
     package let notifications: any UserNotificationRepository
     package let sleep: any SleepPreventing
@@ -70,6 +71,7 @@ package struct Ports: Sendable {
         textFiles: any TextFileRepository,
         config: any ConfigRepository,
         scripts: any ScriptRunning,
+        commandLine: any CommandLineRunning,
         tools: any ToolLocating,
         notifications: any UserNotificationRepository,
         sleep: any SleepPreventing,
@@ -112,6 +114,7 @@ package struct Ports: Sendable {
         self.textFiles = textFiles
         self.config = config
         self.scripts = scripts
+        self.commandLine = commandLine
         self.tools = tools
         self.notifications = notifications
         self.sleep = sleep

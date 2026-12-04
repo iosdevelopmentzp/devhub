@@ -2,23 +2,26 @@
 
 The Output panel is the command log at the bottom of the panel. It is not a tab. It shows every process that DevHub starts, with its folder, its output and its exit code. Every process goes through `ShellRunner`, so nothing runs without an entry here.
 
+The bottom panel has two tabs in its header: **Output** (this command log) and **Command Line**, where you run your own command (see "Command Line" below, ADR 024).
+
 Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Output/`, `DevHubPresentation/Shared/CommandLog.swift`, `Shared/OutputPanelState.swift`, `Shell/OutputToggle.swift`, `DevHubData/Shell/ShellRunner.swift`, `DevHubDomain/Models/CommandKind.swift`.
 
 ## What it shows
 
 ### Footer button
 
-The footer has an "Output" button (⇧⌘O). It shows or hides the panel. Before the word it shows:
+The footer has an "Output" button (⇧⌘O). It shows the Output tab of the panel, or hides the panel when that tab is already shown. A "Command" button (⌃`) next to it does the same for the Command Line tab and puts the cursor into its field; it shows a spinner while a command runs there. Before the word it shows:
 
 - a spinner while a command that is not a read runs;
 - a red dot when one of the last 5 commands failed and was not a read.
 
-A failed action shows an operation card in the tray at the bottom of the tab, with the failed step, the lines that explain it and the whole output on request (see "Operations" below). The panel opens by itself on such a failure only when "Open When a Command Fails" is on in the filter menu (off by default).
+A failed action shows an operation card in the tray at the bottom of the tab, with the failed step, the lines that explain it and the whole output on request (see "Operations" below). The panel opens by itself on such a failure only when "Open When a Command Fails" is on in the filter menu (off by default). It then shows the Output tab, also when Command Line was shown.
 
 ### Panel
 
-The panel is 260 points high by default. A drag on its top edge changes the height: 120 points at least, and never more than the window height minus 320 points. A double-click on the edge restores 260. The height is remembered. The header has:
+The panel is 260 points high by default. A drag on its top edge changes the height: 120 points at least, and never more than the window height minus 320 points. A double-click on the edge restores 260. The height is remembered. Both tabs share the height. The header of the Output tab has:
 
+- the Output and Command Line tabs;
 - the number of shown commands;
 - a search field ("Search output");
 - a filter menu (funnel icon) with "Show reads", "Failed only" and "Open When a Command Fails"; the icon is filled while "Failed only" is on;
@@ -110,6 +113,32 @@ A new operation at the same origin hides the finished row of the last one. A suc
 
 The footer shows the operations next to the build state: the title and progress of a running operation, "N running", or "N failed" in red until the list is opened. A click opens the list of this session with the same cards; the close button of a card removes it from the list, and "Clear Finished" removes every finished one.
 
+## Command Line
+
+Code: `DevHubPresentation/Features/CommandLine/`, `DevHubData/CommandLine/`, `DevHubDomain/Policies/CommandLinePolicy.swift`, `DevHubUI/ReadOnlyTextView.swift`.
+
+The Command Line tab runs one command at a time, as you, in the current checkout. It is not a terminal: the command gets no keyboard input and no colours.
+
+| Part | What it shows or does |
+|---|---|
+| Header | The two tabs; while a command runs a spinner and "Running…", then "Exit code 0 · 1.2 s" (green check), "Exit code 128 · 0.3 s" (red cross), "Stopped · 4.0 s" (orange) or "Could not start: <reason>"; buttons Open in Terminal, Copy (the command and its output), Clear and Hide |
+| Folder line | The folder (click to copy) and a branch tag. The folder is the checkout of the Git tab, the same one scripts get as `DEVHUB_CHECKOUT_PATH`; without a checkout the project folder; without a project the home folder |
+| Field | `$` and a text field. Return or Run starts the command. While it runs the field is off and Stop (⌘.) shows instead of Run. ↑ shows the previous command of the history, ↓ the next one and at the end the text you typed before |
+| Hint line | "No keyboard input here: interactive commands (git rebase -i, an editor, a password prompt) do not work. Use Open in Terminal for them." It turns orange with a warning for a command that will most likely wait for input (`git rebase -i`, `git add -p`, `git commit` without a message, `vim`, `less`, `ssh`, `sudo`, a bare `python3`). Open in Terminal opens the folder in the terminal app from Settings |
+| Output | `$ <command>`, then stdout and stderr together in a monospaced, selectable text. The view follows new lines while it is scrolled to the end; scroll up to stop that |
+
+How a command runs:
+
+- `zsh -c "<command>"` through `ShellRunner`, so the command is also an entry in the Output tab. The environment has the `DEVHUB_*` variables of scripts ([extensions](../extensions.md); the app container variables are empty here) and `GIT_PAGER=cat`, `PAGER=cat`, `TERM=dumb`, `GIT_TERMINAL_PROMPT=0`.
+- Input is `/dev/null`. A command that reads input gets end of file: `git commit` without `-m` stops with "Terminal is dumb, but EDITOR unset", `read` gets an empty line. A command that still waits (a `core.editor` that opens an app and waits) runs until you press Stop.
+- Stop sends SIGTERM to the command and to every process it started (its process group).
+- Lines arrive in chunks, at most ten times a second. The view keeps the last 5,000 lines; over that an orange line says "Showing the last 5000 of N lines. To see the first lines, add -n 50 or | head -50 to the command."
+- Secrets are masked with `LogRedactor` (`Bearer …`, JWTs, `token=…`, `password: …`), in the view and in the Output tab.
+- After a command with a part that starts with `git` (also when you stopped it) the Git tab, its changes and history, and Worktrees read the repository again (`AppEvent.branchesChanged`).
+- A non-zero exit or a failed start adds an activity line with the program name and the folder only ("git exited with code 128"), not the whole command.
+
+The ⌘K palette runs a command too: type `>` and the command, then Return (see [the palette](palette.md)).
+
 ## Config
 
 The panel reads no `.devhub` field. Config scripts and commands appear in it like every other process: a `run.script` or `run.command` action, a header script, a source script of a custom tab, `build.command`, `run.command`, the simulator status script and the worktree bootstrap script. See [Actions](../extensions.md#3-actions) and [Script line protocol](../extensions.md#7-script-line-protocol).
@@ -123,8 +152,10 @@ The panel reads no `.devhub` field. Config scripts and commands appear in it lik
 | `output.follows` | Follow: `on` or `off` | on |
 | `output.opensOnFailure` | "Open When a Command Fails" in the filter menu | off |
 | `output.height` | The height of the panel in points | 260 |
+| `output.mode` | The shown tab: `output` or `commandLine` | `output` |
+| `commandLine.history` | The last 50 commands of the Command Line tab, oldest first. A command with a word such as `token`, `password` or `secret` is not saved | empty |
 
-The entries themselves are not saved. The search text, "Failed only" and the expanded entries are not saved either.
+The entries and the output of the command line are not saved. The search text, "Failed only" and the expanded entries are not saved either.
 
 ## Limits
 

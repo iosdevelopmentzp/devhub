@@ -93,6 +93,11 @@ enum DebugLaunch {
         if environment["DEVHUB_SHOW_OUTPUT"] == "1" {
             assembly.debugShowOutput()
         }
+        if let command = environment["DEVHUB_COMMAND_LINE"] {
+            Task {
+                await assembly.debugRunCommandLine(command)
+            }
+        }
         let delay = Double(environment["DEVHUB_SNAPSHOT_DELAY"] ?? "") ?? 1.0
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             if environment["DEVHUB_PULL_REQUEST_WINDOW"] != "1" {

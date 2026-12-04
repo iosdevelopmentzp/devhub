@@ -18,4 +18,5 @@ enum PaletteCommand: Hashable {
     case openSettings
     case toggleKeepAwake
     case selectProject(Project.ID)
+    case runInCommandLine(String)
 }

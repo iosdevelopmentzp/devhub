@@ -16,6 +16,27 @@ import Testing
         #expect(assembly.pullRequests.revealedID == 1839)
     }
 
+    @Test func runInCommandLineShowsTheCommandLineAndRunsTheCommand() async throws {
+        let (ports, spies) = Ports.spies()
+        let assembly = spyAssembly(ports)
+
+        assembly.appActions.runInCommandLine("git reflog")
+
+        #expect(assembly.output.isVisible)
+        #expect(assembly.output.mode == .commandLine)
+        try await waitUntil { spies.commandLine.calls.map(\.command) == ["git reflog"] }
+    }
+
+    @Test func showCommandLineAsksForTheFocus() {
+        let assembly = PresentationAssembly.preview()
+        let before = assembly.commandLine.focusRequest
+
+        assembly.appActions.showCommandLine()
+
+        #expect(assembly.output.mode == .commandLine)
+        #expect(assembly.commandLine.focusRequest == before + 1)
+    }
+
     @Test func useCheckoutInGitTabSelectsTheWorktree() {
         let assembly = PresentationAssembly.preview()
 

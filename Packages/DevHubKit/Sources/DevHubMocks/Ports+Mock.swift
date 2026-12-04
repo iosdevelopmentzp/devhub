@@ -31,6 +31,7 @@ extension Ports {
             textFiles: MockTextFileRepository(),
             config: MockConfigRepository(),
             scripts: MockScriptRunner(),
+            commandLine: MockCommandLineRunner(),
             tools: MockToolLocator(),
             notifications: MockUserNotificationRepository(),
             sleep: MockSleepPreventer(),

@@ -25,6 +25,8 @@ final class AppActions {
     @ObservationIgnored private let workspace: WorkspaceActions
     @ObservationIgnored private let videoCompression: VideoCompressionStore
     @ObservationIgnored private let toaster: Toaster
+    @ObservationIgnored private let output: OutputPanelState
+    @ObservationIgnored private let commandLine: CommandLineStore
 
     init(
         navigator: Navigator,
@@ -45,7 +47,9 @@ final class AppActions {
         config: ConfigStore,
         workspace: WorkspaceActions,
         videoCompression: VideoCompressionStore,
-        toaster: Toaster
+        toaster: Toaster,
+        output: OutputPanelState,
+        commandLine: CommandLineStore
     ) {
         self.navigator = navigator
         self.build = build
@@ -66,6 +70,8 @@ final class AppActions {
         self.workspace = workspace
         self.videoCompression = videoCompression
         self.toaster = toaster
+        self.output = output
+        self.commandLine = commandLine
     }
 
     // MARK: Built-in actions
@@ -101,6 +107,19 @@ final class AppActions {
         case .pullRequests:
             navigator.show(.pullRequests)
         }
+    }
+
+    // MARK: Command line
+
+    func showCommandLine() {
+        output.show(.commandLine)
+        commandLine.requestFocus()
+    }
+
+    func runInCommandLine(_ command: String) {
+        showCommandLine()
+        guard command.trimmed.isEmpty == false else { return }
+        commandLine.run(command)
     }
 
     // MARK: Build

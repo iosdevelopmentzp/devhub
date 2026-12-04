@@ -53,4 +53,14 @@ import Testing
     func leavesUnrelatedTextByteIdentical(text: String) {
         #expect(Data(LogRedactor.redact(text).utf8) == Data(text.utf8))
     }
+
+    @Test func keepsALineWithoutASecretWordAsItIs() {
+        let text = "a1b2c3d (HEAD -> main) Add the login screen"
+
+        #expect(LogRedactor.redact(text) == text)
+    }
+
+    @Test func findsTheSecretWordInAnyCase() {
+        #expect(LogRedactor.redact("TOKEN=abc123") == "TOKEN=•••")
+    }
 }

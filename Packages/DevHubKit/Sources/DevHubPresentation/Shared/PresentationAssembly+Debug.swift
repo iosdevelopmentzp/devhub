@@ -106,7 +106,13 @@ package extension PresentationAssembly {
     }
 
     func debugShowOutput() {
-        output.isVisible = true
+        output.show(.output)
+    }
+
+    func debugRunCommandLine(_ command: String) async {
+        await worktrees.refresh()
+        await git.refresh()
+        appActions.runInCommandLine(command)
     }
 
     func debugStreamLogs(_ targets: [String]) async {

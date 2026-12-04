@@ -63,6 +63,18 @@ package actor ShellRunner {
         stop: ProcessStop,
         onLine: @escaping @Sendable (String) -> Void
     ) async throws -> Int32 {
+        try await stream(executable, arguments, cwd: cwd, environment: environment, stop: stop, redactsOutput: false, onLine: onLine)
+    }
+
+    func stream(
+        _ executable: String,
+        _ arguments: [String],
+        cwd: String?,
+        environment: [String: String],
+        stop: ProcessStop,
+        redactsOutput: Bool,
+        onLine: @escaping @Sendable (String) -> Void
+    ) async throws -> Int32 {
         let process = Self.makeProcess(executable, arguments, cwd: cwd, environment: environment, developerDir: developerDir.value)
         let pipe = Pipe()
         process.standardOutput = pipe
@@ -83,7 +95,8 @@ package actor ShellRunner {
         let handle = ProcessHandle(process)
         do {
             let status = try await withTaskCancellationHandler {
-                for await line in ProcessLines.lines(of: pipe.fileHandleForReading) {
+                for await raw in ProcessLines.lines(of: pipe.fileHandleForReading) {
+                    let line = redactsOutput ? LogRedactor.redact(raw) : raw
                     if kind.hidesOutput == false {
                         batcher.add(line)
                     }
@@ -94,7 +107,7 @@ package actor ShellRunner {
                 handle.stop(stop)
             }
             batcher.flush()
-            recorder.record(CommandEvent(id: id, payload: .finished(exitCode: status, error: Task.isCancelled && stop == .terminate ? "Cancelled" : nil)))
+            recorder.record(CommandEvent(id: id, payload: .finished(exitCode: status, error: Task.isCancelled && stop != .interrupt ? "Cancelled" : nil)))
             return status
         } catch {
             batcher.flush()
@@ -108,6 +121,7 @@ package actor ShellRunner {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = [executable] + arguments
         process.environment = environment(for: executable, base: ProcessInfo.processInfo.environment, extra: extra, developerDir: developerDir)
+        process.standardInput = FileHandle.nullDevice
         if let cwd {
             process.currentDirectoryURL = URL(fileURLWithPath: (cwd as NSString).expandingTildeInPath)
         }
@@ -140,6 +154,13 @@ private nonisolated final class ProcessHandle: @unchecked Sendable {
             process.terminate()
         case .interrupt:
             process.interrupt()
+        case .terminateGroup:
+            let id = process.processIdentifier
+            guard getpgid(id) == id else {
+                process.terminate()
+                return
+            }
+            kill(-id, SIGTERM)
         }
     }
 }

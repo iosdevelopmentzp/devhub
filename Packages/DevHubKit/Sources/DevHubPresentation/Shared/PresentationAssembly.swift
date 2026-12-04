@@ -70,6 +70,7 @@ package final class PresentationAssembly {
     let tickets: TicketsStore
     let aiSessions: AISessionsStore
     let updates: UpdateStore
+    let commandLine: CommandLineStore
     let appActions: AppActions
 
     package init(
@@ -367,6 +368,24 @@ package final class PresentationAssembly {
         tickets = TicketsStore(repository: ports.tracker, config: config, activity: activity, toaster: toaster, events: events, store: store, now: { .now })
         aiSessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)
         updates = UpdateStore(repository: ports.updates, toaster: toaster, activity: activity, checkInterval: .seconds(300), statusInterval: .seconds(1), now: { .now })
+        commandLine = CommandLineStore(
+            runner: ports.commandLine,
+            environment: CommandLineEnvironment(
+                config: config,
+                session: session,
+                checkout: git,
+                worktrees: worktrees,
+                build: build,
+                codeHosts: codeHostRemote,
+                simulators: simulators,
+                appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+                home: FileManager.default.homeDirectoryForCurrentUser.path
+            ),
+            activity: activity,
+            events: events,
+            store: store,
+            now: { .now }
+        )
         appActions = AppActions(
             navigator: navigator,
             build: build,
@@ -386,7 +405,9 @@ package final class PresentationAssembly {
             config: config,
             workspace: workspace,
             videoCompression: videoCompression,
-            toaster: toaster
+            toaster: toaster,
+            output: output,
+            commandLine: commandLine
         )
     }
 }

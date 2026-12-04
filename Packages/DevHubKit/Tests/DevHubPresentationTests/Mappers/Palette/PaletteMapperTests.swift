@@ -117,4 +117,23 @@ import Testing
         #expect(subtitles.contains("connected device"))
         #expect(subtitles.contains("device, not connected"))
     }
+
+    @Test func aQueryWithAnArrowRunsInTheCommandLine() throws {
+        let item = try #require(PaletteMapper.commandLineItem(query: "> git reflog -5", folder: "/repo"))
+
+        #expect(item.title == "Run git reflog -5")
+        #expect(item.subtitle == "In the command line, in /repo")
+        #expect(item.command == .runInCommandLine("git reflog -5"))
+    }
+
+    @Test func anArrowAloneAsksForACommand() throws {
+        let item = try #require(PaletteMapper.commandLineItem(query: ">", folder: "/repo"))
+
+        #expect(item.title == "Type a command after >")
+        #expect(item.command == .runInCommandLine(""))
+    }
+
+    @Test func aQueryWithoutAnArrowIsNotACommand() {
+        #expect(PaletteMapper.commandLineItem(query: "git", folder: "/repo") == nil)
+    }
 }

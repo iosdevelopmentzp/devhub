@@ -6,7 +6,7 @@ Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Palette/`, `Shared
 
 ## What it shows
 
-1. A text field: "Type a tab, an action, a branch, a simulator…".
+1. A text field: "Type a tab, an action, a branch, a simulator… or > and a command".
 2. The prompt of a config action that needs inputs or a confirmation, under the field.
 3. Up to 60 items. Each item has an icon, a title, a subtitle and a section.
 
@@ -27,6 +27,10 @@ The items come in this order. With an empty query the palette shows the first 60
 | Worktrees | For each linked worktree: "Open worktree <name>", "Build & Run worktree <name>" | The path |
 | Pull requests | The requests that the Pull Requests tab has loaded: `#12 <title>` or `!12 <title>` | `<source> → <target> · <author>` |
 | AI sessions | "Resume <session>" for up to 20 sessions in the current scope of the AI tab whose folder still exists. Favorite sessions come first, with a star. Then "Start Claude Code in <project>" and "Start Copilot CLI in <project>" | "Favorite" for a favorite, the provider and the folder; "A new session in <path>" |
+
+### Command line
+
+A query that starts with `>` shows one item instead of the list: "Run <command>" in the section "Command line", with the subtitle "In the command line, in <folder>". Return shows the Command Line tab of the bottom panel and runs the rest of the query there ([Output page](output.md), "Command Line"). `>` alone shows "Type a command after >" and only opens the command line.
 
 ### Search
 

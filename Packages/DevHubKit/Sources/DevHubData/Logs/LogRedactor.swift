@@ -17,8 +17,11 @@ enum LogRedactor {
         (try? NSRegularExpression(pattern: pattern)).map { Rule(regex: $0, template: template) }
     }
 
+    private static let markers = ["bearer", "eyj", "token", "password", "secret", "key", "authorization"]
+
     static func redact(_ text: String) -> String {
-        rules.reduce(text) { result, rule in
+        guard markers.contains(where: { text.range(of: $0, options: .caseInsensitive) != nil }) else { return text }
+        return rules.reduce(text) { result, rule in
             rule.regex.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: rule.template)
         }
     }

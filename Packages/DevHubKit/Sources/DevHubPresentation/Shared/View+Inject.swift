@@ -7,6 +7,7 @@ extension View {
     func inject(_ assembly: PresentationAssembly) -> some View {
         self
             .environment(assembly.commandLog)
+            .environment(assembly.commandLine)
             .environment(assembly.session)
             .environment(assembly.config)
             .environment(assembly.navigator)

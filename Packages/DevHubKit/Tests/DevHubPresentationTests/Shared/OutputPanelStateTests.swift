@@ -109,4 +109,40 @@ import Testing
 
         #expect(state.isVisible == false)
     }
+
+    @Test func startsInTheOutputMode() {
+        #expect(OutputPanelState(store: store, events: events).mode == .output)
+    }
+
+    @Test func showSetsTheModeAndSavesIt() {
+        let state = OutputPanelState(store: store, events: events)
+
+        state.show(.commandLine)
+
+        #expect(state.isVisible)
+        #expect(store.string(forKey: "output.mode") == "commandLine")
+        #expect(OutputPanelState(store: store, events: events).mode == .commandLine)
+    }
+
+    @Test func toggleHidesOnlyTheShownMode() {
+        let state = OutputPanelState(store: store, events: events)
+        state.show(.output)
+
+        state.toggle(.commandLine)
+        #expect(state.isVisible)
+        #expect(state.mode == .commandLine)
+
+        state.toggle(.commandLine)
+        #expect(state.isVisible == false)
+    }
+
+    @Test func commandFailedSwitchesBackToTheOutput() {
+        let state = OutputPanelState(store: store, events: events)
+        state.opensOnFailure = true
+        state.show(.commandLine)
+
+        events.post(.commandFailed)
+
+        #expect(state.mode == .output)
+    }
 }
