@@ -71,3 +71,9 @@ After a command whose text has a part that starts with `git` (`git fetch && git 
 ## Check
 
 Tests: `CommandLinePolicyTests`, `OutputChunkerTests`, `ShellCommandLineRunnerTests`, `ShellCommandLineRunnerIntegrationTests` (stdout and stderr, folder and environment, end of file on input, masked secrets in the output and in the command log, Stop ends the children), `LogRedactorTests`, `CommandLineStoreTests`, `CommandLineMapperTests`, `PaletteMapperTests`, `OutputPanelStateTests`, `AppActionsTests`. Headless snapshots with `DEVHUB_COMMAND_LINE` on the owner's project: `git log --oneline` (16,000 lines), `git log --stat` (225,000 lines), and a slow loop that prints 40 lines (the view follows the end, Stop shows while it runs).
+
+## Step log
+
+| Commit | What it did |
+|---|---|
+| `036de40` | The command line: `CommandLineRepository` and `ShellCommandLineRunner` (zsh through `ShellRunner`, stdin from `/dev/null` for every process, `ProcessStop.terminateGroup`), `CommandLinePolicy`, `OutputChunker`, the fast path of `LogRedactor`, `Features/CommandLine/` with the store, mapper and views, the Output / Command Line tabs of the bottom panel, the `>` query in the palette, `DEVHUB_COMMAND_LINE`. |
