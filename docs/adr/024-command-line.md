@@ -76,4 +76,4 @@ Tests: `CommandLinePolicyTests`, `OutputChunkerTests`, `ShellCommandLineRunnerTe
 
 | Commit | What it did |
 |---|---|
-| `036de40` | The command line: `CommandLineRepository` and `ShellCommandLineRunner` (zsh through `ShellRunner`, stdin from `/dev/null` for every process, `ProcessStop.terminateGroup`), `CommandLinePolicy`, `OutputChunker`, the fast path of `LogRedactor`, `Features/CommandLine/` with the store, mapper and views, the Output / Command Line tabs of the bottom panel, the `>` query in the palette, `DEVHUB_COMMAND_LINE`. |
+| `036de40` | The command line: the `CommandLineRunning` port and `ShellCommandLineRunner` (zsh through `ShellRunner`, stdin from `/dev/null` for every process, `ProcessStop.terminateGroup`), `CommandLinePolicy`, `OutputChunker`, the fast path of `LogRedactor`, `Features/CommandLine/` with the store, mapper and views, the Output / Command Line tabs of the bottom panel, the `>` query in the palette, `DEVHUB_COMMAND_LINE`. |
