@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-03 (`git.pullRequests.pageSize`: the request list reads 30 per page by default; one feature is one squash commit on `main`, decision 92)
+Last updated: 2026-12-04 (hover hints wait 1 s before the first one shows)
 
 ## Stage
 

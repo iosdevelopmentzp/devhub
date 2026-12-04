@@ -34,6 +34,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Pull requests: find in diffs. A field above the details of the request window (⌘F) and a magnifier in the header of the details pane (⌥⌘F) find text in the diffs of every listed file, open or folded. The open diffs mark every match; Return or ⌘G goes to the next match and ⇧⌘G to the previous one, which opens its file and scrolls to its line. Esc clears the field in the window and closes the bar in the pane.
 
 ### Changed
+- Hover hints wait 1 s before they show, instead of 0.55 s, so a hint does not appear when the mouse only passes over a control. When a hint is visible, or one was hidden less than 0.8 s ago, the next hint still shows after 60 ms.
 - Pull Requests: the list reads 30 requests per page instead of 50 on GitHub and 100 on GitLab, in every scope. `git.pullRequests.pageSize` (1 to 100) sets the number, and "Load N more" shows it. A smaller page makes each GraphQL call lighter, so a host that answered 502 on the All list can answer. The open requests for branch tags and the review badge keep one page of 50 on GitHub and 100 on GitLab.
 - Build: Run & Attach is now called Build & Attach, because it builds first. The id `builtin.runAttach` in `home.quickActions` stays the same.
 - Pull Requests: CircleCI flaky detection uses the workflow's project and reads both Insights response formats. A test missing from Insights and local history is unconfirmed, not known to be stable.

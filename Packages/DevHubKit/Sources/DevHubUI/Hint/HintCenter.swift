@@ -24,7 +24,7 @@ package final class HintCenter {
 
     package var delay: Duration {
         let isWarm = current != nil || Date.now.timeIntervalSince(lastHidden) < 0.8
-        return isWarm ? .milliseconds(60) : .milliseconds(550)
+        return isWarm ? .milliseconds(60) : .seconds(1)
     }
 
     package func show(_ hint: Hint) {

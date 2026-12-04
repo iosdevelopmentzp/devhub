@@ -189,7 +189,7 @@ center: `makePullRequestWindow` wraps the root in `.hintHost(HintCenter())` (ove
 so its hints show in that window and not in the panel. `HintCenter` removes its event monitor in its `deinit`.
 
 - `.hint(_:)` (`HintModifier`) reads its global frame with `onGeometryChange` and starts a task on hover. The delay
-  is 550 ms, or 60 ms when a hint is visible or was hidden in the last 0.8 s. Hover end or `onDisappear` hides it.
+  is 1 s, or 60 ms when a hint is visible or was hidden in the last 0.8 s. Hover end or `onDisappear` hides it.
 - A local event monitor in `HintCenter` hides the hint on mouse down, key down and scroll.
 - `HintOverlay` sits in an `.overlay` of `RootView`. It places `HintBubble` 6 pt below the item (above when there is
   no room), at least 8 pt from the edges, at most 260 pt wide (`CappedWidthLayout`), and shows it after it was
