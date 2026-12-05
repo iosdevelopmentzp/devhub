@@ -332,3 +332,4 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 | `d5761c4` | Phase 3: the branch status source of ADR 023 step 1. |
 | `8df32f6` | Phase 2: the header with the command field and the usage chip, tabs with marks on a moving plate, the 28 pt footer, the palette with groups and recent commands; decision 99. Bench put off. |
 | `2a82083` | Phase 6: Utils sub-tabs and one tool catalog, Tickets with a details page, Compress Video and Disk rows, Settings as cards with anchor chips; decision 103. Bench put off. |
+| `3b6a515` | Phase 5: Logs and Network on the blocks of phase 1; the Logs toolbar folds into two rows instead of widening the screen. Bench put off. |
