@@ -92,6 +92,7 @@ Full reference with code: the `ui-components` skill.
 - Colours only through `Theme` tokens and `Tint` in row models. No hex values outside `Theme`.
 - Monospaced font for paths, file names, hashes and commands.
 - Every screen ends with `#Preview { XView().previewEnvironment() }`; every row with `#Preview { XRow(model: .preview, …) }`.
+- The UI stays responsive. This holds for every feature, not only for the redesign. A new feature adds no heavy work to the main thread: parsing, diffs, file reads, Markdown, large sorts and every process run off the main actor (`@concurrent`, a repository, `ShellRunner`). A `body` does not build a large model on each change; a model is kept and built again only when its inputs change (ADR 021). A feature that touches the request window or a long list runs the bench of ADR 022 D14, or the check by hand, and is not slower than `main`.
 
 ## Plain English
 
