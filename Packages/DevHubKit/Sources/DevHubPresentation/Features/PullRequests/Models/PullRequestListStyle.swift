@@ -15,9 +15,9 @@ enum PullRequestListStyle: String, CaseIterable {
 
     var hint: String {
         switch self {
-        case .detailed: "Every fact as a coloured tag"
-        case .calm: "The same facts as grey text. Colour only for what needs you: conflicts, failed checks, your review"
-        case .compact: "One line per request with icons and counts. Click a row to see everything"
+        case .detailed: "Two attention tags in colour, the other facts in grey"
+        case .calm: "The tags in grey, colour only for conflicts. The state column keeps its colours"
+        case .compact: "One line per request with the state column"
         }
     }
 }

@@ -24,9 +24,6 @@ struct PullRequestsPage: View {
     let onRequestLaunch: () -> Void
     let onCancelLaunch: () -> Void
 
-    @State private var isFinding = false
-    @FocusState private var isFindFocused: Bool
-
     var body: some View {
         let details = summary.map(details(for:))
         let actions = summary.map(detailActions(for:)) ?? .preview
@@ -34,15 +31,12 @@ struct PullRequestsPage: View {
             if isPage {
                 BackBar(words.requestsTitle, action: onBack)
                 Divider()
-                if isFinding, case .loaded(let loaded)? = details?.content {
-                    DiffFindBar(model: loaded.find, focus: $isFindFocused, onChange: actions.setFindQuery, onStep: { actions.stepFind($0, loaded.find.matches) }, onClose: { closeFind(actions) })
-                    Divider()
-                }
             }
             PullRequestDetailsPane(
                 model: row,
                 details: details,
                 isPickingLaunch: isPickingLaunch,
+                findShortcut: .shortcut(isPage: isPage),
                 detailActions: actions,
                 onRequestLaunch: onRequestLaunch,
                 onCancelLaunch: onCancelLaunch,
@@ -57,15 +51,6 @@ struct PullRequestsPage: View {
             )
         }
         .background(Theme.surface)
-        .background {
-            if isPage {
-                Button("Find", action: openFind)
-                    .keyboardShortcut("f", modifiers: .command)
-                    .frame(width: 0, height: 0)
-                    .opacity(0)
-                    .accessibilityHidden(true)
-            }
-        }
         .task(id: summary?.id) {
             guard let id = summary?.id else { return }
             await detailStore.load(id)
@@ -98,16 +83,6 @@ struct PullRequestsPage: View {
 
     private func detailActions(for summary: PullRequestSummary) -> PullRequestDetailActions {
         PullRequestDetailActions.live(for: summary, detailStore: detailStore, people: people, aiText: aiText, autoRerun: autoRerun, diagnostics: ciDiagnostics, pullRequests: pullRequests, settings: settings, appActions: appActions, configActions: configActions, openWindow: openPullRequestWindow)
-    }
-
-    private func openFind() {
-        isFinding = true
-        Task { isFindFocused = true }
-    }
-
-    private func closeFind(_ actions: PullRequestDetailActions) {
-        actions.endFind()
-        isFinding = false
     }
 }
 

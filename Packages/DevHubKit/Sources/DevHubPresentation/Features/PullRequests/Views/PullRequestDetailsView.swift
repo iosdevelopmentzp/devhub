@@ -41,12 +41,18 @@ struct PullRequestDetailsView: View {
         Self.isWide(contentWidth: width - 2 * Self.contentPadding)
     }
 
+    private var stacksAttention: Bool {
+        PullRequestDetailsLayout.stacksAttention(
+            width: PullRequestDetailsLayout.columnWidth(forWidth: width, padding: Self.contentPadding, maxColumnWidth: Self.sectionColumnWidth)
+        )
+    }
+
     private func loadedContent(_ loaded: PullRequestDetailsModel.Loaded) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.m) {
                 VStack(alignment: .leading, spacing: Space.m) {
                     if let attention = loaded.attention {
-                        PullRequestDetailsAttentionLine(model: attention) { scroll(to: $0) }
+                        PullRequestDetailsAttentionLine(model: attention, isStacked: stacksAttention) { scroll(to: $0) }
                     }
                     PullRequestDetailsDescriptionCard(description: loaded.description, explain: loaded.explain, actions: actions)
                     PullRequestDetailsReviewCard(lines: loaded.reviewLines, people: loaded.people, actions: actions)

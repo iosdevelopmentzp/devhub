@@ -7,6 +7,7 @@ struct PullRequestDetailsPane: View {
     let model: PullRequestRowModel?
     let details: PullRequestDetailsModel?
     let isPickingLaunch: Bool
+    let findShortcut: PullRequestDetailsFindShortcut
     let detailActions: PullRequestDetailActions
     let onRequestLaunch: () -> Void
     let onCancelLaunch: () -> Void
@@ -43,7 +44,7 @@ struct PullRequestDetailsPane: View {
             }
             .background {
                 Button("Find", action: openFind)
-                    .keyboardShortcut("f", modifiers: [.command, .option])
+                    .keyboardShortcut("f", modifiers: findShortcut.modifiers)
                     .frame(width: 0, height: 0)
                     .opacity(0)
                     .accessibilityHidden(true)
@@ -65,7 +66,7 @@ struct PullRequestDetailsPane: View {
             ProgressView()
                 .controlSize(.small)
         }
-        ToggleIconButton(systemImage: "magnifyingglass", help: "Find text in the diffs of this \(words.request) (⌥⌘F)", isOn: isFinding) {
+        ToggleIconButton(systemImage: "magnifyingglass", help: "Find text in the diffs of this \(words.request) (\(findShortcut.symbol))", isOn: isFinding) {
             if isFinding {
                 closeFind()
             } else {
@@ -119,7 +120,7 @@ struct PullRequestDetailsPane: View {
 }
 
 #Preview {
-    PullRequestDetailsPane(model: .preview, details: .preview, isPickingLaunch: false, detailActions: .preview, onRequestLaunch: {}, onCancelLaunch: {}, onAction: { _ in }, onMerge: { _, _, _ in })
+    PullRequestDetailsPane(model: .preview, details: .preview, isPickingLaunch: false, findShortcut: .splitPane, detailActions: .preview, onRequestLaunch: {}, onCancelLaunch: {}, onAction: { _ in }, onMerge: { _, _, _ in })
         .previewEnvironment()
         .frame(width: 720, height: 820)
 }
