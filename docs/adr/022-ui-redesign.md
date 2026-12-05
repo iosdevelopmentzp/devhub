@@ -339,3 +339,4 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 | `d9a12f1` | Phase 8: the build source of ADR 023 step 3 in the Run bar and the Worktrees rows. Bench put off. |
 | `2b7a118` | Phase 9: the new Home (notice bar, project card with the branch flow, Today, action tiles with columns from a minimum width, script cards with forms) and custom tabs on the same cards. Bench put off. |
 | `3e2a563` | Phase 11: the PR list toolbar in one row, rows with at most two attention tags, the state column with loaded, loading and failed cells, the details page with a back bar. Bench put off. |
+| `829cf13` | Fixes after phases 11 and 12: the Needs attention line stacks below a 660 pt column, one find bar for the page and the pane, exact hints of the list styles. |
