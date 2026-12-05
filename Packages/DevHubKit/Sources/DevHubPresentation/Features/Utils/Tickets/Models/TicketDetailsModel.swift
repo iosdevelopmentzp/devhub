@@ -24,6 +24,10 @@ struct TicketDetailsModel: Equatable {
         Array(comments.suffix(recentCount))
     }
 
+    var linkCount: Int {
+        (parent == nil ? 0 : 1) + subtasks.count + links.count
+    }
+
     var hasFacts: Bool {
         facts.isEmpty == false || dueTag != nil || labels.isEmpty == false || components.isEmpty == false || fixVersions.isEmpty == false
     }

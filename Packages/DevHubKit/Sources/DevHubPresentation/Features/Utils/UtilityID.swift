@@ -1,32 +1,39 @@
 import DevHubDomain
 import DevHubUI
 
-enum UtilityID: String, CaseIterable, Hashable {
-    case compressVideo
-    case tickets
-    case disk
+struct UtilityID: RawRepresentable, Hashable, CaseIterable, ExpressibleByStringLiteral {
+    let rawValue: String
+
+    static let compressVideo: UtilityID = "compressVideo"
+    static let tickets: UtilityID = "tickets"
+    static let disk: UtilityID = "disk"
+
+    static var allCases: [UtilityID] {
+        UtilityCatalog.tools.map(\.id)
+    }
+
+    init?(rawValue: String) {
+        guard UtilityCatalog.tools.contains(where: { $0.id.rawValue == rawValue }) else { return nil }
+        self.rawValue = rawValue
+    }
+
+    init(stringLiteral value: String) {
+        self.rawValue = value
+    }
+
+    var tool: UtilityTool {
+        UtilityCatalog.tool(for: self)
+    }
 
     var title: String {
-        switch self {
-        case .compressVideo: "Compress Video"
-        case .tickets: "Tickets"
-        case .disk: "Disk"
-        }
+        tool.title
     }
 
     var systemImage: String {
-        switch self {
-        case .compressVideo: "film"
-        case .tickets: "ticket"
-        case .disk: "internaldrive"
-        }
+        tool.systemImage
     }
 
     var searchPrompt: String {
-        switch self {
-        case .compressVideo: "Filter videos"
-        case .tickets: "Filter tickets"
-        case .disk: "Filter folders"
-        }
+        tool.filterPrompt
     }
 }

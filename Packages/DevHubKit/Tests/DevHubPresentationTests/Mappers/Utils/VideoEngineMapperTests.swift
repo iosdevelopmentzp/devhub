@@ -11,7 +11,7 @@ import Testing
         #expect(model.title == "ffmpeg 9.0.2")
         #expect(model.detail == "/opt/homebrew/bin/ffmpeg")
         #expect(model.tint == .green)
-        #expect(model.isCompact)
+        #expect(model.showsChip)
         #expect(model.action == nil)
     }
 
@@ -22,7 +22,7 @@ import Testing
         #expect(model.action == .install("Install ffmpeg"))
         #expect(model.command == "brew install ffmpeg")
         #expect(model.tint == .orange)
-        #expect(model.isCompact == false)
+        #expect(model.showsChip == false)
     }
 
     @Test func withoutHomebrewTheCardLeadsToHomebrew() {
@@ -57,6 +57,18 @@ import Testing
         #expect(model.detail == "No space left on device")
         #expect(model.action == .install("Try Again"))
         #expect(model.tint == .red)
+    }
+
+    @Test func onlyAReadyOrALookingEngineIsAChip() {
+        let ready = VideoEngineMapper.model(for: .ready(version: "9.0.2", path: "/opt/homebrew/bin/ffmpeg"), install: .idle, isChecking: false)
+
+        #expect(ready.showsChip)
+        #expect(ready.chipTag == TagModel("ffmpeg 9.0.2", tint: .green, systemImage: "checkmark.circle.fill", hint: "ffmpeg 9.0.2: /opt/homebrew/bin/ffmpeg"))
+        #expect(VideoEngineMapper.model(for: nil, install: .idle, isChecking: true).showsChip)
+        #expect(VideoEngineMapper.model(for: .ready(version: "9.0.2", path: "/opt/homebrew/bin/ffmpeg"), install: .running(step: "Pouring"), isChecking: false).showsChip == false)
+        #expect(VideoEngineMapper.model(for: .ready(version: "9.0.2", path: "/opt/homebrew/bin/ffmpeg"), install: .failed("No space"), isChecking: false).showsChip == false)
+        #expect(VideoEngineMapper.model(for: .incomplete(version: "6.1", path: "/usr/local/bin/ffmpeg", missing: "libx264"), install: .idle, isChecking: false).showsChip == false)
+        #expect(VideoEngineMapper.model(for: .missing(homebrewPath: nil), install: .idle, isChecking: false).showsChip == false)
     }
 
     @Test func beforeTheFirstCheckTheCardIsLooking() {

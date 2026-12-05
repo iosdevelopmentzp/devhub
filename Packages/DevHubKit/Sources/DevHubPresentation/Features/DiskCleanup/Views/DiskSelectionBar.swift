@@ -5,13 +5,12 @@ import DevHubUI
 struct DiskSelectionBar: View {
     let model: DiskSelectionModel
     let isConfirming: Bool
-    let onSelect: (DiskCleanupPreset) -> Void
     let onRequestClean: () -> Void
     let onCancel: () -> Void
     let onConfirm: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
             if isConfirming {
                 InlineConfirmation(
                     model.confirmTitle,
@@ -22,20 +21,8 @@ struct DiskSelectionBar: View {
                     onConfirm: onConfirm
                 )
             }
-            HStack(spacing: 10) {
-                Text("Select")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Button("Recommended") { onSelect(.recommended) }
-                    .buttonStyle(LinkButtonStyle(.accent))
-                    .hint("Leftovers that nothing uses: DerivedData of deleted projects, unavailable simulators, simulator logs")
-                Button("All Safe") { onSelect(.safe) }
-                    .buttonStyle(LinkButtonStyle(.accent))
-                    .hint("Everything that a tool makes or downloads again. Not archives, simulator data or runtimes")
-                Button("None") { onSelect(.none) }
-                    .buttonStyle(LinkButtonStyle(.accent))
-                    .hint("Clears the selection")
-                Spacer(minLength: 8)
+            HStack(spacing: Space.s + 2) {
+                Spacer(minLength: Space.s)
                 status
                 Button("Clean Selected…", role: .destructive, action: onRequestClean)
                     .controlSize(.small)
@@ -44,26 +31,26 @@ struct DiskSelectionBar: View {
                     .hint(model.cleanHint)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s)
         .background(Theme.base)
     }
 
     @ViewBuilder
     private var status: some View {
         if let progressText = model.progressText {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.s - 2) {
                 ProgressView()
                     .controlSize(.small)
                 Text(progressText)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
         } else {
             Text(model.summary)
-                .font(.callout.monospacedDigit())
+                .font(Typo.body.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .fixedSize()
         }
@@ -71,6 +58,6 @@ struct DiskSelectionBar: View {
 }
 
 #Preview {
-    DiskSelectionBar(model: .preview, isConfirming: true, onSelect: { _ in }, onRequestClean: {}, onCancel: {}, onConfirm: {})
+    DiskSelectionBar(model: .preview, isConfirming: true, onRequestClean: {}, onCancel: {}, onConfirm: {})
         .previewEnvironment()
 }

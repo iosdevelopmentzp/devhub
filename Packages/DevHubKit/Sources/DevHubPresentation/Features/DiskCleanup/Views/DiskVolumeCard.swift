@@ -8,20 +8,20 @@ struct DiskVolumeCard: View {
 
     var body: some View {
         PanelCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.s + 2) {
+                HStack(alignment: .center, spacing: Space.s + 2) {
                     IconTile(systemImage: "internaldrive", tint: .secondary, size: 32)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xs / 2) {
                         Text(model.title)
-                            .font(.callout.weight(.semibold))
+                            .font(Typo.rowTitle)
                             .lineLimit(1)
                         if let capacityText = model.capacityText {
                             Text(capacityText)
-                                .font(.caption.monospacedDigit())
+                                .font(Typo.meta.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.s)
                     found
                     Button("Scan Again", systemImage: "arrow.clockwise", action: onScan)
                         .controlSize(.small)
@@ -38,18 +38,18 @@ struct DiskVolumeCard: View {
     }
 
     private var found: some View {
-        VStack(alignment: .trailing, spacing: 2) {
+        VStack(alignment: .trailing, spacing: Space.xs / 2) {
             if let foundText = model.foundText {
                 Text(foundText)
-                    .font(.title3.weight(.semibold).monospacedDigit())
+                    .font(Typo.display.monospacedDigit())
             }
-            HStack(spacing: 5) {
+            HStack(spacing: Space.xs + 1) {
                 if model.isScanning {
                     ProgressView()
                         .controlSize(.mini)
                 }
                 Text(model.foundCaption)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
             }
         }
@@ -57,15 +57,15 @@ struct DiskVolumeCard: View {
     }
 
     private var legend: some View {
-        FlowLayout(spacing: 14) {
+        FlowLayout(spacing: Space.gutter) {
             ForEach(model.segments) { segment in
-                HStack(spacing: 5) {
+                HStack(spacing: Space.xs + 1) {
                     StatusDot(color: segment.tint.color)
                     Text(segment.title)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                     Text(segment.valueText)
-                        .font(.caption.monospacedDigit())
+                        .font(Typo.meta.monospacedDigit())
                 }
                 .fixedSize()
             }

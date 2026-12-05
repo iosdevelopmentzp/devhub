@@ -10,10 +10,8 @@ struct TicketRowModel: Identifiable, Equatable {
     var typeTint: Tint
     var typeHint: String
     var statusTag: TagModel
-    var priorityTag: TagModel?
-    var dueTag: TagModel?
-    var labelTags: [TagModel]
-    var assignee: String?
+    var attentionTags: [TagModel]
+    var factTags: [TagModel]
     var updatedText: String?
     var url: URL?
     var branchName: String
@@ -21,7 +19,6 @@ struct TicketRowModel: Identifiable, Equatable {
     var canStart: Bool
     var moveTargets: [String]
     var isBusy: Bool
-    var isExpanded: Bool
     var isStarred: Bool
     var starTitle: String
     var starHint: String
@@ -46,7 +43,6 @@ struct TicketRowModel: Identifiable, Equatable {
         ),
         settings: .standard,
         isBusy: false,
-        isExpanded: false,
         isStarred: true,
         canAssignToMe: true,
         canWatch: true,

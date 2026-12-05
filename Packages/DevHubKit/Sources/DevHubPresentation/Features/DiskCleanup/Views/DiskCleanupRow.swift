@@ -13,30 +13,32 @@ struct DiskCleanupRow: View {
     let onCancel: () -> Void
     let onConfirm: () -> Void
 
+    private static let sizeColumnWidth: CGFloat = 72
+
     var body: some View {
         RowContainer(verticalPadding: 7, isHighlighted: model.selection == .on) { isHovered in
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                HStack(alignment: .center, spacing: Space.s + 2) {
                     SelectionBox(state: model.selection, help: model.selectHint, action: onToggle)
                         .disabled(model.canSelect == false)
                     IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.xs / 2) {
+                        HStack(spacing: Space.s - 2) {
                             Text(model.title)
-                                .font(.callout.weight(.medium))
+                                .font(Typo.rowTitle)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                                 .hintWhenTruncated(model.title)
                             ForEach(model.tags, id: \.self) { ModelTag(model: $0) }
                         }
                         Text(model.detail)
-                            .font(.caption)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .hintWhenTruncated(model.detail)
                     }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.s)
                     HoverActions(isVisible: isHovered && isConfirming == false, count: 2, spacing: 2) {
                         if let path = model.path {
                             IconButton(systemImage: "folder", help: "Reveal in Finder") { onReveal(path) }
@@ -57,7 +59,7 @@ struct DiskCleanupRow: View {
                     )
                 }
             }
-            .padding(.leading, isNested ? 24 : 0)
+            .padding(.leading, isNested ? Space.xl : 0)
         }
         .onTapGesture {
             guard model.canSelect else { return }
@@ -84,12 +86,12 @@ struct DiskCleanupRow: View {
                     .controlSize(.small)
             } else if let sizeText = model.sizeText {
                 Text(sizeText)
-                    .font(.callout.monospacedDigit())
+                    .font(Typo.body.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
         }
-        .frame(minWidth: 72, alignment: .trailing)
+        .frame(minWidth: Self.sizeColumnWidth, alignment: .trailing)
     }
 }
 

@@ -9,72 +9,59 @@ struct TicketRow: View {
     let model: TicketRowModel
     let onStart: () -> Void
     let onMove: (String) -> Void
-    let onToggleDetails: () -> Void
+    let onOpen: () -> Void
     let onToggleStar: () -> Void
     let onAssignToMe: () -> Void
     let onUnassign: () -> Void
     let onWatch: () -> Void
 
     var body: some View {
-        RowContainer(isHighlighted: model.isExpanded) { isHovered in
-            HStack(alignment: .top, spacing: 10) {
+        RowContainer { isHovered in
+            HStack(alignment: .top, spacing: Space.s + 2) {
                 IconTile(systemImage: model.typeIcon, tint: model.typeTint.color, size: 32)
                     .hint(model.typeHint)
                 details
-                Spacer(minLength: 4)
+                Spacer(minLength: Space.xs)
                 HoverActions(isVisible: isHovered, count: 4, spacing: 2) {
                     buttons
                 }
             }
         }
-        .onTapGesture(perform: onToggleDetails)
+        .onTapGesture(perform: onOpen)
         .contextMenu {
             menu
         }
     }
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: model.isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .frame(width: 10)
+        VStack(alignment: .leading, spacing: Space.xs + 1) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.s - 2) {
                 if model.isStarred {
                     Image(systemName: "star.fill")
-                        .font(.caption2)
+                        .font(Typo.micro)
                         .foregroundStyle(Tint.yellow.color)
                         .hint("Starred")
                 }
                 Text(model.key)
-                    .font(.caption.monospaced().weight(.semibold))
+                    .font(Typo.mono.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .copyOnClick(model.key, label: model.key)
                 Text(model.summary)
-                    .font(.callout.weight(.semibold))
-                    .lineLimit(model.isExpanded ? nil : 1)
+                    .font(Typo.rowTitle)
+                    .lineLimit(1)
                     .truncationMode(.tail)
                     .hintWhenTruncated(model.summary)
             }
-            FlowLayout(spacing: 6) {
-                ModelTag(model: model.statusTag)
-                if let priority = model.priorityTag {
-                    ModelTag(model: priority)
-                }
-                if let due = model.dueTag {
-                    ModelTag(model: due)
-                }
-                ForEach(model.labelTags, id: \.self) { ModelTag(model: $0, isPlain: true) }
-                if let assignee = model.assignee {
-                    PlainTag(assignee, systemImage: "person")
-                }
+            FlowLayout(spacing: Space.s) {
+                StatusBadge(model: model.statusTag)
+                ForEach(model.attentionTags, id: \.self) { ModelTag(model: $0) }
+                ForEach(model.factTags, id: \.self) { ModelTag(model: $0, isPlain: true) }
                 if let updated = model.updatedText {
                     Text(updated)
-                        .font(.caption2)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(.leading, 16)
         }
     }
 
@@ -100,7 +87,7 @@ struct TicketRow: View {
 
     @ViewBuilder
     private var menu: some View {
-        Button(model.isExpanded ? "Hide Details" : "Show Details", systemImage: "text.alignleft", action: onToggleDetails)
+        Button("Show Details", systemImage: "text.alignleft", action: onOpen)
         Button(model.starTitle, systemImage: model.isStarred ? "star.slash" : "star", action: onToggleStar)
         Button("Open in Browser", systemImage: "safari") { appActions.open(model.url) }
             .disabled(model.url == nil)
@@ -141,6 +128,6 @@ struct TicketRow: View {
 }
 
 #Preview {
-    TicketRow(model: .preview, onStart: {}, onMove: { _ in }, onToggleDetails: {}, onToggleStar: {}, onAssignToMe: {}, onUnassign: {}, onWatch: {})
+    TicketRow(model: .preview, onStart: {}, onMove: { _ in }, onOpen: {}, onToggleStar: {}, onAssignToMe: {}, onUnassign: {}, onWatch: {})
         .previewEnvironment()
 }

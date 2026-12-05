@@ -7,25 +7,24 @@ struct TrackerToolCard: View {
     let onCheckAgain: () -> Void
 
     var body: some View {
-        HStack(alignment: model.isCompact ? .center : .top, spacing: 10) {
+        HStack(alignment: .top, spacing: Space.s + 2) {
             icon
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(model.title)
-                    .font(.callout.weight(.semibold))
+                    .font(Typo.rowTitle)
                 if model.detail.isEmpty == false {
                     Text(model.detail)
-                        .font(model.isCompact ? .caption.monospaced() : .caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let command = model.command {
                     Text(command)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .copyOnClick(command, label: "command")
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.s)
             if model.showsCheckAgain {
                 Button("Check Again", action: onCheckAgain)
                     .controlSize(.small)
@@ -33,10 +32,10 @@ struct TrackerToolCard: View {
                     .hint("Looks for jira, its config file and the API token again.")
             }
         }
-        .padding(model.isCompact ? 8 : 12)
+        .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .fill(model.tint.color.opacity(0.08))
         )
     }
@@ -48,6 +47,7 @@ struct TrackerToolCard: View {
                 .controlSize(.small)
         } else {
             Image(systemName: model.icon)
+                .font(Typo.rowTitle)
                 .foregroundStyle(model.tint.color)
         }
     }

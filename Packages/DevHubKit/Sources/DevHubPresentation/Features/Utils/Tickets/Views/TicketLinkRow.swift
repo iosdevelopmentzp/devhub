@@ -1,4 +1,5 @@
 import SwiftUI
+import DevHubDomain
 import DevHubUI
 
 struct TicketLinkRow: View {
@@ -7,20 +8,20 @@ struct TicketLinkRow: View {
     let model: TicketLinkModel
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s - 2) {
             if let relation = model.relation {
                 Text(relation)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
-            ModelTag(model: model.statusTag)
+            StatusBadge(model: model.statusTag)
             Text(model.key)
-                .font(.caption.monospaced().weight(.semibold))
+                .font(Typo.mono.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .copyOnClick(model.key, label: model.key)
             Text(model.summary)
-                .font(.caption)
+                .font(Typo.label)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .hintWhenTruncated(model.summary)
@@ -29,7 +30,7 @@ struct TicketLinkRow: View {
                     appActions.open(url)
                 } label: {
                     Image(systemName: "arrow.up.forward.square")
-                        .font(.caption2)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)

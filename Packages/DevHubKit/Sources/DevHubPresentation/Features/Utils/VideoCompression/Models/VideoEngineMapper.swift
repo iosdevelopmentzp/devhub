@@ -14,7 +14,7 @@ enum VideoEngineMapper {
                 action: nil,
                 command: nil,
                 isWorking: true,
-                isCompact: false
+                showsChip: false
             )
         case .failed(let message):
             return VideoEngineModel(
@@ -25,7 +25,7 @@ enum VideoEngineMapper {
                 action: .install("Try Again"),
                 command: VideoCompressionText.installCommand,
                 isWorking: false,
-                isCompact: false
+                showsChip: false
             )
         case .idle:
             return model(for: status, isChecking: isChecking)
@@ -35,9 +35,9 @@ enum VideoEngineMapper {
     private static func model(for status: VideoEngineStatus?, isChecking: Bool) -> VideoEngineModel {
         switch status {
         case nil:
-            return VideoEngineModel(icon: "magnifyingglass", tint: .secondary, title: "Looking for ffmpeg…", detail: "", action: nil, command: nil, isWorking: true, isCompact: true)
+            return VideoEngineModel(icon: "magnifyingglass", tint: .secondary, title: "Looking for ffmpeg…", detail: "", action: nil, command: nil, isWorking: true, showsChip: true)
         case .ready(let version, let path):
-            return VideoEngineModel(icon: "checkmark.circle.fill", tint: .green, title: "ffmpeg \(version)", detail: ProjectPath(path).abbreviated, action: nil, command: nil, isWorking: isChecking, isCompact: true)
+            return VideoEngineModel(icon: "checkmark.circle.fill", tint: .green, title: "ffmpeg \(version)", detail: ProjectPath(path).abbreviated, action: nil, command: nil, isWorking: isChecking, showsChip: true)
         case .incomplete(let version, _, let missing):
             return VideoEngineModel(
                 icon: "exclamationmark.triangle.fill",
@@ -47,7 +47,7 @@ enum VideoEngineMapper {
                 action: .checkAgain,
                 command: VideoCompressionText.reinstallCommand,
                 isWorking: isChecking,
-                isCompact: false
+                showsChip: false
             )
         case .missing(let homebrew?):
             return VideoEngineModel(
@@ -58,7 +58,7 @@ enum VideoEngineMapper {
                 action: .install("Install ffmpeg"),
                 command: VideoCompressionText.installCommand,
                 isWorking: isChecking,
-                isCompact: false
+                showsChip: false
             )
         case .missing(nil):
             return VideoEngineModel(
@@ -69,7 +69,7 @@ enum VideoEngineMapper {
                 action: .getHomebrew,
                 command: VideoCompressionText.installCommand,
                 isWorking: isChecking,
-                isCompact: false
+                showsChip: false
             )
         }
     }

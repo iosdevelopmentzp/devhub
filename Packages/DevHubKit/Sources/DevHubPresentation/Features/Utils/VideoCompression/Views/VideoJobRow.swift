@@ -12,10 +12,10 @@ struct VideoJobRow: View {
 
     var body: some View {
         RowContainer { isHovered in
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: Space.s + 2) {
                 IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 32)
                 details
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 HoverActions(isVisible: isHovered, count: 3, spacing: 2) {
                     buttons
                 }
@@ -31,17 +31,17 @@ struct VideoJobRow: View {
     }
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.xs - 1) {
+            HStack(spacing: Space.s - 2) {
                 Text(model.title)
-                    .font(.callout.weight(.semibold))
+                    .font(Typo.rowTitle)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .hintWhenTruncated(model.title)
-                ModelTag(model: model.qualityTag)
+                ModelTag(model: model.qualityTag, isPlain: true)
             }
             Text(model.facts)
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -49,15 +49,15 @@ struct VideoJobRow: View {
                 ProgressView(value: progress)
                     .progressViewStyle(.linear)
                     .controlSize(.small)
-                    .padding(.vertical, 2)
+                    .padding(.vertical, Space.xs / 2)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.xs + 1) {
                 if model.isWorking {
                     ProgressView()
                         .controlSize(.mini)
                 }
                 Text(model.status)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(model.statusTint.color)
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
@@ -67,7 +67,7 @@ struct VideoJobRow: View {
                     onReveal(path)
                 }
                 .buttonStyle(LinkButtonStyle(.accent))
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .hint("Show in Finder. Drag the row into a chat or a ticket to share the file.")
             }
         }

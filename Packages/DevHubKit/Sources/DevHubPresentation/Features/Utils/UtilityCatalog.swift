@@ -1,0 +1,20 @@
+import SwiftUI
+import DevHubDomain
+import DevHubUI
+
+enum UtilityCatalog {
+    static let tools: [UtilityTool] = [
+        UtilityTool(id: .compressVideo, title: "Compress Video", systemImage: "film", filterPrompt: "Filter videos") { VideoCompressionView() },
+        UtilityTool(id: .tickets, title: "Tickets", systemImage: "ticket", filterPrompt: "Filter tickets") { TicketsView() },
+        UtilityTool(id: .disk, title: "Disk", systemImage: "internaldrive", filterPrompt: "Filter folders") { DiskCleanupView() }
+    ]
+
+    static func tool(for id: UtilityID) -> UtilityTool {
+        guard let tool = toolsByID[id] else {
+            preconditionFailure("No utility registered for \(id.rawValue)")
+        }
+        return tool
+    }
+
+    private static let toolsByID = Dictionary(uniqueKeysWithValues: tools.map { ($0.id, $0) })
+}

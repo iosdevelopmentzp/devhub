@@ -8,83 +8,126 @@ struct TicketsView: View {
     @Environment(\.panelOpenCount) private var openCount
 
     var body: some View {
-        VStack(spacing: 0) {
+        Group {
             if tickets.isEnabled {
-                toolbar
-                Divider()
-                TrackerToolCard(
-                    model: TrackerToolMapper.model(for: tickets.toolState, isChecking: tickets.isLoading),
-                    onCheckAgain: { Task { await tickets.reload() } }
-                )
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                if let error = tickets.error, tickets.issues.isEmpty == false {
-                    NoticeBar(TicketsText.staleNotice(error), actionTitle: "Retry") {
-                        Task { await tickets.reload() }
+                ZStack {
+                    listLayer
+                        .opacity(isPageOpen ? 0 : 1)
+                        .allowsHitTesting(isPageOpen == false)
+                        .disabled(isPageOpen)
+                        .accessibilityHidden(isPageOpen)
+                    if let key = tickets.openKey {
+                        page(for: key)
+                            .id(key)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                            .zIndex(1)
                     }
                 }
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ListState(failure: nil, isLoading: false, loadingTitle: "", empty: ListMessage(TrackerText.noTrackerTitle, systemImage: "ticket", description: TrackerText.noTrackerDescription), noResultsFor: nil) {
                     EmptyView()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.surface)
         .task(id: openCount) {
             await tickets.refresh()
         }
     }
 
-    private var toolbar: some View {
-        @Bindable var tickets = tickets
-        return ToolbarBar {
-            HStack(spacing: 10) {
-                Picker("Scope", selection: $tickets.scope) {
-                    ForEach(IssueScope.allCases, id: \.self) { scope in
-                        Text(TicketsText.title(for: scope)).tag(scope)
-                    }
+    private var isPageOpen: Bool {
+        tickets.openKey != nil
+    }
+
+    private var tool: TrackerToolModel {
+        TrackerToolMapper.model(for: tickets.toolState, isChecking: tickets.isLoading)
+    }
+
+    private var listLayer: some View {
+        let tool = tool
+        return VStack(spacing: 0) {
+            toolbar(tool: tool)
+            Divider()
+            if tool.showsChip == false {
+                TrackerToolCard(model: tool) {
+                    Task { await tickets.reload() }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .hint(TicketsText.scopeHint)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) {
-                        count
-                        if let read = TicketsText.readText(tickets.readAt) {
-                            Text(read)
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                                .lineLimit(1)
-                                .fixedSize()
-                                .hint("When the list was last read from Jira. The list is kept between launches and read again on every open.")
-                        }
-                    }
-                    count
-                }
-                Spacer(minLength: 4)
-                TicketViewMenu()
-                if tickets.isLoading {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(width: IconButton.side, height: IconButton.side)
-                } else {
-                    IconButton(systemImage: "arrow.clockwise", help: "Read the tickets again and check jira") {
-                        Task { await tickets.reload() }
-                    }
+                .padding(.horizontal, Space.gutter)
+                .padding(.vertical, Space.s + 2)
+            }
+            if let error = tickets.error, tickets.issues.isEmpty == false {
+                NoticeBar(TicketsText.staleNotice(error), actionTitle: "Retry") {
+                    Task { await tickets.reload() }
                 }
             }
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func toolbar(tool: TrackerToolModel) -> some View {
+        @Bindable var tickets = tickets
+        return ScreenToolbar {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.s) {
+                    count
+                    toolChip(tool)
+                    readText
+                }
+                HStack(spacing: Space.s) {
+                    count
+                    toolChip(tool)
+                }
+                count
+            }
+        } trailing: {
+            TabSearchField()
+            TicketViewMenu()
+            if tickets.isLoading {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: IconButton.side, height: IconButton.side)
+            } else {
+                IconButton(systemImage: "arrow.clockwise", help: "Read the tickets again and check jira") {
+                    Task { await tickets.reload() }
+                }
+            }
+        } actions: {
+            SegmentedTabs(
+                selection: $tickets.scope,
+                items: IssueScope.allCases.map { SegmentedTabItem(id: $0, title: TicketsText.title(for: $0)) },
+                style: .track
+            )
+            .hint(TicketsText.scopeHint)
+        }
+    }
+
+    @ViewBuilder
+    private func toolChip(_ tool: TrackerToolModel) -> some View {
+        if tool.showsChip {
+            StatusBadge(model: tool.chipTag, isLive: tool.isWorking)
+        }
+    }
+
+    @ViewBuilder
+    private var readText: some View {
+        if let read = TicketsText.readText(tickets.readAt) {
+            Text(read)
+                .font(Typo.meta)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .fixedSize()
+                .hint("When the list was last read from Jira. The list is kept between launches and read again on every open.")
         }
     }
 
     private var count: some View {
         Text(countText)
-            .font(.callout)
+            .font(Typo.meta)
             .foregroundStyle(.secondary)
             .lineLimit(1)
+            .fixedSize()
     }
 
     private var countText: String {
@@ -111,12 +154,9 @@ struct TicketsView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(TicketSectionMapper.sections(for: visible, grouping: tickets.grouping, starred: tickets.pinnedKeys)) { section in
-                        ListSectionHeader(section.title, detail: "\(section.issues.count)") {}
+                        ListSectionHeader(section.title, detail: "\(section.issues.count)")
                         ForEach(section.issues) { issue in
                             row(for: issue, now: now)
-                            if tickets.expandedKey == issue.key {
-                                details(for: issue, now: now)
-                            }
                             Divider()
                                 .padding(.leading, 56)
                         }
@@ -126,30 +166,33 @@ struct TicketsView: View {
                             .buttonStyle(LinkButtonStyle(.accent))
                             .fixedSize()
                             .hint(TicketsText.loadMoreHint)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
+                            .padding(.horizontal, Space.gutter)
+                            .padding(.vertical, Space.s + 2)
                     }
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, Space.s)
             }
         }
     }
 
+    private func rowModel(for issue: TrackerIssue, now: Date) -> TicketRowModel {
+        TicketRowMapper.model(
+            for: issue,
+            settings: tickets.settings,
+            isBusy: tickets.busyKeys.contains(issue.key),
+            isStarred: tickets.isStarred(issue.key),
+            canAssignToMe: tickets.canAssignToMe,
+            canWatch: tickets.canWatch,
+            now: now
+        )
+    }
+
     private func row(for issue: TrackerIssue, now: Date) -> some View {
         TicketRow(
-            model: TicketRowMapper.model(
-                for: issue,
-                settings: tickets.settings,
-                isBusy: tickets.busyKeys.contains(issue.key),
-                isExpanded: tickets.expandedKey == issue.key,
-                isStarred: tickets.isStarred(issue.key),
-                canAssignToMe: tickets.canAssignToMe,
-                canWatch: tickets.canWatch,
-                now: now
-            ),
+            model: rowModel(for: issue, now: now),
             onStart: { tickets.start(issue.key) },
             onMove: { tickets.move(issue.key, to: $0) },
-            onToggleDetails: { tickets.toggleDetails(issue.key) },
+            onOpen: { open(issue.key) },
             onToggleStar: { tickets.toggleStar(issue.key) },
             onAssignToMe: { tickets.assignToMe(issue.key) },
             onUnassign: { tickets.unassign(issue.key) },
@@ -157,42 +200,38 @@ struct TicketsView: View {
         )
     }
 
-    @ViewBuilder
-    private func details(for issue: TrackerIssue, now: Date) -> some View {
-        if let details = tickets.details[issue.key] {
-            TicketDetailsView(
-                model: TicketDetailsMapper.model(for: details, ticketURL: issue.url, now: now),
-                url: issue.url,
-                isBusy: tickets.busyKeys.contains(issue.key),
-                canAssignToMe: tickets.canAssignToMe,
-                canWatch: tickets.canWatch,
-                onAssignToMe: { tickets.assignToMe(issue.key) },
-                onWatch: { tickets.watch(issue.key) },
-                onSend: { await tickets.comment(issue.key, text: $0) }
-            )
-        } else if let message = tickets.detailErrors[issue.key] {
-            HStack(spacing: 8) {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
-                Button("Try Again") { Task { await tickets.loadDetails(issue.key) } }
-                    .buttonStyle(LinkButtonStyle(.accent))
-                    .fixedSize()
-            }
-            .padding(.leading, 56)
-            .padding(.trailing, 14)
-            .padding(.bottom, 10)
-        } else {
-            HStack(spacing: 8) {
-                ProgressView()
-                    .controlSize(.small)
-                Text("Reading \(issue.key)…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.leading, 56)
-            .padding(.bottom, 10)
+    private func page(for key: String) -> some View {
+        let now = Date.now
+        let issue = tickets.openIssue
+        let row = issue.map { rowModel(for: $0, now: now) }
+        let details = tickets.details[key].map { TicketDetailsMapper.model(for: $0, ticketURL: issue?.url, now: now) }
+        return TicketDetailsPage(
+            key: key,
+            row: row,
+            details: details,
+            detailError: tickets.detailErrors[key],
+            actions: TicketPageActionMapper.actions(row: row, isWatching: details?.isWatching == true),
+            onClose: close,
+            onRetry: { Task { await tickets.loadDetails(key) } },
+            onStart: { tickets.start(key) },
+            onMove: { tickets.move(key, to: $0) },
+            onToggleStar: { tickets.toggleStar(key) },
+            onAssignToMe: { tickets.assignToMe(key) },
+            onUnassign: { tickets.unassign(key) },
+            onWatch: { tickets.watch(key) },
+            onSend: { await tickets.comment(key, text: $0) }
+        )
+    }
+
+    private func open(_ key: String) {
+        withAnimation(Motion.standard) {
+            tickets.openDetails(key)
+        }
+    }
+
+    private func close() {
+        withAnimation(Motion.standard) {
+            tickets.closeDetails()
         }
     }
 

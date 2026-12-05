@@ -373,21 +373,74 @@ import Testing
 
     // MARK: Details
 
-    @Test func showingDetailsReadsTheTicketAndHidingKeepsThem() async throws {
+    @Test func openingThePageReadsTheTicketAndClosingKeepsTheDetails() async throws {
+        await enableTracker()
+        spy.issuesResult = .success([issue, story])
+        await store.refresh()
+        spy.detailsResult = .success(details)
+
+        store.openDetails("ABC-123")
+
+        #expect(store.openKey == "ABC-123")
+        #expect(store.openIssue == issue)
+        try await waitUntil { store.details["ABC-123"] == details }
+        #expect(spy.calls.last == .details(key: "ABC-123"))
+        #expect(harness.store.data(forKey: "utils.tickets.cache.details.ABC") != nil)
+
+        store.closeDetails()
+
+        #expect(store.openKey == nil)
+        #expect(store.openIssue == nil)
+        #expect(store.issues == [issue, story])
+        #expect(store.details["ABC-123"] == details)
+    }
+
+    @Test func toggleOpensThePageAndASecondToggleClosesIt() async throws {
         await enableTracker()
         spy.detailsResult = .success(details)
 
         store.toggleDetails("ABC-123")
 
-        #expect(store.expandedKey == "ABC-123")
+        #expect(store.openKey == "ABC-123")
+        #expect(store.openIssue == nil)
         try await waitUntil { store.details["ABC-123"] == details }
-        #expect(spy.calls == [.details(key: "ABC-123")])
-        #expect(harness.store.data(forKey: "utils.tickets.cache.details.ABC") != nil)
 
         store.toggleDetails("ABC-123")
 
-        #expect(store.expandedKey == nil)
-        #expect(store.details["ABC-123"] == details)
+        #expect(store.openKey == nil)
+    }
+
+    @Test func anotherTicketReplacesTheOpenPage() async {
+        await enableTracker()
+        spy.issuesResult = .success([issue, story])
+        await store.refresh()
+
+        store.openDetails("ABC-123")
+        store.toggleDetails("ABC-124")
+
+        #expect(store.openKey == "ABC-124")
+        #expect(store.openIssue == story)
+    }
+
+    @Test func aReadOfTheListUpdatesTheOpenTicketAndKeepsItWhenItLeftTheList() async {
+        await enableTracker()
+        spy.issuesResult = .success([issue])
+        await store.refresh()
+        store.openDetails("ABC-123")
+        var moved = issue
+        moved.status = "In Progress"
+        moved.statusCategory = .inProgress
+
+        spy.issuesResult = .success([moved])
+        await store.refresh()
+
+        #expect(store.openIssue == moved)
+
+        spy.issuesResult = .success([story])
+        await store.refresh()
+
+        #expect(store.openKey == "ABC-123")
+        #expect(store.openIssue == moved)
     }
 
     @Test func aFailedDetailsReadKeepsTheMessageAndLogsIt() async {
@@ -402,16 +455,19 @@ import Testing
         #expect(harness.lastActivity?.outcome == .failure)
     }
 
-    @Test func aProjectChangeDropsTheDetails() async {
+    @Test func aProjectChangeClosesThePageAndDropsTheDetails() async {
         await enableTracker()
+        spy.issuesResult = .success([issue])
+        await store.refresh()
         spy.detailsResult = .success(details)
         await store.loadDetails("ABC-123")
-        store.toggleDetails("ABC-123")
+        store.openDetails("ABC-123")
 
         harness.events.post(.projectChanged)
 
         #expect(store.details.isEmpty)
-        #expect(store.expandedKey == nil)
+        #expect(store.openKey == nil)
+        #expect(store.openIssue == nil)
     }
 
     // MARK: Assign, watch and comment

@@ -10,7 +10,7 @@ struct UtilsView: View {
     var body: some View {
         let tab = navigator.utilsTab
         VStack(spacing: 0) {
-            UtilsTabBar(items: TabItemMapper.items(in: .utils, layout: navigator.layout, customTabs: config.resolved.tabs, words: words), selection: tab, showsSearch: isUtility(tab)) {
+            UtilsTabBar(items: TabItemMapper.items(in: .utils, layout: navigator.layout, customTabs: config.resolved.tabs, words: words), selection: tab) {
                 navigator.utilsSelection = $0
             }
             Divider()
@@ -18,11 +18,6 @@ struct UtilsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Theme.surface)
-    }
-
-    private func isUtility(_ tab: TabID?) -> Bool {
-        guard case .utility = tab else { return false }
-        return true
     }
 
     @ViewBuilder

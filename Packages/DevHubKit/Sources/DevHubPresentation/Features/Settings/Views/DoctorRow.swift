@@ -9,28 +9,30 @@ struct DoctorRow<Trailing: View>: View {
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s + 2) {
             Image(systemName: model.icon)
+                .font(Typo.body)
                 .foregroundStyle(model.stateTint.color)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.xs / 2) {
+                HStack(spacing: Space.s - 2) {
                     Text(model.name)
-                        .font(.callout.monospaced().weight(.medium))
+                        .font(Typo.body.monospaced().weight(.medium))
                     Text(model.stateText)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(model.stateTint.color)
                 }
                 Text(model.purpose)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let path = model.path {
                     Text(path)
-                        .font(.caption2.monospaced())
+                        .font(Typo.mono)
                         .foregroundStyle(.secondary)
                         .copyOnClick(path, label: "path")
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.s)
             if let command = model.installCommand {
                 Button("Copy Command", systemImage: "doc.on.doc") {
                     toaster.copy(command, label: command)

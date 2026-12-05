@@ -10,25 +10,25 @@ struct DiskCleanupGroupHeader: View {
 
     var body: some View {
         RowContainer(verticalPadding: 7) { _ in
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: Space.s + 2) {
                 SelectionBox(state: model.selection, help: model.selectHint, action: onSelect)
                     .disabled(model.canSelect == false)
                 IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.xs / 2) {
+                    HStack(spacing: Space.s - 2) {
                         Text(model.title)
-                            .font(.callout.weight(.medium))
+                            .font(Typo.rowTitle)
                             .lineLimit(1)
                         ForEach(model.tags, id: \.self) { ModelTag(model: $0) }
                     }
                     Text(model.summary)
-                        .font(.caption.monospacedDigit())
+                        .font(Typo.meta.monospacedDigit())
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(Typo.micro)
                     .foregroundStyle(.secondary)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .frame(width: IconButton.side, height: IconButton.side)

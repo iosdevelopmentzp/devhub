@@ -1,6 +1,8 @@
 # Utils tab
 
-The Utils tab holds the tools that do not belong to a project, the custom tabs of the `.devhub` folders, and every built-in tab the user moved out of the tab bar. A row of sub-tab buttons at the top chooses one; the choice is saved (`utils.selection`). The plan and the decisions of the tools are in ADR 009.
+The Utils tab holds the tools that do not belong to a project, the custom tabs of the `.devhub` folders, and every built-in tab the user moved out of the tab bar. A row of sub-tabs at the top chooses one; the selected sub-tab has accent text and a line under it, so it does not look like a main tab (ADR 022 D6). The choice is saved (`utils.selection`). The row of sub-tabs has no filter field: each tool has its filter in the row directly over its own list, and the prompt starts with "Filter". When the sub-tabs do not fit, the row scrolls sideways. The plan and the decisions of the tools are in ADR 009.
+
+A new tool is one line in `UtilityCatalog.tools` (`Features/Utils/UtilityCatalog.swift`): its id, title, icon, filter prompt and view. The order of that list is the default order of the tools. `UtilityID` reads a saved id back only when the catalog has that tool.
 
 Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Utils/`, `Shell/TabLayout.swift`, `Shell/TabPlacementMenu.swift`, `Shared/Navigator.swift`, `DevHubData/Video/`, `DevHubDomain/Policies/VideoCompressionPolicy.swift`, `DevHubDomain/Repositories/VideoCompressionRepository.swift`.
 
@@ -19,7 +21,7 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Utils/`, `Shell/
 - Right-click a tab button in the tab bar: **Move to Utils**. Right-click a sub-tab button in Utils: **Show in Tab Bar**. The moved tab stays on screen in its new place. Home and Utils do not move. The hint of a button names the action.
 - The choice is saved for the user, for every project, under `tabs.layout` (`tab.<id>` to `bar` or `utils`) and the order under `tabs.order` (the raw ids, both bars in one list). It wins over the `placement` field of a custom tab file. A custom tab without `placement` starts in Utils.
 - ⌘1 to ⌘9 follow the positions in the tab bar, so a move or a drag changes the numbers. Sub-tabs have no shortcut; the ⌘K palette lists every tab of both places and opens it where it is.
-- A notification, a palette entry or a row action that opens a moved tab (for example "Open the Logs tab") opens Utils on that sub-tab. The search field and its saved text follow the shown sub-tab.
+- A notification, a palette entry or a row action that opens a moved tab (for example "Open the Logs tab") opens Utils on that sub-tab. The filter field and its saved text follow the shown sub-tab. A tool moved to the tab bar shows the same screen, with its filter over its list.
 - `DEVHUB_TAB` takes a sub-tab too: `utility.compressVideo`, `utility.disk`, `tab.<id>`, or a built-in id. The Debug build opens Utils on it when the layout puts it there.
 
 ## Tickets
@@ -30,7 +32,7 @@ The tab reads Jira through the `jira` tool of `jira-cli`, with the user's own lo
 
 1. **Which project.** `tracker` in `project.json` ([extensions.md §2](../extensions.md#2-projectjson)): `kind`, `project`, `statuses`, `startStatus`, `filter`, `branchFormat`. Without `tracker.kind`, a `git.ticketURL` that points at Jira turns the tab on. A project without a tracker shows "No tracker for this project" with the config line to add.
 
-2. **The toolbar.** A scope picker, each scope inside the project of `tracker.project` or of the `jira` config, 50 tickets at most; when the page is full, "Show up to 100 tickets" at the end of the list reads it again with `--paginate 0:100`:
+2. **The toolbar.** Two rows over the list. The upper row holds the scopes as segments (a grey track with a white thumb), each scope inside the project of `tracker.project` or of the `jira` config, 50 tickets at most; when the page is full, "Show up to 100 tickets" at the end of the list reads it again with `--paginate 0:100`:
 
    | Scope | JQL before the status clause |
    |---|---|
@@ -42,25 +44,26 @@ The tab reads Jira through the `jira` tool of `jira-cli`, with the user's own lo
    | Watching | `watcher = currentUser()` |
    | Project | none |
 
-   Then the count, "read 5 min. ago" (when the shown list was read from Jira; hidden when the bar is too narrow), the view menu and Refresh (reads the list and checks the tool again). The status clause is `statusCategory != Done`, or `(statusCategory != Done OR updated >= -14d)` with "Done in the last 14 days" on. The view menu: **Group by** Status (In progress, To do, Other, Done), Type (most tickets first), Assignee (by name, Unassigned last) or Priority (Highest to Lowest, other names, then No priority); **Sort by** Last updated, Newest or Priority (`--order-by updated|created|priority`); the done toggle; **Types** with a check per type of the loaded tickets; Reset View. Its icon is filled and blue while a filter is on. Scope, order, done toggle, grouping and hidden types are saved (`utils.tickets.scope`, `.order`, `.includesDone`, `.grouping`, `.hiddenTypes`). The search field of the tab filters by key, summary, status, assignee, type and labels. When the type filter hides every ticket, the list says so and offers Show All Types.
+   The lower row, directly over the list: the count, the green chip of the tool ("jira 1.7.0", the login in its hint), "read 5 min. ago" (when the shown list was read from Jira; hidden first when the row is too narrow, then the chip), the filter field, the view menu and Refresh (reads the list and checks the tool again). The status clause is `statusCategory != Done`, or `(statusCategory != Done OR updated >= -14d)` with "Done in the last 14 days" on. The view menu: **Group by** Status (In progress, To do, Other, Done), Type (most tickets first), Assignee (by name, Unassigned last) or Priority (Highest to Lowest, other names, then No priority); **Sort by** Last updated, Newest or Priority (`--order-by updated|created|priority`); the done toggle; **Types** with a check per type of the loaded tickets; Reset View. Its icon is filled and blue while a filter is on. Scope, order, done toggle, grouping and hidden types are saved (`utils.tickets.scope`, `.order`, `.includesDone`, `.grouping`, `.hiddenTypes`). The filter field filters by key, summary, status, assignee, type and labels. When the type filter hides every ticket, the list says so and offers Show All Types.
 
    **The cache.** The list of each view (scope, order and the done toggle) and the details of each opened ticket are saved per project (`utils.tickets.cache.lists.<project>`, the last 8 lists; `utils.tickets.cache.details.<project>`, the last 30 tickets). The tab shows the saved list at once and reads Jira in the background; a scope change shows the saved list of that scope first, then reads. When a read fails while an old list is shown, a red bar over the list names the error and offers Retry; without an old list the message replaces the list. The ready state of `jira` (version and login, `utils.tickets.tool`) is saved too, so a refresh runs `jira issue list` alone. `jira version` and `jira me` run again on Refresh, on Check Again, after a failed read, and while the tool is not ready.
 
    **Stars.** The star in the hover buttons, or Star in the context menu, marks a ticket (`utils.tickets.starred.<project>`). Starred tickets show a yellow star next to the key, sit in a Starred section at the top of every list, and fill the Starred scope, which asks Jira for exactly those keys, done ones included.
 
-3. **The tool card.** The first time the panel opens on the tab, DevHub looks for `jira`, its config file (`~/.config/.jira/.config.yml`) and the login (`jira me`); later opens skip the check while the saved state is ready.
+3. **The tool chip and card.** The first time the panel opens on the tab, DevHub looks for `jira`, its config file (`~/.config/.jira/.config.yml`) and the login (`jira me`); later opens skip the check while the saved state is ready. While all is fine, the tool is a chip in the toolbar; only a problem shows the full card over the list (`TrackerToolModel.showsChip`).
 
-   | State | Card |
+   | State | Chip or card |
    |---|---|
-   | ready | green, compact: `jira 1.7.0` and the login |
+   | looking | grey chip "Looking for jira…" with a pulsing icon |
+   | ready | green chip `jira 1.7.0`, the login in its hint |
    | missing | orange "jira is not installed", `brew install jira-cli` to copy, Check Again |
    | no config file | orange "jira is not set up", `jira init` to copy, the bearer hint for a personal access token, Check Again |
    | no token, or the server did not take it | orange "jira cannot log in": the three token places, the `~/.zshrc` read, `auth_type: bearer`, and `security add-generic-password -s jira-cli -a <login of the jira config> -w` to copy, Check Again |
    | another failure | red "jira failed" with the message, Check Again |
 
-4. **The list.** A row: a chevron, the type icon (bug red, story green, epic purple, task blue, other grey), a yellow star when starred, the key (click to copy), the summary, the status tag (grey to do, blue in progress, green done), the priority tag (red highest, orange high, grey low), the due date ("Due Nov 18, 2026"; red when the day has passed and the ticket is not done, orange when it is today), the first two labels and "+N" with the rest in its hint, the assignee and "updated 2 hr. ago". On hover: **Star**, **Start** (`jira issue move <key> <startStatus>`, hidden when the ticket is already there or done), **Copy Branch Name** (`tracker.branchFormat`, for example `feature/ABC-123-login-button-stays-disabled`), **Open in Browser**. The context menu: Show Details, Star or Unstar, Open in Browser, Copy Key, **Copy Key and Summary** (`ABC-123 Login button stays disabled`), Copy Branch Name, Copy Link, **Assign to Me** (not in Mine), **Unassign** (`jira issue assign <key> x`, when the ticket has an assignee), **Watch** (`jira issue watch <key> <login>`), Start and **Move to** with every status of `tracker.statuses` except the current one. A move, an assign, an unassign or a watch shows a spinner in the row, logs ("Moved ABC-123 to In Review", "Assigned ABC-123 to you", "Removed the assignee of ABC-123", "Watching ABC-123") with the command, toasts, and reads the list again; a failure logs and toasts the reason.
+4. **The list.** A row: the type icon (bug red, story green, epic purple, task blue, other grey), a yellow star when starred, the key (click to copy), the summary; under them one status badge with an icon (grey to do, blue in progress, green done), then at most two attention tags, then grey facts. The priority is an attention tag only when it is high (red Highest, Blocker, Critical; orange High, Major); any other priority is a grey fact. The due date ("Due Nov 18, 2026") is a red attention tag only when the day has passed and the ticket is not done; else it is a fact (orange text when it is today). The first two labels and "+N" with the rest in its hint, the assignee and "updated 2 hr. ago" are facts. The rule is in `TicketRowMapper`. On hover: **Star**, **Start** (`jira issue move <key> <startStatus>`, hidden when the ticket is already there or done), **Copy Branch Name** (`tracker.branchFormat`, for example `feature/ABC-123-login-button-stays-disabled`), **Open in Browser**. The context menu: Show Details, Star or Unstar, Open in Browser, Copy Key, **Copy Key and Summary** (`ABC-123 Login button stays disabled`), Copy Branch Name, Copy Link, **Assign to Me** (not in Mine), **Unassign** (`jira issue assign <key> x`, when the ticket has an assignee), **Watch** (`jira issue watch <key> <login>`), Start and **Move to** with every status of `tracker.statuses` except the current one. A move, an assign, an unassign or a watch shows a spinner in the row, logs ("Moved ABC-123 to In Review", "Assigned ABC-123 to you", "Removed the assignee of ABC-123", "Watching ABC-123") with the command, toasts, and reads the list again; a failure logs and toasts the reason.
 
-5. **Details.** A click on a row opens its details under it (`jira issue view <key> --raw`), a second click closes them. They show the description (8 lines, then Show all), "Reported by", "created", "Resolved: Fixed", the due date, the labels, components and fix versions, the parent, the sub-tasks and the linked tickets with their relation ("blocks", "is blocked by") and status, each with an open button, the time tracking ("Logged 1h 30m of 4h, 2h 30m left"), the attachment names, the watchers ("3 watchers, you watch this ticket"), and the comments with author and time: the last 5 at first, "Show 3 earlier comments" opens the rest. A Jira Server answer has plain text; a Cloud answer has a document that DevHub turns into text (paragraphs, lists with •, mentions, links, emoji). Buttons: **Add Comment** opens a field (⌘↩ sends, Esc cancels; `jira issue comment add --no-input -- <key> <text>`, then the details are read again), **Assign to Me** (`jira issue assign <key> <login from jira me>`), **Watch** (hidden when you already watch the ticket), **Copy Link**, **Open in Browser**. Saved details show at once, and each opening reads them again in the background.
+5. **The ticket page.** A click on a row opens the page of the ticket (`jira issue view <key> --raw`). It moves in from the right over the list (`Motion.standard`); the list stays under it with its scroll position. On top, outside the scroll: "‹ Tickets" (a click or Esc goes back), the key (click to copy) and a More menu (Copy Key, Copy Key and Summary, Unassign, Move to). Under it: the type icon and the summary in 20 pt, the status badge, the attention tags and the facts of the row, then a row of buttons that lose their titles first from the right when the width is short: **Add Comment**, **Start**, **Assign to Me** (`jira issue assign <key> <login from jira me>`, not in Mine), **Watch** (hidden when you already watch the ticket), **Star** or Unstar, **Copy Branch Name**, **Copy Link**, **Open in Browser** (`TicketPageActionMapper`). Then section cards, at most 680 pt wide: **Description** (12 lines, then Show all; "Reported by", "created", "Resolved: Fixed", the due date, the labels, components and fix versions; the attachment names; the watchers, "3 watchers, you watch this ticket"), **Links** with their count (Parent, Sub-tasks, Linked tickets with their relation, "blocks" or "is blocked by", the status and an open button), **Time** ("Logged 1h 30m of 4h, 2h 30m left") and **Comments**: a bubble per comment with an avatar, the author and the time; the last 5 at first, "Show 3 earlier comments" opens the rest. A Jira Server answer has plain text; a Cloud answer has a document that DevHub turns into text (paragraphs, lists with •, mentions, links, emoji). Add Comment opens a field at the end of the Comments card and scrolls to it (⌘↩ sends, Esc cancels; `jira issue comment add --no-input -- <key> <text>`, then the details are read again). While the field is open, the back row is off, so the first Esc cancels the comment and the second goes back. Saved details show at once, and each opening reads them again in the background. A list read while the page is open updates its header; when the ticket left the list, the page keeps the last values. `DEVHUB_TICKET=<key>` opens the page in a Debug build.
 
 6. **Commands.** `jira version`, `jira me`, `jira issue list -q <jql> --raw --paginate 0:50 --order-by <field> [-p <project>]` (or `0:100` after Show up to 100 tickets), `jira issue view <key> --raw` (reads), `jira issue move`, `jira issue assign <key> <login>`, `jira issue assign <key> x` (unassign), `jira issue watch <key> <login>`, `jira issue comment add` (actions), and the login `zsh -lc …` read (a secret command: its output is not recorded). All in the Output panel.
 
@@ -75,9 +78,10 @@ Source: `DevHubPresentation/Features/DiskCleanup/`, `DevHubData/Disk/`, `DevHubD
 1. **The disk card.** The name of the volume of the home folder, "free of total" (the free space that Finder shows), and a bar with three parts: other files (grey), can be cleaned (orange), selected (green). On the right: the total that the scan found, the count of places, and "Scan Again". While the scan measures, the caption counts the folders that are left.
 2. **A notice** while Xcode is open, and a notice after a clean ("Deleted 23 GB in 6 places.", or the count of the failed deletes). "OK" hides the result.
 3. **The list**, in three sections with their totals: Xcode, Simulators, Package managers. A line has a selection box, an icon, the title, a safety tag, one detail line and the size. A kind with many items is a folded group (DerivedData by project, Device support files, Archives, Simulator data, Simulator runtimes): the group line has its own box (off, on, mixed) and an arrow; the lines inside are sorted by size.
-4. **The bottom bar.** "Select" with Recommended, All Safe and None; the count and the size of the selection; "Clean Selected…".
+4. **The row over the list.** "Select" with Recommended, All Safe and None, and the filter field ("Filter folders").
+5. **The bottom bar.** The count and the size of the selection; "Clean Selected…".
 
-The first time the tool opens in a launch, DevHub scans. Later opens read only the free space and whether Xcode runs. The search field filters the lines by title and detail and opens every group.
+The first time the tool opens in a launch, DevHub scans. Later opens read only the free space and whether Xcode runs. The filter field filters the lines by title and detail and opens every group.
 
 ### Safety tags
 
@@ -141,18 +145,19 @@ Nothing goes to the Trash: the Trash is on the same disk, so nothing would be fr
 
 ### What it shows
 
-1. **The ffmpeg card.** DevHub looks for `ffmpeg`, `ffprobe` and the `libx264` encoder each time the panel opens.
+1. **The ffmpeg chip and card.** DevHub looks for `ffmpeg`, `ffprobe` and the `libx264` encoder each time the panel opens. While all is fine, ffmpeg is a chip at the right end of the Quality row; any other state shows the full card under that row (`VideoEngineModel.showsChip`).
 
-   | State | Card | Action |
+   | State | Chip or card | Action |
    |---|---|---|
-   | ready | green line "ffmpeg 9.0.2" and the path | none |
+   | looking | grey chip "Looking for ffmpeg…" with a pulsing icon | none |
+   | ready | green chip "ffmpeg 9.0.2", the path in its hint | none |
    | missing, Homebrew found | orange: "ffmpeg is not installed", the command `brew install ffmpeg` (click to copy) | **Install ffmpeg** runs `brew install ffmpeg` |
    | installing | a spinner and the current Homebrew step ("Pouring x264…") | none; every line is in the Output panel |
    | install failed | red: the `Error:` line of brew | **Try Again** |
    | missing, no Homebrew | orange: "ffmpeg and Homebrew are not installed" | **Get Homebrew** opens the releases page of Homebrew on GitHub (download the `.pkg` and open it), **Check Again** |
    | ffmpeg without `ffprobe` or `libx264` | orange, with `brew reinstall ffmpeg` to copy | **Check Again** |
 
-2. **Quality** and **Keep sound**. Both are saved (`utils.video.settings`) and go with each video when it is added.
+2. **Quality** (segments in a grey track) and **Keep sound**, in one row on top. The text of the chosen quality is under the row. Both are saved (`utils.video.settings`) and go with each video when it is added.
 
    | Quality | What the user reads | ffmpeg |
    |---|---|---|
@@ -175,7 +180,7 @@ Nothing goes to the Trash: the Trash is on the same disk, so nothing would be fr
    | failed | the reason in red, for example "Cannot read clip.mov: Invalid data found when processing input" |
    | stopped | "Stopped. No file was written." |
 
-   The search field in the toolbar filters the list by file name. **Clear Finished** removes the done, failed and stopped rows; the files stay.
+   The row directly over the list: "Videos", the count, the filter field ("Filter videos", by file name) and **Clear Finished**, which removes the done, failed and stopped rows; the files stay.
 
 ### Actions
 

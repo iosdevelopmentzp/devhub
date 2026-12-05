@@ -5,8 +5,12 @@ import DevHubUI
 enum TicketRowMapper {
     static let labelLimit = 2
 
-    static func model(for issue: TrackerIssue, settings: TrackerSettings, isBusy: Bool, isExpanded: Bool, isStarred: Bool, canAssignToMe: Bool, canWatch: Bool, now: Date) -> TicketRowModel {
+    static func model(for issue: TrackerIssue, settings: TrackerSettings, isBusy: Bool, isStarred: Bool, canAssignToMe: Bool, canWatch: Bool, now: Date) -> TicketRowModel {
         let sameStatus = { (status: String) in status.caseInsensitiveCompare(issue.status) == .orderedSame }
+        let priority = issue.priority.map(priorityTag)
+        let due = dueTag(for: issue.dueDate, isDone: issue.statusCategory == .done, now: now)
+        let showsDue = isOverdue(issue.dueDate, isDone: issue.statusCategory == .done, now: now)
+        let showsPriority = issue.priority.map(isHighPriority) == true
         return TicketRowModel(
             id: issue.key,
             key: issue.key,
@@ -14,11 +18,9 @@ enum TicketRowMapper {
             typeIcon: typeIcon(issue.type),
             typeTint: typeTint(issue.type),
             typeHint: issue.type.isEmpty ? "Ticket" : issue.type,
-            statusTag: TagModel(issue.status, tint: statusTint(issue.statusCategory), hint: "Status in the tracker"),
-            priorityTag: issue.priority.map { TagModel($0, tint: priorityTint($0), systemImage: "flag", hint: "Priority") },
-            dueTag: dueTag(for: issue.dueDate, isDone: issue.statusCategory == .done, now: now),
-            labelTags: labelTags(issue.labels),
-            assignee: issue.assignee,
+            statusTag: statusTag(issue.status, category: issue.statusCategory),
+            attentionTags: [showsPriority ? priority : nil, showsDue ? due : nil].compactMap { $0 },
+            factTags: [showsPriority ? nil : priority, showsDue ? nil : due].compactMap { $0 } + labelTags(issue.labels) + assigneeTags(issue.assignee),
             updatedText: issue.updatedAt.map { "updated " + $0.relativeDescription },
             url: issue.url,
             branchName: TrackerBranchPolicy.branchName(for: issue, format: settings.branchFormat),
@@ -26,7 +28,6 @@ enum TicketRowMapper {
             canStart: issue.statusCategory != .done && sameStatus(settings.startStatus) == false,
             moveTargets: settings.statuses.filter { sameStatus($0) == false },
             isBusy: isBusy,
-            isExpanded: isExpanded,
             isStarred: isStarred,
             starTitle: TicketsText.starTitle(isStarred: isStarred),
             starHint: TicketsText.starHint(isStarred: isStarred),
@@ -35,6 +36,29 @@ enum TicketRowMapper {
             canWatch: canWatch,
             keyAndSummary: issue.summary.isEmpty ? issue.key : "\(issue.key) \(issue.summary)"
         )
+    }
+
+    static func statusTag(_ status: String, category: IssueStatusCategory) -> TagModel {
+        TagModel(status.isEmpty ? "Unknown" : status, tint: statusTint(category), systemImage: statusIcon(category), hint: "Status in the tracker")
+    }
+
+    static func priorityTag(_ priority: String) -> TagModel {
+        TagModel(priority, tint: isHighPriority(priority) ? priorityTint(priority) : .secondary, systemImage: "flag", hint: "Priority")
+    }
+
+    static func isHighPriority(_ priority: String) -> Bool {
+        let tint = priorityTint(priority)
+        return tint == .red || tint == .orange
+    }
+
+    static func isOverdue(_ date: Date?, isDone: Bool, now: Date) -> Bool {
+        guard let date, isDone == false else { return false }
+        return date < Calendar.current.startOfDay(for: now)
+    }
+
+    static func assigneeTags(_ assignee: String?) -> [TagModel] {
+        guard let assignee, assignee.isEmpty == false else { return [] }
+        return [TagModel(assignee, tint: .secondary, systemImage: "person", hint: "Assignee")]
     }
 
     static func labelTags(_ labels: [String]) -> [TagModel] {
@@ -75,6 +99,15 @@ enum TicketRowMapper {
         if lowered.contains("epic") { return .purple }
         if lowered.contains("task") { return .blue }
         return .secondary
+    }
+
+    static func statusIcon(_ category: IssueStatusCategory) -> String {
+        switch category {
+        case .toDo: "circle"
+        case .inProgress: "circle.lefthalf.filled"
+        case .done: "checkmark.circle.fill"
+        case .unknown: "questionmark.circle"
+        }
     }
 
     static func statusTint(_ category: IssueStatusCategory) -> Tint {

@@ -12,12 +12,12 @@ struct ProjectConfigSection: View {
     @Environment(\.codeHostWords) private var words
 
     var body: some View {
-        Section {
-            LabeledContent("Layers") {
-                VStack(alignment: .trailing, spacing: 2) {
+        SettingsSection("Project config", footer: "DevHub reads .devhub from the project, from ~/.devhub/projects/<folder name> and from ~/.devhub. The schema is in docs/extensions.md.") {
+            SettingsRow("Layers", detail: nil) {
+                VStack(alignment: .trailing, spacing: Space.xs / 2) {
                     ForEach(config.resolved.layers, id: \.self) { layer in
                         Text("\(layer.layer.rawValue): \(layer.directory.abbreviatingHome)\(layer.exists ? "" : " (none)")")
-                            .font(.caption.monospaced())
+                            .font(Typo.mono)
                             .foregroundStyle(layer.exists ? .primary : .secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -25,7 +25,7 @@ struct ProjectConfigSection: View {
                     }
                 }
             }
-            FlowLayout(spacing: 8) {
+            FlowLayout(spacing: Space.s) {
                 Button("Create .devhub Starter", systemImage: "wand.and.stars") {
                     createStarter()
                 }
@@ -41,13 +41,8 @@ struct ProjectConfigSection: View {
                 }
                 .fixedSize()
             }
+            .controlSize(.small)
             .disabled(session.hasProject == false)
-        } header: {
-            Text("Project config")
-        } footer: {
-            Text("DevHub reads .devhub from the project, from ~/.devhub/projects/<folder name> and from ~/.devhub. The schema is in docs/extensions.md.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -90,9 +85,7 @@ struct ProjectConfigSection: View {
 }
 
 #Preview {
-    Form {
-        ProjectConfigSection()
-    }
-    .formStyle(.grouped)
-    .previewEnvironment()
+    ProjectConfigSection()
+        .padding()
+        .previewEnvironment()
 }

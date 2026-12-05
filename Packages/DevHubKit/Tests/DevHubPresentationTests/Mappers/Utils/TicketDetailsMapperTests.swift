@@ -32,6 +32,7 @@ import Testing
         #expect(model.attachmentsText == nil)
         #expect(model.isWatching == false)
         #expect(model.hasFacts)
+        #expect(model.linkCount == 2)
     }
 
     @Test func everyCommentIsKeptAndTheLastFiveAreRecent() {

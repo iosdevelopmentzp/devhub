@@ -6,7 +6,11 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Settings/`, `Dev
 
 ## What it shows
 
-The tab is one form with these sections, from top to bottom:
+On top, outside the scroll, a row of anchor chips: General, Notifications, AI Usage, Pull Requests (Merge Requests on GitLab), Projects, Config, Tools, Tickets, Git, Doctor, Disk, About. A click scrolls to that section. The row scrolls sideways when it does not fit. The order of the chips is the order of the sections (`SettingsSectionID`).
+
+Under it, one column of cards, at most 680 pt wide and centred in a wide window. Each section is a grey header (the shared `SectionHeader`), a white card (`PanelCard`) with one line per setting and a line between them, and a grey note under the card where the section has one. A line has the title on the left, a grey description under the title where it has one, and the switch, the picker or the button on the right.
+
+The sections, from top to bottom:
 
 1. General
 2. Notifications
@@ -73,8 +77,8 @@ Rules of the notifications:
 
 | Control | What it does |
 |---|---|
-| Show usage for | "Claude and Copilot" (the default), "Claude only", "Copilot only" or "Off". The usage strip and the menu bar show only the chosen providers, and DevHub reads only their usage. With Off, DevHub reads no token and calls neither api.anthropic.com nor api.github.com |
-| Show usage strip at the top | Shows the usage strip above the panel header ([AI](ai.md#usage-strip)) |
+| Show usage for | "Claude and Copilot" (the default), "Claude only", "Copilot only" or "Off". The usage chip and the menu bar show only the chosen providers, and DevHub reads only their usage. With Off, DevHub reads no token and calls neither api.anthropic.com nor api.github.com |
+| Show usage in the header | Shows the usage chip in the panel header ([AI](ai.md#usage-chip)) |
 | Show session usage in the menu bar | Shows the used percent of the first limit of the first chosen provider next to the menu bar icon |
 | Write with AI and Explain use | Claude Code (the default) or Copilot CLI: the tool of "Write with AI" in the commit box and the new request form, and of "Explain" in the request details. The arrow next to each button picks the other tool for one run. `ai.textCommands` in `project.json` changes the command ([Pull Requests](pull-requests.md#write-with-ai-and-explain)) |
 

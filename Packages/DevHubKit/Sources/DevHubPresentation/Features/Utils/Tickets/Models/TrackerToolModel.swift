@@ -10,7 +10,11 @@ struct TrackerToolModel: Equatable {
     var command: String?
     var showsCheckAgain: Bool
     var isWorking: Bool
-    var isCompact: Bool
+    var showsChip: Bool
+
+    var chipTag: TagModel {
+        TagModel(title, tint: tint, systemImage: icon, hint: detail.isEmpty ? title : "\(title): \(detail)")
+    }
 
     static let preview = TrackerToolMapper.model(for: .notLoggedIn, isChecking: false)
 }

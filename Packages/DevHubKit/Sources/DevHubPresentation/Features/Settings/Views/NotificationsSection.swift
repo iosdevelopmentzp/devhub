@@ -9,54 +9,43 @@ struct NotificationsSection: View {
 
     var body: some View {
         @Bindable var settings = settings
-        Section {
-            Toggle(isOn: $settings.values.notifyWhenPanelClosed) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Notify while the panel is closed")
-                    Text("The main switch. Off: no notification of the kinds below, except the script ones. Every event still goes to the Notifications list (the bell) and to Recent on Home.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Toggle(isOn: $settings.values.notificationEmoji) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Emoji in titles")
-                    Text("A sign before the title shows the result at a glance: ✅ built, ❌ failed, 🟢 checks passed, 🔴 checks failed, 🎉 merged.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        SettingsSection("Notifications", footer: "A click on a notification opens DevHub at the place it is about. While a build runs, the menu bar icon shows a circle; after a failure it shows a red dot until you open the panel.") {
+            SettingsToggleRow(
+                "Notify while the panel is closed",
+                detail: "The main switch. Off: no notification of the kinds below, except the script ones. Every event still goes to the Notifications list (the bell) and to Recent on Home.",
+                isOn: $settings.values.notifyWhenPanelClosed
+            )
+            SettingsToggleRow(
+                "Emoji in titles",
+                detail: "A sign before the title shows the result at a glance: ✅ built, ❌ failed, 🟢 checks passed, 🔴 checks failed, 🎉 merged.",
+                isOn: $settings.values.notificationEmoji
+            )
             ForEach(NotificationKind.allCases, id: \.self) { kind in
-                Toggle(isOn: binding(for: kind)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(NotificationKindText.title(for: kind, words: words))
-                        Text(NotificationKindText.description(for: kind, words: words))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                SettingsToggleRow(
+                    NotificationKindText.title(for: kind, words: words),
+                    detail: NotificationKindText.description(for: kind, words: words),
+                    isOn: binding(for: kind)
+                )
                 .disabled(settings.values.notifyWhenPanelClosed == false && kind.showsWhilePanelIsOpen == false)
                 if kind == .reviewReminders {
                     reminderPicker
                 }
             }
-            LabeledContent("Permission") {
-                HStack(spacing: 8) {
+            SettingsRow("Permission", detail: nil) {
+                HStack(spacing: Space.s) {
                     Text(permissionText)
+                        .font(Typo.meta)
                         .foregroundStyle(notifier.permission == .denied ? Tint.orange.color : .secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     if notifier.permission == .notAsked {
                         Button("Allow Notifications") {
                             Task { await notifier.requestPermission() }
                         }
+                        .controlSize(.small)
+                        .fixedSize()
                     }
                 }
             }
-        } header: {
-            Text("Notifications")
-        } footer: {
-            Text("A click on a notification opens DevHub at the place it is about. While a build runs, the menu bar icon shows a circle; after a failure it shows a red dot until you open the panel.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
         .task {
             await notifier.refreshPermission()
@@ -65,17 +54,17 @@ struct NotificationsSection: View {
 
     private var reminderPicker: some View {
         @Bindable var settings = settings
-        return Picker(selection: $settings.values.reviewReminderHours) {
-            ForEach(Self.reminderChoices, id: \.hours) { choice in
-                Text(choice.title).tag(choice.hours)
+        return SettingsRow(
+            "Remind me of a review after",
+            detail: "How long a \(words.request) waits in your review queue before the reminder above. DevHub counts from the moment it first saw the \(words.request) there."
+        ) {
+            Picker("Remind me of a review after", selection: $settings.values.reviewReminderHours) {
+                ForEach(Self.reminderChoices, id: \.hours) { choice in
+                    Text(choice.title).tag(choice.hours)
+                }
             }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Remind me of a review after")
-                Text("How long a \(words.request) waits in your review queue before the reminder above. DevHub counts from the moment it first saw the \(words.request) there.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            .labelsHidden()
+            .fixedSize()
         }
         .disabled(settings.values.notifies(.reviewReminders) == false)
     }
@@ -106,9 +95,9 @@ struct NotificationsSection: View {
 }
 
 #Preview {
-    Form {
+    ScrollView {
         NotificationsSection()
+            .padding()
     }
-    .formStyle(.grouped)
     .previewEnvironment()
 }

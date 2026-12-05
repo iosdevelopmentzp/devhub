@@ -14,7 +14,8 @@ final class TicketsStore {
     private(set) var limit = TrackerQueryPolicy.pageSize
     private(set) var starred: [String] = []
     private(set) var busyKeys: Set<String> = []
-    private(set) var expandedKey: String?
+    private(set) var openKey: String?
+    private(set) var openIssue: TrackerIssue?
     private(set) var details: [String: TrackerIssueDetails] = [:]
     private(set) var loadingDetails: Set<String> = []
     private(set) var detailErrors: [String: String] = [:]
@@ -219,12 +220,22 @@ final class TicketsStore {
     }
 
     func toggleDetails(_ key: String) {
-        guard expandedKey != key else {
-            expandedKey = nil
+        guard openKey != key else {
+            closeDetails()
             return
         }
-        expandedKey = key
+        openDetails(key)
+    }
+
+    func openDetails(_ key: String) {
+        openKey = key
+        openIssue = issues.first { $0.key == key }
         Task { await loadDetails(key) }
+    }
+
+    func closeDetails() {
+        openKey = nil
+        openIssue = nil
     }
 
     func loadDetails(_ key: String) async {
@@ -341,7 +352,8 @@ final class TicketsStore {
         issues = []
         error = nil
         readAt = nil
-        expandedKey = nil
+        openKey = nil
+        openIssue = nil
         details = [:]
         detailErrors = [:]
         shownView = nil
@@ -394,6 +406,7 @@ final class TicketsStore {
                 if loaded != issues {
                     issues = loaded
                 }
+                keepOpenIssue(from: loaded)
                 error = nil
                 let date = now()
                 readAt = date
@@ -408,6 +421,11 @@ final class TicketsStore {
                 }
             }
         }
+    }
+
+    private func keepOpenIssue(from loaded: [TrackerIssue]) {
+        guard let openKey, let fresh = loaded.first(where: { $0.key == openKey }), fresh != openIssue else { return }
+        openIssue = fresh
     }
 
     private func checkTool() async throws -> Bool {

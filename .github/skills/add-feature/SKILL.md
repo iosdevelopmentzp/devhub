@@ -255,8 +255,10 @@ Feature(id: .devices, title: "Devices", systemImage: "ipad.and.iphone", searchPr
   `navigator.selection`. The user can move the tab into Utils with a right-click (`TabLayout`, saved under
   `tabs.layout`) and drag it to another place (`.tabReordering`, saved under `tabs.order`); `navigator.show` then
   opens Utils on it, so never set `navigator.selection` directly.
-- A small tool that needs no project belongs in Utils instead: a `UtilityID` case with a title, icon and search
-  prompt, one `case` in `UtilityContent`, and a line in `docs/features/utils.md`.
+- A small tool that needs no project belongs in Utils instead: one line in `UtilityCatalog.tools` (id, title, icon,
+  a filter prompt that starts with "Filter", the view), and a line in `docs/features/utils.md`. Add a `static let` to
+  `UtilityID` only when code opens the tool by name. The tool puts `TabSearchField()` in the row over its own list;
+  the Utils sub-tab row has no filter field.
 - Debug: `DEVHUB_OPEN_PANEL=1 DEVHUB_TAB=devices` opens the panel on the new tab (`build-and-run`).
 
 ## 10. Tests

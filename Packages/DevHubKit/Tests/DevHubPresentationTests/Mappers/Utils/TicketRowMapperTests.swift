@@ -14,9 +14,9 @@ import Testing
         #expect(model.typeIcon == "ladybug")
         #expect(model.typeTint == .red)
         #expect(model.typeHint == "Bug")
-        #expect(model.statusTag == TagModel("To Do", tint: .secondary, hint: "Status in the tracker"))
-        #expect(model.priorityTag == TagModel("High", tint: .orange, systemImage: "flag", hint: "Priority"))
-        #expect(model.assignee == "Alex")
+        #expect(model.statusTag == TagModel("To Do", tint: .secondary, systemImage: "circle", hint: "Status in the tracker"))
+        #expect(model.attentionTags == [TagModel("High", tint: .orange, systemImage: "flag", hint: "Priority")])
+        #expect(model.factTags == [TagModel("Alex", tint: .secondary, systemImage: "person", hint: "Assignee")])
         #expect(model.updatedText?.hasPrefix("updated ") == true)
         #expect(model.url == URL(string: "https://jira.example.com/browse/ABC-123"))
         #expect(model.branchName == "feature/ABC-123-login-button-stays-disabled")
@@ -25,17 +25,16 @@ import Testing
         #expect(model.moveTargets == ["In Progress", "In Review", "Done"])
         #expect(model.isBusy == false)
         #expect(model.canUnassign)
-        #expect(model.dueTag == nil)
-        #expect(model.labelTags.isEmpty)
     }
 
     @Test func aTicketAlreadyInTheStartStatusCannotStart() {
-        let model = TicketRowMapper.model(for: issue(type: "Story", status: "in progress", category: .inProgress, priority: nil), settings: .standard, isBusy: true, isExpanded: false, isStarred: false, canAssignToMe: false, canWatch: false, now: now)
+        let model = TicketRowMapper.model(for: issue(type: "Story", status: "in progress", category: .inProgress, priority: nil), settings: .standard, isBusy: true, isStarred: false, canAssignToMe: false, canWatch: false, now: now)
 
         #expect(model.canStart == false)
         #expect(model.moveTargets == ["To Do", "In Review", "Done"])
         #expect(model.statusTag.tint == .blue)
-        #expect(model.priorityTag == nil)
+        #expect(model.statusTag.systemImage == "circle.lefthalf.filled")
+        #expect(model.attentionTags.isEmpty)
         #expect(model.isBusy)
         #expect(model.typeIcon == "book.closed")
         #expect(model.typeTint == .green)
@@ -46,7 +45,8 @@ import Testing
 
         #expect(model.canStart == false)
         #expect(model.statusTag.tint == .green)
-        #expect(model.priorityTag?.tint == .gray)
+        #expect(model.attentionTags.isEmpty)
+        #expect(model.factTags.first == TagModel("Lowest", tint: .secondary, systemImage: "flag", hint: "Priority"))
         #expect(model.typeIcon == "checkmark.square")
     }
 
@@ -68,10 +68,9 @@ import Testing
         #expect(model.canUnassign == false)
     }
 
-    @Test func theRowCarriesTheExpansionTheStarAndTheChoices() {
-        let model = TicketRowMapper.model(for: issue(type: "Bug", status: "To Do", category: .toDo, priority: nil), settings: .standard, isBusy: false, isExpanded: true, isStarred: true, canAssignToMe: true, canWatch: true, now: now)
+    @Test func theRowCarriesTheStarAndTheChoices() {
+        let model = TicketRowMapper.model(for: issue(type: "Bug", status: "To Do", category: .toDo, priority: nil), settings: .standard, isBusy: false, isStarred: true, canAssignToMe: true, canWatch: true, now: now)
 
-        #expect(model.isExpanded)
         #expect(model.isStarred)
         #expect(model.starTitle == "Unstar")
         #expect(model.starHint == "Remove the star")
@@ -105,6 +104,49 @@ import Testing
         #expect(TicketRowMapper.dueTag(for: nil, isDone: false, now: now) == nil)
     }
 
+    @Test func priorityAndDueDateAreAttentionTagsOnlyWhenHighOrPassed() {
+        let cases: [(priority: String?, due: TimeInterval?, attention: [String], facts: [String])] = [
+            ("Highest", nil, ["Highest"], ["Alex"]),
+            ("High", -2 * 86_400, ["High", "overdue"], ["Alex"]),
+            ("Medium", -2 * 86_400, ["overdue"], ["Medium", "Alex"]),
+            ("Medium", 3 * 86_400, [], ["Medium", "due", "Alex"]),
+            ("Low", 0, [], ["Low", "due", "Alex"]),
+            (nil, nil, [], ["Alex"]),
+        ]
+
+        for item in cases {
+            let model = model(for: issue(type: "Bug", status: "To Do", category: .toDo, priority: item.priority, dueDate: item.due.map { now.addingTimeInterval($0) }))
+
+            #expect(model.attentionTags.map(label) == item.attention)
+            #expect(model.factTags.map(label) == item.facts)
+            #expect(model.attentionTags.count <= 2)
+        }
+    }
+
+    @Test func aPassedDateOfADoneTicketIsAPlainFact() {
+        let model = model(for: issue(type: "Bug", status: "Done", category: .done, priority: nil, dueDate: now.addingTimeInterval(-2 * 86_400)))
+
+        #expect(model.attentionTags.isEmpty)
+        #expect(model.factTags.map(label) == ["due", "Alex"])
+    }
+
+    @Test func labelsAndTheAssigneeArePlainFacts() {
+        var labelled = issue(type: "Bug", status: "To Do", category: .toDo, priority: nil, dueDate: nil)
+        labelled.labels = ["ios", "login", "auth"]
+
+        let model = model(for: labelled)
+
+        #expect(model.factTags.map(\.text) == ["ios", "login", "+1", "Alex"])
+    }
+
+    @Test func statusIcons() {
+        #expect(TicketRowMapper.statusIcon(.toDo) == "circle")
+        #expect(TicketRowMapper.statusIcon(.inProgress) == "circle.lefthalf.filled")
+        #expect(TicketRowMapper.statusIcon(.done) == "checkmark.circle.fill")
+        #expect(TicketRowMapper.statusIcon(.unknown) == "questionmark.circle")
+        #expect(TicketRowMapper.statusTag("", category: .unknown).text == "Unknown")
+    }
+
     @Test func priorityTints() {
         #expect(TicketRowMapper.priorityTint("Highest") == .red)
         #expect(TicketRowMapper.priorityTint("Blocker") == .red)
@@ -121,10 +163,21 @@ import Testing
     }
 
     private func model(for issue: TrackerIssue) -> TicketRowModel {
-        TicketRowMapper.model(for: issue, settings: .standard, isBusy: false, isExpanded: false, isStarred: false, canAssignToMe: false, canWatch: false, now: now)
+        TicketRowMapper.model(for: issue, settings: .standard, isBusy: false, isStarred: false, canAssignToMe: false, canWatch: false, now: now)
+    }
+
+    private func label(_ tag: TagModel) -> String {
+        if tag.text.hasPrefix("Due ") {
+            return tag.hint == "Overdue" ? "overdue" : "due"
+        }
+        return tag.text
     }
 
     private func issue(type: String, status: String, category: IssueStatusCategory, priority: String?) -> TrackerIssue {
+        issue(type: type, status: status, category: category, priority: priority, dueDate: nil)
+    }
+
+    private func issue(type: String, status: String, category: IssueStatusCategory, priority: String?, dueDate: Date?) -> TrackerIssue {
         TrackerIssue(
             key: "ABC-123",
             summary: "Login button stays disabled",
@@ -134,7 +187,9 @@ import Testing
             priority: priority,
             assignee: "Alex",
             url: URL(string: "https://jira.example.com/browse/ABC-123"),
-            updatedAt: Date(timeIntervalSinceNow: -3_600)
+            updatedAt: Date(timeIntervalSinceNow: -3_600),
+            labels: [],
+            dueDate: dueDate
         )
     }
 }

@@ -8,10 +8,10 @@ struct GlobalConfigSection: View {
 
     var body: some View {
         let layer = config.globalLayer
-        Section {
-            HStack {
+        SettingsSection("Global config folder", footer: "Actions, scripts and tabs in this folder appear in every project. An item with the same id in a project folder wins.") {
+            HStack(spacing: Space.s) {
                 Text(layer.directory.abbreviatingHome)
-                    .font(.callout.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(layer.exists ? .primary : .secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -21,27 +21,20 @@ struct GlobalConfigSection: View {
                     Button("Reveal", systemImage: "folder") {
                         appActions.openInFinder(path: layer.directory)
                     }
+                    .controlSize(.small)
                     .fixedSize()
                 } else {
                     Text("not created")
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                 }
             }
-        } header: {
-            Text("Global config folder")
-        } footer: {
-            Text("Actions, scripts and tabs in this folder appear in every project. An item with the same id in a project folder wins.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 }
 
 #Preview {
-    Form {
-        GlobalConfigSection()
-    }
-    .formStyle(.grouped)
-    .previewEnvironment()
+    GlobalConfigSection()
+        .padding()
+        .previewEnvironment()
 }

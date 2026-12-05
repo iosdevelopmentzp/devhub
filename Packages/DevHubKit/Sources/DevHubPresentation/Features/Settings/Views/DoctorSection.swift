@@ -10,7 +10,25 @@ struct DoctorSection: View {
     @Environment(SupportBundleStore.self) private var supportBundle
 
     var body: some View {
-        Section {
+        SettingsSection("Doctor", footer: "DevHub looks for each tool in /opt/homebrew/bin, /usr/local/bin, ~/.local/bin and its own PATH. A tool that a project does not use can stay missing.") {
+            HStack(spacing: Space.s) {
+                if doctor.isChecking {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                Button("CI Diagnostics…") {
+                    Task { await ciDiagnostics.save(CIDiagnosticsSnapshot(branchRun: ciRuns.run, branchWorkflows: ciRuns.workflows, baseRun: ciRuns.baseRun, baseWorkflows: ciRuns.baseWorkflows)) }
+                }
+                .disabled(ciDiagnostics.isBusy)
+                .hint(PullRequestDetailsMapper.ciDiagnosticsHint)
+                Button("Check Again") {
+                    Task { await doctor.check() }
+                }
+                .disabled(doctor.isChecking)
+            }
+            .controlSize(.small)
+            .fixedSize()
+        } content: {
             ForEach(doctor.statuses, id: \.tool.name) { status in
                 DoctorRow(model: DoctorRowMapper.model(for: status)) {}
             }
@@ -27,8 +45,11 @@ struct DoctorSection: View {
                 }
             }
             DoctorRow(model: DoctorRowMapper.notifications(notifier.permission)) {}
-            LabeledContent {
-                HStack(spacing: 8) {
+            SettingsRow(
+                "Support bundle",
+                detail: "One text for a bug report: the version, settings, tools, config problems, the last 100 commands, Recent and the last crash of DevHub. Links, e-mails, IP addresses, tokens, your user name, paths, project, scheme and bundle names, branches and logins are replaced."
+            ) {
+                HStack(spacing: Space.s) {
                     Button("Copy") {
                         Task { await supportBundle.copy() }
                     }
@@ -39,38 +60,7 @@ struct DoctorSection: View {
                 .controlSize(.small)
                 .fixedSize()
                 .disabled(supportBundle.isBusy)
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Support bundle")
-                    Text("One text for a bug report: the version, settings, tools, config problems, the last 100 commands, Recent and the last crash of DevHub. Links, e-mails, IP addresses, tokens, your user name, paths, project, scheme and bundle names, branches and logins are replaced.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
-        } header: {
-            HStack {
-                Text("Doctor")
-                Spacer()
-                if doctor.isChecking {
-                    ProgressView()
-                        .controlSize(.small)
-                }
-                Button("CI Diagnostics…") {
-                    Task { await ciDiagnostics.save(CIDiagnosticsSnapshot(branchRun: ciRuns.run, branchWorkflows: ciRuns.workflows, baseRun: ciRuns.baseRun, baseWorkflows: ciRuns.baseWorkflows)) }
-                }
-                .controlSize(.small)
-                .disabled(ciDiagnostics.isBusy)
-                .hint(PullRequestDetailsMapper.ciDiagnosticsHint)
-                Button("Check Again") {
-                    Task { await doctor.check() }
-                }
-                .controlSize(.small)
-                .disabled(doctor.isChecking)
-            }
-        } footer: {
-            Text("DevHub looks for each tool in /opt/homebrew/bin, /usr/local/bin, ~/.local/bin and its own PATH. A tool that a project does not use can stay missing.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
         .task {
             await doctor.check()
@@ -80,9 +70,9 @@ struct DoctorSection: View {
 }
 
 #Preview {
-    Form {
+    ScrollView {
         DoctorSection()
+            .padding()
     }
-    .formStyle(.grouped)
     .previewEnvironment()
 }

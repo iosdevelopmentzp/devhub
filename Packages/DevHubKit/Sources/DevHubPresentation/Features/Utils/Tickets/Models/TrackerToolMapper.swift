@@ -6,10 +6,10 @@ enum TrackerToolMapper {
     static func model(for state: TrackerToolState?, isChecking: Bool) -> TrackerToolModel {
         switch state {
         case nil:
-            return TrackerToolModel(icon: "magnifyingglass", tint: .secondary, title: "Looking for jira…", detail: "", command: nil, showsCheckAgain: false, isWorking: true, isCompact: true)
+            return TrackerToolModel(icon: "magnifyingglass", tint: .secondary, title: "Looking for jira…", detail: "", command: nil, showsCheckAgain: false, isWorking: true, showsChip: true)
         case .ready(let version, let user):
             let title = ["jira", version].compactMap { $0 }.joined(separator: " ")
-            return TrackerToolModel(icon: "checkmark.circle.fill", tint: .green, title: title, detail: user ?? "", command: nil, showsCheckAgain: false, isWorking: isChecking, isCompact: true)
+            return TrackerToolModel(icon: "checkmark.circle.fill", tint: .green, title: title, detail: user ?? "", command: nil, showsCheckAgain: false, isWorking: isChecking, showsChip: true)
         case .missing:
             return TrackerToolModel(
                 icon: "exclamationmark.triangle.fill",
@@ -19,7 +19,7 @@ enum TrackerToolMapper {
                 command: TrackerText.installCommand,
                 showsCheckAgain: true,
                 isWorking: isChecking,
-                isCompact: false
+                showsChip: false
             )
         case .notConfigured:
             return TrackerToolModel(
@@ -30,7 +30,7 @@ enum TrackerToolMapper {
                 command: TrackerText.setupCommand,
                 showsCheckAgain: true,
                 isWorking: isChecking,
-                isCompact: false
+                showsChip: false
             )
         case .notLoggedIn:
             return TrackerToolModel(
@@ -41,7 +41,7 @@ enum TrackerToolMapper {
                 command: TrackerText.tokenCommand,
                 showsCheckAgain: true,
                 isWorking: isChecking,
-                isCompact: false
+                showsChip: false
             )
         case .failed(let message):
             return TrackerToolModel(
@@ -52,7 +52,7 @@ enum TrackerToolMapper {
                 command: nil,
                 showsCheckAgain: true,
                 isWorking: isChecking,
-                isCompact: false
+                showsChip: false
             )
         }
     }

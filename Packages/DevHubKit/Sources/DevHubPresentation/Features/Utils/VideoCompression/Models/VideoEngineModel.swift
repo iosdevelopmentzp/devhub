@@ -16,7 +16,11 @@ struct VideoEngineModel: Equatable {
     var action: Action?
     var command: String?
     var isWorking: Bool
-    var isCompact: Bool
+    var showsChip: Bool
+
+    var chipTag: TagModel {
+        TagModel(title, tint: tint, systemImage: icon, hint: detail.isEmpty ? title : "\(title): \(detail)")
+    }
 
     static let preview = VideoEngineMapper.model(for: .missing(homebrewPath: "/opt/homebrew/bin/brew"), install: .idle, isChecking: false)
 }

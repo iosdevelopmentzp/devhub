@@ -18,9 +18,11 @@ struct DiskCleanupView: View {
             DiskVolumeCard(model: volume) {
                 Task { await store.scan() }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Space.gutter)
+            .padding(.vertical, Space.m)
             notices
+            Divider()
+            DiskListToolbar(onSelect: store.select)
             Divider()
             list
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -28,7 +30,6 @@ struct DiskCleanupView: View {
             DiskSelectionBar(
                 model: DiskSelectionMapper.model(items: store.items, sizes: store.sizes, selection: store.selection, progress: store.progress, isXcodeRunning: store.status.isXcodeRunning),
                 isConfirming: isConfirmingClean,
-                onSelect: store.select,
                 onRequestClean: {
                     confirmingID = nil
                     isConfirmingClean = true
@@ -41,9 +42,9 @@ struct DiskCleanupView: View {
             )
         }
         .background(Theme.surface)
-        .animation(.snappy(duration: 0.18), value: confirmingID)
-        .animation(.snappy(duration: 0.18), value: isConfirmingClean)
-        .animation(.snappy(duration: 0.18), value: expandedGroups)
+        .animation(Motion.fold, value: confirmingID)
+        .animation(Motion.fold, value: isConfirmingClean)
+        .animation(Motion.fold, value: expandedGroups)
         .task(id: openCount) {
             await store.open()
         }
@@ -120,7 +121,7 @@ struct DiskCleanupView: View {
                         }
                     }
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, Space.s)
             }
         }
     }

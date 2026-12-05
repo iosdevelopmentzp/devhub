@@ -14,16 +14,20 @@ struct ProjectSettingsRow: View {
 
     @State private var isConfirmingRemove = false
 
+    private static let schemeWidth: CGFloat = 160
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.s) {
                 Image(systemName: model.icon)
+                    .font(Typo.body)
                     .foregroundStyle(model.iconTint.color)
                     .hint(model.iconHint)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: Space.xs / 4) {
                     Text(model.name)
+                        .font(Typo.rowTitle)
                     Text(model.path)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -41,17 +45,17 @@ struct ProjectSettingsRow: View {
                 }
                 .disabled(model.canRemove == false)
             }
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 TextField("Scheme", text: $scheme)
-                    .frame(width: 160)
+                    .frame(width: Self.schemeWidth)
                     .hint("The scheme Build & Run starts with. The run bar can switch it.")
                 TextField("Bundle ID", text: $bundleID)
-                    .font(.callout.monospaced())
+                    .font(Typo.mono)
                     .hint("Used to uninstall and launch the app on simulators")
             }
             .textFieldStyle(.roundedBorder)
             .controlSize(.small)
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 Picker("Xcode", selection: $developerDir) {
                     ForEach(xcodeOptions) { option in
                         Text(option.title).tag(option.id)
@@ -61,7 +65,7 @@ struct ProjectSettingsRow: View {
                 .hint(XcodeOptionMapper.hint)
                 if let xcodeSummary {
                     Text(xcodeSummary)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -83,12 +87,11 @@ struct ProjectSettingsRow: View {
                 )
             }
         }
-        .padding(.vertical, 2)
     }
 }
 
 #Preview {
-    Form {
+    PanelCard {
         ProjectSettingsRow(
             model: .preview,
             scheme: .constant("ExampleApp"),
@@ -100,6 +103,6 @@ struct ProjectSettingsRow: View {
             onRemove: {}
         )
     }
-    .formStyle(.grouped)
+    .padding()
     .previewEnvironment()
 }
