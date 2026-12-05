@@ -26,37 +26,30 @@ package struct ListState<Content: View>: View {
 
     package var body: some View {
         if let failure {
-            unavailable(failure)
+            EmptyStateView(message: failure)
         } else if isLoading {
-            ProgressView(loadingTitle)
-                .controlSize(.small)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            loading
         } else if let empty {
-            unavailable(empty)
+            EmptyStateView(message: empty)
         } else if let searchText {
-            ContentUnavailableView.search(text: searchText)
+            EmptyStateView(message: .noResults(for: searchText))
         } else {
             content
         }
     }
 
-    @ViewBuilder
-    private func unavailable(_ message: ListMessage) -> some View {
-        if let actionTitle = message.actionTitle, let action = message.action {
-            ContentUnavailableView {
-                Label(message.title, systemImage: message.systemImage)
-            } description: {
-                Text(message.description)
-            } actions: {
-                Button(actionTitle, action: action)
+    private var loading: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if loadingTitle.isEmpty == false {
+                Text(loadingTitle)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, Space.gutter)
+                    .padding(.top, Space.s)
             }
-        } else {
-            ContentUnavailableView {
-                Label(message.title, systemImage: message.systemImage)
-            } description: {
-                Text(message.description)
-            }
+            SkeletonRows()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -75,6 +68,19 @@ package struct ListState<Content: View>: View {
 
 #Preview("Loading") {
     ListState(failure: nil, isLoading: true, loadingTitle: "Reading worktrees…", empty: nil, noResultsFor: nil) {
+        Text("Content")
+    }
+    .frame(width: 480, height: 320)
+}
+
+#Preview("Empty") {
+    ListState(
+        failure: nil,
+        isLoading: false,
+        loadingTitle: "",
+        empty: ListMessage("No worktrees", systemImage: "square.stack.3d.up", description: "Create one from a branch."),
+        noResultsFor: nil
+    ) {
         Text("Content")
     }
     .frame(width: 480, height: 320)

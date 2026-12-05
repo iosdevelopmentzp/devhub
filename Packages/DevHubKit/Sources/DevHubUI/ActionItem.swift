@@ -8,6 +8,7 @@ package struct ActionItem: Identifiable {
     package let priority: Int
     package let isDisabled: Bool
     package let tint: Color?
+    package let isProminent: Bool
     package let action: () -> Void
 
     package init(
@@ -17,6 +18,7 @@ package struct ActionItem: Identifiable {
         priority: Int,
         isDisabled: Bool,
         tint: Color? = nil,
+        isProminent: Bool = false,
         action: @escaping () -> Void
     ) {
         self.id = title
@@ -26,6 +28,7 @@ package struct ActionItem: Identifiable {
         self.priority = priority
         self.isDisabled = isDisabled
         self.tint = tint
+        self.isProminent = isProminent
         self.action = action
     }
 }

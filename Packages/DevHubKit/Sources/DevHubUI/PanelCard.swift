@@ -9,16 +9,18 @@ package struct PanelCard<Content: View>: View {
 
     package var body: some View {
         content
-            .padding(12)
+            .padding(Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Theme.surface)
-                    .shadow(color: Theme.shadow, radius: 3, y: 1)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(Theme.border)
-                    )
-            )
+            .background(CardBackground())
     }
+}
+
+#Preview {
+    PanelCard {
+        Text("A card holds a summary or a control block.")
+            .font(Typo.body)
+    }
+    .padding()
+    .frame(width: 420)
+    .background(Theme.base)
 }

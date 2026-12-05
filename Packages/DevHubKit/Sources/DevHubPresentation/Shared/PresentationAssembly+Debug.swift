@@ -16,6 +16,20 @@ package extension PresentationAssembly {
         updates.debugApply(rawValue)
     }
 
+    func debugSetPanelSize(_ value: String) {
+        guard let size = Self.debugPanelSize(value) else {
+            activity.log("Debug panel size", detail: "Expected <width>x<height>, got \(value).", outcome: .failure)
+            return
+        }
+        layout.size = WindowLayout.clamped(size)
+    }
+
+    static func debugPanelSize(_ value: String) -> CGSize? {
+        let parts = value.lowercased().split(separator: "x", omittingEmptySubsequences: false)
+        guard parts.count == 2, let width = Double(parts[0]), let height = Double(parts[1]), width > 0, height > 0 else { return nil }
+        return CGSize(width: width, height: height)
+    }
+
     func debugShowPullRequest(_ value: String) {
         guard let iid = Int(value) else { return }
         appActions.showPullRequest(iid: iid)

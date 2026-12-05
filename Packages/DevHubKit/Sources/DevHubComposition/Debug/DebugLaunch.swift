@@ -15,6 +15,9 @@ enum DebugLaunch {
         if let state = environment["DEVHUB_UPDATE_STATE"] {
             assembly.debugSetUpdateState(state)
         }
+        if let size = environment["DEVHUB_PANEL_SIZE"] {
+            assembly.debugSetPanelSize(size)
+        }
         let runs = (environment["DEVHUB_RUN_ACTION"] ?? "").split(separator: ",").map(String.init)
         let request = environment["DEVHUB_REQUEST_ACTION"]
         if runs.isEmpty == false || request != nil {

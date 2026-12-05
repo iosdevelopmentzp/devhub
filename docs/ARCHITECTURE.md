@@ -22,7 +22,7 @@ compiler checks the direction: a module can only import the modules it lists in 
 | `DevHubDomain` | nothing | nonisolated | models, values, ports, policies, use cases, errors, `Ports`, `UseCases` |
 | `DevHubData` | Domain | nonisolated | live repositories, runners, parsers, `Ports.live(shell:)` |
 | `DevHubMocks` | Domain | nonisolated | `Mock*Repository`, `MockData`, `InMemoryKeyValueStore`, `Ports.mock()` |
-| `DevHubUI` | nothing | MainActor | shared SwiftUI blocks, `Theme`, `Tint`, `TagModel`, formatters, hints |
+| `DevHubUI` | nothing | MainActor | shared SwiftUI blocks, tokens (`Space`, `Radius`, `Typo`, `Motion`), `Theme`, `Tint`, `TagModel`, formatters, hints |
 | `DevHubPresentation` | Domain, UI, Mocks | MainActor | stores, row models and mappers, views, events, `PresentationAssembly`, `AppWindows` |
 | `DevHubComposition` | Domain, Data, Mocks, Presentation | MainActor | `AppContainer` (the only product) |
 | `DevHubTestSupport` | Domain | nonisolated | spies and test helpers, not a product |
@@ -57,8 +57,10 @@ Packages/DevHubKit/
       Workspace/                 NSWorkspace, Accessibility, Carbon (AppKit allowed here only), GlobalHotKey
       Assembly/                  Ports+Live
     DevHubMocks/                 Mock*Repository, MockData+<Domain>, Persistence/InMemoryKeyValueStore, Ports+Mock
-    DevHubUI/                    components one per file, Theme, Tint, Tint+Color, TagModel, CopyOnClick,
-                                 FolderPicker, EnvironmentValues+CopyToPasteboard, Formatters/, Hint/
+    DevHubUI/                    components one per file, tokens (Space, Radius, Typo, Motion), Theme, Tint,
+                                 Tint+Color, TagModel, CopyOnClick, FolderPicker, EnvironmentValues+CopyToPasteboard,
+                                 pure rules of blocks (ActionBarFit, FlowStepsFit, FlowStepLook, AvatarAppearance),
+                                 Formatters/, Hint/
     DevHubPresentation/
       Shared/                    ProjectSession, Navigator, ActivityLog, Toaster, PasteboardWriter, OutputPanelState,
                                  SettingsStore, WindowLayout, CommandLog, CommandLogRecorder, ActionRunner, RefreshTask,
@@ -175,10 +177,19 @@ a second store needs to react. A refresh posts only when the data changed. A sto
 DevHubUI imports nothing from the package (SwiftUI, AppKit, Foundation, Observation only). Every component is
 `package` with `package var body` and an explicit `package init`. Inputs that would need a Domain type come in as
 plain values: `FolderPicker.chooseFolder(directory:prompt:message:)` takes a `URL` and two strings. Components:
-`RowContainer`, `InlineConfirmation`, `ListState`, `ListMessage`, `ToolbarBar`, `ListSectionHeader`,
-`LinkButtonStyle`, `FieldLabel`, `Tag`, `ModelTag`, `TagModel`, `IconTile`, `IconButton`, `OverflowMenu`,
-`PanelCard`, `SectionHeader`, `SearchField`, `StatusDot`, `ActionBar`, `FlowLayout`, `StableHeight`. Formatters in `Formatters/`.
-The UI rules are in `/ui-components`.
+`RowContainer`, `InlineConfirmation`, `ListState`, `ListMessage`, `EmptyStateView`, `SkeletonRows`, `ScreenToolbar`,
+`ToolbarBar`, `SegmentedTabs`, `ListSectionHeader`, `SectionHeader`, `SectionCard`, `PanelCard`, `CardBackground`,
+`LinkButtonStyle`, `AccentButtonStyle`, `FieldLabel`, `Tag`, `ModelTag`, `TagModel`, `PlainTag`, `StatusBadge`,
+`CountBadge`, `KeyCap`, `ProgressRing`, `FlowSteps`, `Avatar`, `CommentBubble`, `CommentThread`, `BackBar`,
+`CommandField`, `IconTile`, `IconButton`, `OverflowMenu`, `SearchField`, `StatusDot`, `ActionBar`, `FlowLayout`,
+`StableHeight`, and the modifiers `contentColumn(maxWidth:)` and `toolbarFilterWidth()`. Formatters in `Formatters/`.
+
+Sizes come from the tokens (ADR 022 D3): `Space` for gaps, `Radius` for corners, `Typo` for fonts, `Motion` for
+animations. A feature view has no number for a font, a gap, a radius or an animation. A rule of a block that is not
+pure layout (which labels of `FlowSteps` hide, the look of a step per state, the avatar colour, which `ActionBar`
+titles hide) lives in a small type with a table test in `DevHubUITests`. `DevHubUI` belongs to the Foundation phase of
+the redesign; a later phase that misses a block builds it in its own feature folder, with the area as the prefix of
+the name (`GitSectionBar`), and reports the gap. The UI rules are in `/ui-components`.
 
 ## 7. Composition
 

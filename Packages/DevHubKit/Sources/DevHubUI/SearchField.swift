@@ -6,6 +6,8 @@ package struct SearchField: View {
     package var focus: FocusState<Bool>.Binding?
     package var onExit: (() -> Void)?
 
+    package static let height: CGFloat = 28
+
     package init(prompt: String, text: Binding<String>, focus: FocusState<Bool>.Binding? = nil, onExit: (() -> Void)? = nil) {
         self.prompt = prompt
         self._text = text
@@ -30,12 +32,12 @@ package struct SearchField: View {
                 .buttonStyle(.plain)
             }
         }
-        .font(.callout)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .font(Typo.label)
+        .padding(.horizontal, Space.s)
+        .frame(height: Self.height)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
+            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                 .strokeBorder(Theme.border)
         )
     }
@@ -49,4 +51,16 @@ package struct SearchField: View {
             TextField(prompt, text: $text)
         }
     }
+}
+
+#Preview {
+    @Previewable @State var text = ""
+    @Previewable @State var filled = "ABC-123"
+    VStack(spacing: Space.m) {
+        SearchField(prompt: "Filter worktrees", text: $text)
+        SearchField(prompt: "Filter worktrees", text: $filled)
+    }
+    .frame(width: 220)
+    .padding()
+    .background(Theme.base)
 }

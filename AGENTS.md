@@ -20,6 +20,7 @@ Read first, in this order: this file, `docs/STATUS.md` (where the project stands
 | `Scripts/build.sh [Debug\|Release]` | Runs `Scripts/check-layers.sh`, `Scripts/check-anonymous.sh` and `Scripts/check-dependencies.sh`, then `xcodebuild -quiet` into `DerivedData/`, prints the `.app` path. `SKIP_LAYER_CHECK=1` skips the layer check |
 | `Scripts/test.sh [args]` | `swift test -q` on the package, one summary line, exit code forwarded. `--skip integration` skips the process suites, `--filter <Suite>` runs one suite |
 | `Scripts/smoke.sh` | Starts the Debug build headless for 3 s and prints `alive` or `dead` |
+| `Scripts/snapshot.sh <out folder> <name> [ENV=VALUE …]` | Starts the Debug build on the mock ports with the panel open, writes `<name>.png`, stops the app. `DEVHUB_PANEL_SIZE=640x820` for a narrow panel. Takes the keyboard focus for a second: one batch at the end of the work |
 | `Scripts/run.sh` | Debug build, quits a running copy of this build, opens the new one |
 | `Scripts/install.sh` | Release build into `/Applications/DevHub Generic.app`, so it runs next to the main DevHub in `/Applications/DevHub.app`. Creates the build clone in `~/Library/Application Support/DevHub Generic/source` and writes `update/installed.json` there |
 | `Scripts/update.sh` | Run by the app from the build clone: fetch and reset to `origin/main`, then `install.sh` with the phases in `update/status.json` and the output in `update/update.log`. ADR 014 |

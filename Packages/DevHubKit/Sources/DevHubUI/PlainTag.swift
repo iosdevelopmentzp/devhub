@@ -15,14 +15,13 @@ package struct PlainTag: View {
         HStack(spacing: 3) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .medium))
             }
             if text.isEmpty == false {
                 Text(text)
                     .lineLimit(1)
             }
         }
-        .font(.caption)
+        .font(Typo.meta)
         .foregroundStyle(tint)
         .fixedSize()
     }

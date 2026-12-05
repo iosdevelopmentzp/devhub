@@ -8,6 +8,8 @@ package struct RowContainer<Content: View>: View {
 
     @State private var isHovered = false
 
+    private static var highlightInsets: EdgeInsets { EdgeInsets(top: 1, leading: 6, bottom: 1, trailing: 6) }
+
     package init(
         verticalPadding: CGFloat = 8,
         isHighlighted: Bool = false,
@@ -22,16 +24,22 @@ package struct RowContainer<Content: View>: View {
 
     package var body: some View {
         content(isHovered)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, Space.gutter)
             .padding(.vertical, verticalPadding)
-            .background(background)
+            .background {
+                if let fill {
+                    RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                        .fill(fill)
+                        .padding(Self.highlightInsets)
+                }
+            }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
     }
 
-    private var background: Color {
+    private var fill: Color? {
         if isHighlighted { return highlight }
-        return isHovered ? Theme.hover : .clear
+        return isHovered ? Theme.hover : nil
     }
 }
 

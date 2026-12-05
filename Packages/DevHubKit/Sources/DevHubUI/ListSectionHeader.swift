@@ -28,24 +28,23 @@ package struct ListSectionHeader<Trailing: View>: View {
     }
 
     package var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: Space.s - 2) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.caption2)
+                    .font(Typo.meta.weight(.medium))
                     .foregroundStyle(iconTint)
             }
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(Typo.label.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Spacer()
+                .lineLimit(1)
             if let detail {
-                Text(detail)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                CountBadge(detail)
             }
+            Spacer(minLength: Space.s)
             trailing
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Space.gutter)
         .padding(.top, topPadding)
         .padding(.bottom, bottomPadding)
     }

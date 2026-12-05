@@ -18,4 +18,8 @@ package struct ListMessage {
     package static func failure(_ title: String, description: String, actionTitle: String? = "Retry", action: (() -> Void)? = nil) -> ListMessage {
         ListMessage(title, systemImage: "exclamationmark.triangle", description: description, actionTitle: actionTitle, action: action)
     }
+
+    package static func noResults(for searchText: String) -> ListMessage {
+        ListMessage("No results for \u{201C}\(searchText)\u{201D}", systemImage: "magnifyingglass", description: "Check the spelling or try another filter.")
+    }
 }

@@ -12,6 +12,7 @@ description: "Build, test, smoke-run and install DevHub from the command line: S
 | `Scripts/build.sh [Debug\|Release]` | `check-layers.sh` (`layers: ok`), `check-anonymous.sh` (`anonymous: ok`), `check-dependencies.sh` (`dependencies: ok`), then `xcodebuild -quiet` into `DerivedData/` (or `DEVHUB_DERIVED_DATA`) for the arch of this Mac; prints the `.app` path. A failed build prints `build: failed (<code>)` and exits with the code of `xcodebuild`. `SKIP_LAYER_CHECK=1` skips the layer check while you iterate |
 | `Scripts/test.sh [args]` | `swift test -q` on `Packages/DevHubKit`, one summary line. `--skip integration` skips the process suites, `--filter <Suite>` runs one suite |
 | `Scripts/smoke.sh` | starts the Debug build for 3 s and prints `alive` or `dead` |
+| `Scripts/snapshot.sh <out folder> <name> [ENV=VALUE …]` | starts the Debug build (of `DEVHUB_DERIVED_DATA`, default `DerivedData/`) on the mock ports with `DEVHUB_OPEN_PANEL=1`, `DEVHUB_SNAPSHOT=<out folder>/<name>.png` and `DEVHUB_SNAPSHOT_DELAY=3`, waits for the picture (up to 40 s), stops the app by its absolute path and prints the path of the picture. The `ENV=VALUE` pairs come last, so they can change the delay. It does not build |
 | `.github/workflows/ci.yml` | GitHub Actions (`macos-26`): the same checks on a clean machine for each push of `main` and each pull request. The anonymity check runs with the built-in patterns only |
 | `Scripts/run.sh` | Debug build, quits the running copy of this build, opens the new one |
 | `Scripts/install.sh` | Release build into `DerivedData/Install/`, copied to `/Applications/DevHub Generic.app` and opened. It copies the new app to `DevHub Generic.app.new` first, then stops the running copy (by its path) and swaps the folders. `DEVHUB_INSTALL_PATH` sets another target. `DEVHUB_SIGN_IDENTITY` or `~/.config/devhub/sign-identity` signs the app with a local identity, so macOS keeps its permissions after an update. It also creates the build clone `~/Library/Application Support/DevHub Generic/source` (`DEVHUB_SUPPORT_DIR` moves the folder) when it is missing and writes `update/installed.json` after the install. With `UPDATE_STATUS_FILE` set it writes the phases `building`, `installing` and `done` to that file |
@@ -40,6 +41,17 @@ for i in $(seq 1 40); do [ -f /path/in/scratchpad/git.png ] && break; sleep 0.25
 pkill -f "^$PWD/$APP/Contents/MacOS/DevHub"
 ```
 
+`Scripts/snapshot.sh` does the same on the mock ports in one line. A picture run shows the panel for a second and takes the keyboard focus, so take all pictures in one batch at the end of the work, one run at a time:
+
+```sh
+Scripts/build.sh
+OUT=/path/outside/the/repository
+Scripts/snapshot.sh $OUT git DEVHUB_TAB=git
+Scripts/snapshot.sh $OUT git-640 DEVHUB_TAB=git DEVHUB_PANEL_SIZE=640x820
+Scripts/snapshot.sh $OUT pull-request DEVHUB_PULL_REQUEST=1842 DEVHUB_SNAPSHOT_DELAY=5
+Scripts/snapshot.sh $OUT home-window DEVHUB_TAB=home DEVHUB_WINDOW_MODE=window
+```
+
 Start the app with its absolute path, as above. `pkill -f "^…"` matches the command line, so a copy started as `DerivedData/…/DevHub` (a relative path) is never found and keeps running with its own menu bar icon. Check with `pgrep -fl "Contents/MacOS/DevHub"` before you leave a session.
 
 Then read the picture. Snapshot trap: SwiftUI does not redraw a panel that is covered by other windows, and `cacheDisplay` does not draw some controls (a prominent button looks empty). Check the result on the command line as well.
@@ -63,6 +75,7 @@ Debug builds only. `DevHubComposition/Debug/DebugLaunch.swift` reads them and ca
 | `DEVHUB_FIND=<text>` | with `DEVHUB_PULL_REQUEST`: once the details are loaded, puts the text into the find field of the request and goes to the first match (opens its file, scrolls to its line) |
 | `DEVHUB_DIFF_LAYOUT=unified\|sideBySide` | sets the saved diff layout of the Pull Requests details |
 | `DEVHUB_PORTS=mock` | starts the app on `PresentationAssembly.preview()`: mock ports, an in-memory store and the sample projects, nothing saved. With `DEVHUB_OPEN_PANEL=1 DEVHUB_PULL_REQUEST=1842` the details show the mock CircleCI workflow with durations, steps, artifacts, the auto re-run menu, the diagnostics menu and one earlier run; the request list shows the "on hold" tag, Home the approval line of the Today card, and the Git tab the CircleCI line of the branch (`MockData+CI`). The Git tab shows a failed push card and the footer a running script (`seedOperations` in `PresentationAssembly+Preview.swift`); the run bar shows the crash of `MockData.crashReport` |
+| `DEVHUB_PANEL_SIZE=<width>x<height>` | sets the panel size (`640x820`), kept within the minimum 640 × 560 and the screen. It is the saved size, so with the real ports it stays after the run; with `DEVHUB_PORTS=mock` nothing is saved. Window mode keeps its own saved frame. A value it cannot read is a failure line in the activity log |
 | `DEVHUB_WINDOW_MODE=panel\|window` | sets the window mode (saved). In window mode `DEVHUB_OPEN_PANEL` shows the main window and `DEVHUB_SNAPSHOT` draws it |
 | `DEVHUB_RUN_ACTION=<id>[,<id>]` | runs config actions with their default inputs |
 | `DEVHUB_REQUEST_ACTION=<id>` | opens the input prompt of one action on Home |
