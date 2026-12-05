@@ -48,7 +48,7 @@ Packages/DevHubKit/
   Sources/
     DevHubDomain/
       Models/ Values/ Repositories/ Policies/ UseCases/ Errors/ Syntax/
-      Assembly/                  Ports (the 42 ports), UseCases (the 23 use cases)
+      Assembly/                  Ports (the 50 ports), UseCases (the 23 use cases)
     DevHubData/
       Shell/                     ShellRunner, ShellResult, LineBatcher, CommandFormatter, ISO8601
       Persistence/               UserDefaultsKeyValueStore
@@ -57,6 +57,9 @@ Packages/DevHubKit/
       Workspace/                 NSWorkspace, Accessibility, Carbon (AppKit allowed here only), GlobalHotKey,
                                  SystemClipboardRepository with ClipboardPoller and ClipboardPasteboardReader (ADR 032)
       Clipboard/                 FileClipboardHistoryRepository (actor), ClipboardFileStore, ClipboardContentHasher
+      ProjectDependencies/       FileProjectDependencyRepository (`ProjectDependencyRepository`, files only, ADR 034),
+                                 ProjectDependencyFileFinder, the parsers of Package.resolved, project.pbxproj,
+                                 Package.swift, Podfile.lock and Podfile
       Media/                     AVFoundation and ImageIO only here; ClipboardThumbnailer (ADR 032)
       Assembly/                  Ports+Live
     DevHubMocks/                 Mock*Repository, MockData+<Domain>, Persistence/InMemoryKeyValueStore, Ports+Mock
@@ -125,6 +128,8 @@ Packages/DevHubKit/
 - File roots are injected so tests can use a temporary folder: `FileMockSetRepository(root:)`,
   `ClaudeTranscriptSessionRepository(root:)`, `UserDefaultsKeyValueStore(defaults:)`,
   `FileAIActivityRepository(claudeSessions:claudeProjects:copilotSessions:screen:processes:pause:timeZone:)`.
+  `FileProjectDependencyRepository(derivedDataFolder:)` reads the files of the checkout path it is given and gets the
+  DerivedData folder through a closure, so its tests use a temporary folder.
 - A repository that watches files keeps its own timer, and pauses it through the `ScreenStateRepository` port
   (`SystemScreenStateRepository`: display sleep, lock, fast user switch) instead of a store timer. The clipboard history
   has two ports (ADR 032): `ClipboardRepository` reads the pasteboard on its own queue and gives a stream of captures,
@@ -210,7 +215,7 @@ the name (`GitSectionBar`), and reports the gap. The UI rules are in `/ui-compon
 
 | Piece | Module | What it does |
 |---|---|---|
-| `Ports` | Domain `Assembly/Ports.swift` | struct with the 42 ports |
+| `Ports` | Domain `Assembly/Ports.swift` | struct with the 50 ports |
 | `Ports.live(shell:)` | Data `Assembly/Ports+Live.swift` | builds every live repository once, passes file roots |
 | `Ports.mock()` | Mocks `Ports+Mock.swift` | builds every mock |
 | `UseCases(ports:)` | Domain `Assembly/UseCases.swift` | builds the 23 use cases |

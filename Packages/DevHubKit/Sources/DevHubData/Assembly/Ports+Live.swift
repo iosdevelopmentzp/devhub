@@ -77,6 +77,7 @@ extension Ports {
                 now: Date.init,
                 makeID: { UUID().uuidString }
             ),
+            projectDependencies: FileProjectDependencyRepository { derivedData.folder(forCheckout: $0) },
             media: AVMediaRepository(chromes: DeviceChromeLocator(
                 devicesRoot: ContainerLocator.defaultDevicesRoot,
                 deviceTypeRoots: [

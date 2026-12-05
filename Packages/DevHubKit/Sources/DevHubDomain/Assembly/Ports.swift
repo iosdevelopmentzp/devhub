@@ -43,6 +43,7 @@ package struct Ports: Sendable {
     package let devEnvironment: any DevEnvironmentRepository
     package let clipboard: any ClipboardRepository
     package let clipboardHistory: any ClipboardHistoryRepository
+    package let projectDependencies: any ProjectDependencyRepository
     package let media: any MediaRepository
     package let videoCompression: any VideoCompressionRepository
     package let updates: any UpdateRepository
@@ -94,6 +95,7 @@ package struct Ports: Sendable {
         devEnvironment: any DevEnvironmentRepository,
         clipboard: any ClipboardRepository,
         clipboardHistory: any ClipboardHistoryRepository,
+        projectDependencies: any ProjectDependencyRepository,
         media: any MediaRepository,
         videoCompression: any VideoCompressionRepository,
         updates: any UpdateRepository,
@@ -144,6 +146,7 @@ package struct Ports: Sendable {
         self.devEnvironment = devEnvironment
         self.clipboard = clipboard
         self.clipboardHistory = clipboardHistory
+        self.projectDependencies = projectDependencies
         self.media = media
         self.videoCompression = videoCompression
         self.updates = updates

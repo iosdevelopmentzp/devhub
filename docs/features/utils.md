@@ -293,3 +293,32 @@ Texts up to 100 KB, 200 that are not pinned; images up to 10 MB, 50 that are not
 ### Files
 
 `~/Library/Application Support/<DevHub folder>/Clipboard/`: `history.json`, `images/<id>.png`, `thumbnails/<id>.png`. Folder mode 0700, file mode 0600, left out of backups, not encrypted: other apps of your account can read these files. Settings only in `utils.clipboard.settings`.
+
+## Dependencies
+
+Source: `DevHubPresentation/Features/ProjectDependencies/`, `DevHubData/ProjectDependencies/`, `DevHubDomain/Models/ProjectDependencies/`, `Policies/ProjectDependencyGraphPolicy.swift`, `Policies/ProjectDependencyFindingPolicy.swift`, `Values/SemanticVersion.swift`, `Repositories/ProjectDependencyRepository.swift`. Decisions: ADR 034. `DEVHUB_TAB=utility.dependencies` opens it in a Debug build.
+
+The Swift packages and pods of the active checkout. DevHub reads files only: it runs no tool and makes no network call for this tool.
+
+### What it reads
+
+`Package.resolved` (formats 1, 2 and 3, at the top, in the `.xcodeproj` and in the `.xcworkspace`), `project.pbxproj`, `Package.swift` of a package project, the `Package.swift` of each checkout on disk (DerivedData `SourcePackages/checkouts/`, `.build/checkouts/`, a local package), `Podfile.lock`, `Pods/Manifest.lock` and `Podfile`. It looks at the top folder of the checkout, the folder of `xcode.container` and one folder down. A file that exists but cannot be read goes to the activity log.
+
+### What it shows
+
+1. **The toolbar.** The counts ("14 packages · 6 direct"), Tree / List, the manager (All, Swift Packages, CocoaPods; only when the project has both), the filter ("Filter packages": name, version, source) and Refresh.
+2. **Problems.** Pods out of sync with `Podfile.lock` or not installed ("Run `pod install`"), packages asked for without `Package.resolved`, a local path that does not exist, a pod version that does not fit the rule of another pod, one package in two versions or under two addresses, one library through both managers, a package that follows a branch or a bare revision. Each with why it matters, a command to copy where there is one, and Show, which selects the package.
+3. **Tree.** The direct packages on top; a row opens to the packages it needs; "also under 2" marks a package with more parents. With a filter, the tree opens the way to each match. When the links of a manager are not known (no checkouts on disk), its packages are a flat list in the groups Direct and Transitive (or "not known" when the manifest builds its list in code).
+4. **List.** Every package once, by name, with its shortest "used by" path.
+5. **A row.** The name, the version (mono), one badge (direct, transitive, not known), an attention tag for a problem, and the source in grey: the host and path of a git address, "branch main", "tag 1.2.3", "local ../Shared", "CocoaPods trunk". On hover and in the context menu: Copy Name and Version, Copy Address, Open Repository, Show in Finder (a checkout on disk or a local folder).
+6. **Details.** A click on a row opens a card under it: the rule, the resolved version, the branch, the revision, the source, the targets of a pod, the files that name it and up to five paths from the project.
+7. **No files.** An empty state names the files the tool looks for.
+
+### When it reads
+
+When the tool shows, on Refresh, and after a change of the project, the active checkout, the branch or the config while it is on screen; a change while it is hidden marks it for a read at the next show. No timer, no file watch. The reads, the parse and the graph run off the main thread.
+
+### Limits
+
+`Package.swift` and `Podfile` are code; a text scan reads only literal values. "What is outdated", `swift package show-dependencies` and a drawn graph are put off (ADR 034).
+

@@ -395,6 +395,7 @@ final class StoreHarness {
     )
     lazy var devEnvironment = DevEnvironmentStore(repository: spies.devEnvironment, activity: activity, now: { Date(timeIntervalSince1970: 1_800_000_000) })
     lazy var clipboard = ClipboardStore(clipboard: spies.clipboard, history: spies.clipboardHistory, store: store, activity: activity)
+    lazy var projectDependencies = ProjectDependenciesStore(repository: spies.projectDependencies, checkout: workContext, config: config, activity: activity, events: events)
     lazy var navigator = Navigator(store: store, customTabs: config)
     lazy var videoCompression = VideoCompressionStore(repository: ports.videoCompression, store: store, activity: activity, notifier: notifier, toaster: toaster, now: { Date(timeIntervalSince1970: 1_800_000_000) })
 

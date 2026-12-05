@@ -90,6 +90,12 @@ DevHubData/
                     `ps -o pid=,lstart=,command=` with `LC_ALL=C` and `lsof -a -p <pids> -d cwd -Fn` in parallel; Stop and
                     Force Stop through `kill(2)`, no process; ADR 031), ListeningPortLsofParser, ListeningPortProcessParser,
                     ListeningPortFolderParser
+    ProjectDependencies/ FileProjectDependencyRepository(derivedDataFolder:) (Utils → Dependencies, ADR 034: reads files
+                    only, `@concurrent`; ProjectDependencyFileFinder looks at the checkout, the folder of `xcode.container`
+                    and one level down), ProjectDependencyResolvedParser (Package.resolved 1, 2, 3),
+                    ProjectDependencyXcodeProjectParser (PropertyListSerialization), ProjectDependencyManifestScanner and
+                    ProjectDependencySwiftText (a text scan of `.package(…)`), ProjectDependencyPodLockParser (a line reader,
+                    no YAML library), ProjectDependencyPodfileScanner
     Media/          AVMediaRepository(chromes:) (GIF through AVAssetImageGenerator and CGImageDestination, MP4 through
                     AVAssetExportSession, device frames through DeviceChromeLocator, DeviceChromeParser,
                     DeviceFrameLayout and DeviceFrameRenderer, framed GIF frames through DeviceFrameOverlay, framed

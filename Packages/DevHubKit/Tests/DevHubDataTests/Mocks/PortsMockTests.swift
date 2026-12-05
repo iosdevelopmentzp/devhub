@@ -16,5 +16,6 @@ import Testing
         #expect(ports.tools.isInstalled("gh"))
         #expect(await ports.devEnvironment.developerDirectory() == MockData.devEnvironmentDeveloperDirectory)
         #expect(await ports.clipboardHistory.load(storage: .standard) == .loaded)
+        #expect(await ports.projectDependencies.snapshot(checkout: MockData.projectDependencyCheckout, container: nil) == MockData.projectDependencySnapshot)
     }
 }

@@ -43,6 +43,7 @@ package struct PortSpies: Sendable {
     package let devEnvironment = SpyDevEnvironmentRepository()
     package let clipboard = SpyClipboardRepository()
     package let clipboardHistory = SpyClipboardHistoryRepository()
+    package let projectDependencies = SpyProjectDependencyRepository()
     package let media = SpyMediaRepository()
     package let videoCompression = SpyVideoCompressionRepository()
     package let redactionWords = SpyRedactionWordsRepository()

@@ -46,6 +46,7 @@ package extension Ports {
             devEnvironment: spies.devEnvironment,
             clipboard: spies.clipboard,
             clipboardHistory: spies.clipboardHistory,
+            projectDependencies: spies.projectDependencies,
             media: spies.media,
             videoCompression: spies.videoCompression,
             updates: spies.updates,

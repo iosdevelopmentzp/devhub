@@ -9,7 +9,8 @@ enum UtilityCatalog {
         UtilityTool(id: .disk, title: "Disk", systemImage: "internaldrive", filterPrompt: "Filter folders") { DiskCleanupView() },
         UtilityTool(id: .ports, title: "Ports", systemImage: "network", filterPrompt: "Filter ports") { ListeningPortsView() },
         UtilityTool(id: .environment, title: "Environment", systemImage: "wrench.and.screwdriver", filterPrompt: "Filter tools and folders") { DevEnvironmentView() },
-        UtilityTool(id: .clipboard, title: "Clipboard", systemImage: "doc.on.clipboard", filterPrompt: "Filter the clipboard history") { ClipboardView() }
+        UtilityTool(id: .clipboard, title: "Clipboard", systemImage: "doc.on.clipboard", filterPrompt: "Filter the clipboard history") { ClipboardView() },
+        UtilityTool(id: .dependencies, title: "Dependencies", systemImage: "shippingbox", filterPrompt: "Filter packages") { ProjectDependenciesView() }
     ]
 
     static func tool(for id: UtilityID) -> UtilityTool {

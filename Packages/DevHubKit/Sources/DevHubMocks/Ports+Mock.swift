@@ -47,6 +47,7 @@ extension Ports {
             devEnvironment: MockDevEnvironmentRepository(),
             clipboard: MockClipboardRepository(),
             clipboardHistory: MockClipboardHistoryRepository(),
+            projectDependencies: MockProjectDependencyRepository(),
             media: MockMediaRepository(),
             videoCompression: MockVideoCompressionRepository(),
             updates: MockUpdateRepository(),
