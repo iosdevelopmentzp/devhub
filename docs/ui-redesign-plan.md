@@ -544,6 +544,14 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 4. Changes: the file list on top, the commit box fixed at the bottom of the tab, over the footer. ⌘↩ works.
 5. Rows of branches, commits, the reflog, stashes and file changes: `Typo`, one `StatusBadge` (current, merged, remote deleted), the rest as `PlainTag`. Hover actions and menus as before.
 
+**Owner request (2026-12-05): My branches.** Local and Remote get a "Mine" view (a `SegmentedTabs` item or a filter chip next to the filter field): only the branches whose own commits were all made by the user, newest change first by default; the other sort orders stay in the menu.
+
+- "Mine" means: every commit of the branch after its merge base with the base branch has an author email of the user. The emails are `git config user.email` of the repository plus the emails of the user's code host account when the host gives them; a config field may add more (say which one in `docs/extensions.md`). A branch without own commits (equal to the base) is not mine.
+- The sort key is the date of the last commit of the branch (`committerdate`), newest first.
+- Cost: one `git for-each-ref --sort=-committerdate` with the tip author for the first pass, then the full author check per branch off the main actor, in a batch, kept until the branch tip moves; never one process per row on the main actor and never on scroll. A branch whose check is not done yet shows in a loading state, not hidden and not shown as mine.
+- The rule lives in a Domain policy with a table test (all commits mine, one commit by someone else, a merge commit from the base, no own commits, several emails); the reads in the Git repository with an integration test over a temporary repository with two authors.
+- The choice of the view is saved per project.
+
 **AI launch (ADR 025).** The rebase and merge banner of the header gets `AILaunchPoint` with the touchpoint `conflicts` when the operation stopped on files with conflicts: the label "Resolve conflicts", next to Continue and Abort. The data: the operation, the base branch, the list of files with conflicts. No button without such files. `GitHeaderMapper` decides it, with a test (rebase with conflicts, merge with conflicts, an operation without conflicts, no operation).
 
 **Tests.** `GitHeaderMapper` (the facts line; which actions have a label and which go into "More"; the pills stay). The section bar mapper (counts). The row mappers (one status). The step action rule (which actions a step offers).
