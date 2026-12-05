@@ -54,7 +54,10 @@ Packages/DevHubKit/
       Persistence/               UserDefaultsKeyValueStore
       Git/ (+ Parsers/) Simulators/ Build/ Claude/ Logs/ Network/ (+ MockServer/ MockSets/) Config/
                                  live repositories, runners, parsers, private DTOs
-      Workspace/                 NSWorkspace, Accessibility, Carbon (AppKit allowed here only), GlobalHotKey
+      Workspace/                 NSWorkspace, Accessibility, Carbon (AppKit allowed here only), GlobalHotKey,
+                                 SystemClipboardRepository with ClipboardPoller and ClipboardPasteboardReader (ADR 032)
+      Clipboard/                 FileClipboardHistoryRepository (actor), ClipboardFileStore, ClipboardContentHasher
+      Media/                     AVFoundation and ImageIO only here; ClipboardThumbnailer (ADR 032)
       Assembly/                  Ports+Live
     DevHubMocks/                 Mock*Repository, MockData+<Domain>, Persistence/InMemoryKeyValueStore, Ports+Mock
     DevHubUI/                    components one per file, tokens (Space, Radius, Typo, Motion), Theme, Tint,
@@ -123,7 +126,9 @@ Packages/DevHubKit/
   `ClaudeTranscriptSessionRepository(root:)`, `UserDefaultsKeyValueStore(defaults:)`,
   `FileAIActivityRepository(claudeSessions:claudeProjects:copilotSessions:screen:processes:pause:timeZone:)`.
 - A repository that watches files keeps its own timer, and pauses it through the `ScreenStateRepository` port
-  (`SystemScreenStateRepository`: display sleep, lock, fast user switch) instead of a store timer
+  (`SystemScreenStateRepository`: display sleep, lock, fast user switch) instead of a store timer. The clipboard history
+  has two ports (ADR 032): `ClipboardRepository` reads the pasteboard on its own queue and gives a stream of captures,
+  `ClipboardHistoryRepository` consumes that stream inside its actor, so the image data never reaches the main actor
   (`FileAIActivityRepository`, ADR 028).
 - Every process goes through `ShellRunner`, which reports every command to a `CommandRecording`. Never `Process`
   outside `ShellRunner.swift`. Shared runners: `GitCommandRunner`, `SimctlRunner`, `PlistReader`, `ISO8601`.

@@ -43,7 +43,7 @@ import Testing
         let utils = layout.tabs(in: .utils, customTabs: [qa, ops])
 
         #expect(bar == FeatureRegistry.tabBarFeatures.map { TabID.feature($0.id) }.filter { $0 != .feature(.network) } + [.utility(.compressVideo), .custom("qa")])
-        #expect(utils == [.feature(.network), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment), .custom("ops")])
+        #expect(utils == [.feature(.network), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment), .utility(.clipboard), .custom("ops")])
     }
 
     @Test func aDragPutsTheTabAtTheTargetInBothDirections() {
@@ -57,14 +57,14 @@ import Testing
         #expect(right.tabs(in: .bar, customTabs: []) == expectedRight)
         #expect(left.tabs(in: .bar, customTabs: []).first == .feature(.logs))
         #expect(left.hasCustomOrder)
-        #expect(left.tabs(in: .utils, customTabs: []) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment)])
+        #expect(left.tabs(in: .utils, customTabs: []) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment), .utility(.clipboard)])
     }
 
     @Test func utilsToolsCanBeReorderedAndNewTabsGoLast() {
         let layout = TabLayout().reordering(.utility(.tickets), to: .utility(.compressVideo), customTabs: [ops])
 
-        #expect(layout.tabs(in: .utils, customTabs: [ops]) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk), .utility(.ports), .utility(.environment), .custom("ops")])
-        #expect(layout.tabs(in: .utils, customTabs: [ops, TabConfig(id: "new", title: "New")]) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk), .utility(.ports), .utility(.environment), .custom("ops"), .custom("new")])
+        #expect(layout.tabs(in: .utils, customTabs: [ops]) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk), .utility(.ports), .utility(.environment), .utility(.clipboard), .custom("ops")])
+        #expect(layout.tabs(in: .utils, customTabs: [ops, TabConfig(id: "new", title: "New")]) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk), .utility(.ports), .utility(.environment), .utility(.clipboard), .custom("ops"), .custom("new")])
     }
 
     @Test func aDropOnATabOfTheOtherBarMovesTheTabThereUnlessItIsFixed() {
@@ -72,7 +72,7 @@ import Testing
         let fixed = TabLayout().reordering(.feature(.home), to: .utility(.tickets), customTabs: [])
 
         #expect(layout.placement(of: .feature(.logs), customTabs: []) == .utils)
-        #expect(layout.tabs(in: .utils, customTabs: []) == [.utility(.compressVideo), .feature(.logs), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment)])
+        #expect(layout.tabs(in: .utils, customTabs: []) == [.utility(.compressVideo), .feature(.logs), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment), .utility(.clipboard)])
         #expect(layout.tabs(in: .bar, customTabs: []).contains(.feature(.logs)) == false)
         #expect(fixed == TabLayout())
         #expect(TabLayout().reordering(.feature(.git), to: .feature(.git), customTabs: []) == TabLayout())
@@ -83,8 +83,8 @@ import Testing
             .reordering(.utility(.tickets), to: .utility(.compressVideo), customTabs: [])
             .moving(.feature(.logs), to: .utils, customTabs: [])
 
-        #expect(layout.tabs(in: .utils, customTabs: []) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk), .utility(.ports), .utility(.environment), .feature(.logs)])
-        #expect(layout.resettingOrder().tabs(in: .utils, customTabs: []) == [.feature(.logs), .utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment)])
+        #expect(layout.tabs(in: .utils, customTabs: []) == [.utility(.tickets), .utility(.compressVideo), .utility(.disk), .utility(.ports), .utility(.environment), .utility(.clipboard), .feature(.logs)])
+        #expect(layout.resettingOrder().tabs(in: .utils, customTabs: []) == [.feature(.logs), .utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment), .utility(.clipboard)])
         #expect(layout.resettingOrder().hasCustomOrder == false)
     }
 

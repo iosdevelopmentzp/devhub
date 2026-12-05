@@ -68,6 +68,15 @@ extension Ports {
                 files: DevEnvironmentFileReader(root: "", home: home.path),
                 processEnvironment: ProcessInfo.processInfo.environment
             ),
+            clipboard: SystemClipboardRepository(pasteboardName: SystemClipboardRepository.generalPasteboard, screen: screenState, interval: 1, limits: .standard, frontApp: SystemClipboardRepository.frontmostApp),
+            clipboardHistory: FileClipboardHistoryRepository(
+                permanentRoot: home.appendingPathComponent("Library/Application Support/DevHub Generic/Clipboard", isDirectory: true),
+                temporaryRoot: FileManager.default.temporaryDirectory.appendingPathComponent("DevHubClipboard", isDirectory: true),
+                limits: .standard,
+                pause: FileClipboardHistoryRepository.sleep,
+                now: Date.init,
+                makeID: { UUID().uuidString }
+            ),
             media: AVMediaRepository(chromes: DeviceChromeLocator(
                 devicesRoot: ContainerLocator.defaultDevicesRoot,
                 deviceTypeRoots: [

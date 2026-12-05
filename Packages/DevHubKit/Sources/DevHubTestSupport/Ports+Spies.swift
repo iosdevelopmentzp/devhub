@@ -44,6 +44,8 @@ package extension Ports {
             diskCleanup: spies.diskCleanup,
             listeningPorts: spies.listeningPorts,
             devEnvironment: spies.devEnvironment,
+            clipboard: spies.clipboard,
+            clipboardHistory: spies.clipboardHistory,
             media: spies.media,
             videoCompression: spies.videoCompression,
             updates: spies.updates,

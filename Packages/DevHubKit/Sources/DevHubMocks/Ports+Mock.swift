@@ -45,6 +45,8 @@ extension Ports {
             diskCleanup: MockDiskCleanupRepository(),
             listeningPorts: MockListeningPortRepository(),
             devEnvironment: MockDevEnvironmentRepository(),
+            clipboard: MockClipboardRepository(),
+            clipboardHistory: MockClipboardHistoryRepository(),
             media: MockMediaRepository(),
             videoCompression: MockVideoCompressionRepository(),
             updates: MockUpdateRepository(),

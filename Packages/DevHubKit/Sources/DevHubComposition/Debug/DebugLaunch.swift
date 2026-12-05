@@ -45,6 +45,11 @@ enum DebugLaunch {
                 await assembly.debugStreamLogs(streams.split(separator: ",").map(String.init))
             }
         }
+        if environment["DEVHUB_CLIPBOARD"] == "on" {
+            Task {
+                await assembly.debugTurnOnClipboard()
+            }
+        }
         if let script = environment["DEVHUB_GIT_OPS"] {
             Task {
                 await assembly.debugRunGitOps(script)

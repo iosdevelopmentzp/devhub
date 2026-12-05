@@ -58,6 +58,14 @@ public final class AppContainer: NSObject, NSApplicationDelegate {
         return false
     }
 
+    public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        Task { [assembly] in
+            await assembly.finishBeforeQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     public func applicationWillTerminate(_ notification: Notification) {
         assembly.prepareForQuit()
     }

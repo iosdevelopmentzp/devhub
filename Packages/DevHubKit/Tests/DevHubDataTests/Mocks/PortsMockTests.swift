@@ -15,5 +15,6 @@ import Testing
         #expect(MockData.resolvedConfig.issues.isEmpty)
         #expect(ports.tools.isInstalled("gh"))
         #expect(await ports.devEnvironment.developerDirectory() == MockData.devEnvironmentDeveloperDirectory)
+        #expect(await ports.clipboardHistory.load(storage: .standard) == .loaded)
     }
 }

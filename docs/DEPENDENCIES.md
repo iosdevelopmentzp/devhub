@@ -16,6 +16,8 @@ If a library is ever needed, the owner decides, and the first choice is a copy o
 | `GET https://api.github.com/copilot_internal/user` (`GitHubCopilotUsageRepository`) | the same, when the choice includes Copilot | the token from `gh auth token`, else from the keychain item `copilot-cli` | Settings → AI usage → Show usage for: Off or Claude only |
 | The mock server (`LocalMockServer`, `HTTPForwarder`) | while a simulator app runs with the mock server on | listens on 127.0.0.1 only; forwards the requests of the app to the upstream of the project config and the launch profile, nothing else | Network tab: mode off |
 
+The clipboard history (ADR 032) sends nothing anywhere and starts no process. It keeps its files in one folder in the Application Support folder of DevHub (`history.json`, `images/`, `thumbnails/`; folder mode 0700, file mode 0600, left out of backups, not encrypted) or, with "Keep the History in Memory Only", the images of the items that are not pinned in a temporary folder. It is off until the user turns it on in the tool.
+
 A token is read for one request and dropped. The output of `security` and `gh auth token` is never recorded. Log lines and recorded requests pass `LogRedactor` and `NetworkRequestRedactor`. Links such as `claude.ai/settings/usage`, `github.com/settings/copilot` and the pages of the code host open in the browser with `open`; DevHub sends nothing to them.
 
 ## Executables that DevHub starts

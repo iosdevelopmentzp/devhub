@@ -41,6 +41,8 @@ package struct Ports: Sendable {
     package let diskCleanup: any DiskCleanupRepository
     package let listeningPorts: any ListeningPortRepository
     package let devEnvironment: any DevEnvironmentRepository
+    package let clipboard: any ClipboardRepository
+    package let clipboardHistory: any ClipboardHistoryRepository
     package let media: any MediaRepository
     package let videoCompression: any VideoCompressionRepository
     package let updates: any UpdateRepository
@@ -90,6 +92,8 @@ package struct Ports: Sendable {
         diskCleanup: any DiskCleanupRepository,
         listeningPorts: any ListeningPortRepository,
         devEnvironment: any DevEnvironmentRepository,
+        clipboard: any ClipboardRepository,
+        clipboardHistory: any ClipboardHistoryRepository,
         media: any MediaRepository,
         videoCompression: any VideoCompressionRepository,
         updates: any UpdateRepository,
@@ -138,6 +142,8 @@ package struct Ports: Sendable {
         self.diskCleanup = diskCleanup
         self.listeningPorts = listeningPorts
         self.devEnvironment = devEnvironment
+        self.clipboard = clipboard
+        self.clipboardHistory = clipboardHistory
         self.media = media
         self.videoCompression = videoCompression
         self.updates = updates

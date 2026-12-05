@@ -26,6 +26,7 @@ extension View {
             .environment(assembly.diskCleanup)
             .environment(assembly.listeningPorts)
             .environment(assembly.devEnvironment)
+            .environment(assembly.clipboard)
             .environment(assembly.videoCompression)
             .environment(assembly.tickets)
             .environment(assembly.pullRequestReviews)

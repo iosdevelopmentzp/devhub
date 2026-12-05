@@ -392,6 +392,7 @@ final class StoreHarness {
         wait: { [listeningPortWaits] in listeningPortWaits.append($0) }
     )
     lazy var devEnvironment = DevEnvironmentStore(repository: spies.devEnvironment, activity: activity, now: { Date(timeIntervalSince1970: 1_800_000_000) })
+    lazy var clipboard = ClipboardStore(clipboard: spies.clipboard, history: spies.clipboardHistory, store: store, activity: activity)
     lazy var navigator = Navigator(store: store, customTabs: config)
     lazy var videoCompression = VideoCompressionStore(repository: ports.videoCompression, store: store, activity: activity, notifier: notifier, toaster: toaster, now: { Date(timeIntervalSince1970: 1_800_000_000) })
 

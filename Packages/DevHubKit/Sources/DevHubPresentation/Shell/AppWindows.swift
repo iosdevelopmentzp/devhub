@@ -104,6 +104,9 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         Task { [assembly] in
             await assembly.appCrash.check()
         }
+        Task { [assembly] in
+            await assembly.clipboard.start()
+        }
         resignObserver = NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 self?.closePanel()
