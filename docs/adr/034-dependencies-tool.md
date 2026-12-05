@@ -70,3 +70,9 @@ Each point needs an answer of the owner first (open question 4 of `docs/feature-
 - "What is outdated": `git ls-remote --tags <address>` by a button, and `pod outdated`. The first contacts the hosts of other people's repositories, which DevHub does not do today; the second updates the spec data from the network and takes long. `ProjectDependency.newestVersion` is in the model from the start, so the later step is small.
 - The exact tree from `swift package show-dependencies --format json`: it works only in a package folder and resolves the packages first (network, writes to `.build`).
 - A drawn graph with boxes and lines. The tree and the "used by" paths answer the same questions and stay readable with 60 packages.
+
+## Step log
+
+| Commit | What it did |
+|---|---|
+| `6843c45` | F10: the Dependencies tool in Utils: the tree and the list of Swift packages and CocoaPods, the Problems card, the details card; files only, off the main actor. |
