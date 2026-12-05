@@ -1,6 +1,6 @@
 # AI tab
 
-The AI tab lists the sessions of two command line AI tools: Claude Code (`claude`) and GitHub Copilot CLI (`copilot`). A session can be resumed in a terminal. The usage strip at the top of the panel shows how much of the plan limits is used.
+The AI tab lists the sessions of two command line AI tools: Claude Code (`claude`) and GitHub Copilot CLI (`copilot`). A session can be resumed in a terminal. The usage chip in the panel header shows how much of the plan limits is used.
 
 Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/AI/`, `Features/Usage/`, `DevHubData/Claude/`, `DevHubData/Copilot/`, `DevHubData/AI/CompositeAISessionRepository.swift`.
 
