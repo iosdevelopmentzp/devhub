@@ -35,4 +35,25 @@ import Testing
         #expect(DiffContextExpansion.expanded(GitDiff(lines: ["Binary"], droppedLines: 0, isBinary: true), fileLines: file) == nil)
         #expect(DiffContextExpansion.expanded(GitDiff(lines: [], droppedLines: 0, isBinary: false), fileLines: file) == nil)
     }
+
+    @Test func aFileKeepsItsFactsWithTheExpandedDiff() {
+        let diff = GitDiff(lines: ["@@ -2,1 +2,1 @@", "-old", "+b"], droppedLines: 0, isBinary: false)
+        let source = PullRequestFileDiff(oldPath: "Old/x.swift", path: "App/x.swift", kind: .renamed, additions: 1, deletions: 1, diff: diff, isTooLarge: false)
+
+        let expanded = DiffContextExpansion.expanded(source, fileLines: ["a", "b", "c"])
+
+        #expect(expanded.diff == DiffContextExpansion.expanded(diff, fileLines: ["a", "b", "c"]))
+        #expect(expanded.path == "App/x.swift")
+        #expect(expanded.oldPath == "Old/x.swift")
+        #expect(expanded.kind == .renamed)
+        #expect(expanded.additions == 1)
+        #expect(expanded.deletions == 1)
+    }
+
+    @Test func aFileThatCannotExpandStaysAsItIs() {
+        let diff = GitDiff(lines: ["@@ -20,1 +20,1 @@", "-x", "+y"], droppedLines: 0, isBinary: false)
+        let source = PullRequestFileDiff(oldPath: "x.swift", path: "x.swift", kind: .modified, additions: 1, deletions: 1, diff: diff, isTooLarge: false)
+
+        #expect(DiffContextExpansion.expanded(source, fileLines: file) == source)
+    }
 }

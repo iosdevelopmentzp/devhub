@@ -37,6 +37,7 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Pull requests: find in diffs. A field above the details of the request window (⌘F) and a magnifier in the header of the details pane (⌥⌘F) find text in the diffs of every listed file, open or folded. The open diffs mark every match; Return or ⌘G goes to the next match and ⇧⌘G to the previous one, which opens its file and scrolls to its line. Esc clears the field in the window and closes the bar in the pane.
 
 ### Changed
+- Pull Requests: typing in the comment box, a line comment or the file filter of a request no longer builds every diff of the request again. The diffs are prepared once in the background when the details load. On a request with 54 open files of 300 lines a key press takes 36–38 ms of the main thread instead of 117–119 ms, and 64–66 ms instead of 148–151 ms with 8 files of 1500 lines. Opening a section is faster too. Scrolling and the look did not change. ADR 021.
 - Every process that DevHub starts reads its input from `/dev/null`, so a command that waits for input ends at once instead of waiting.
 - Output: "Open When a Command Fails" also switches the bottom panel from Command Line back to Output.
 - Settings: the Disk section is one row that opens Utils → Disk. The cleanup itself moved there.
@@ -71,6 +72,8 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Launch profiles: `routes` send a path prefix to another real server, for HTTP and WebSocket, for example `/socket.io/` to a socket host.
 
 ### Infrastructure
+- ADR 021 (the review screen without full rebuilds) with the measurements before and after. The `build-and-run`, `ui-components` and `testing` skills, the Pull Requests page and STATUS follow it. `StableHeight` is a new DevHubUI block.
+- Debug switches for a render bench of the request window: `DEVHUB_BENCH_PR=<files>x<lines>` gives the mock request synthetic diffs, and `DEVHUB_SCROLL_BENCH=<json path>` measures scroll steps, key presses and section toggles on the main thread, writes a report and quits. `DEVHUB_BENCH_QUICK`, `DEVHUB_BENCH_SCROLL_ONLY` and `DEVHUB_BENCH_SETTLE` choose the phases.
 - ADR 024 (command line). `DEVHUB_COMMAND_LINE=<command>` (Debug) shows the command line and runs the command. The `data-layer`, `testing`, `ui-components`, `build-and-run` and `panel-window` skills, the Output and palette pages and STATUS follow the code.
 - ADR 020 (Disk tool in Utils). The `data-layer`, `testing`, `ui-components` and `xcode-toolchain` skills, the Utils and Settings pages and STATUS follow the new tool. `SelectionBox` is a new DevHubUI block.
 - Git rule: one feature is one commit on `main`. A feature branch goes into `main` with `git merge --squash` and one conventional commit, then the branch is deleted. No merge commits on `main`. `AGENTS.md`, the `update-docs` skill and STATUS decision 92 say this.

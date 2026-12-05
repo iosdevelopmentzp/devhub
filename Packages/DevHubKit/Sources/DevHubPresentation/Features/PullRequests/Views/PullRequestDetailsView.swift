@@ -128,7 +128,8 @@ struct PullRequestDetailsView: View {
                         onReply: { actions.reply(thread.id, $0) }
                     )
                 }
-                PullRequestCommentBox(model: loaded.commentBox, onChange: actions.setCommentDraft, onSend: actions.sendComment)
+                PullRequestCommentBox(model: loaded.commentBox, onSave: actions.setCommentDraft, onSend: actions.sendComment)
+                    .id(loaded.commentBox.requestID)
             }
             VStack(alignment: .leading, spacing: 6) {
                 filesHeader(loaded)
@@ -147,6 +148,7 @@ struct PullRequestDetailsView: View {
                             .frame(height: 0)
                             .id(PullRequestFileRowModel.scrollID(file.id))
                         PullRequestFileRow(model: file, actions: actions, isWide: isWide)
+                            .equatable()
                     }
                 }
             }

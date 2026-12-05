@@ -1,7 +1,7 @@
 import SwiftUI
 import DevHubUI
 
-struct PullRequestFileRow: View {
+struct PullRequestFileRow: View, Equatable {
     @Environment(\.diffScrollProxy) private var scrollProxy
     @Environment(DiffViewport.self) private var viewport: DiffViewport?
     @Environment(\.diffFontSize) private var fontSize
@@ -13,7 +13,11 @@ struct PullRequestFileRow: View {
     private static let layoutSettleDelay: Duration = .milliseconds(100)
 
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 0) {
+            PullRequestFileHeader(model: model, actions: actions, isWide: isWide)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(DiffViewport.coordinateSpace)) } action: { viewport?.update(headerFrame: $0, of: model.id) }
+                .onDisappear { viewport?.forgetHeader(model.id) }
+                .task(id: focusTarget) { await scrollToFocus() }
             if let diff = model.diff {
                 DiffViewportGate(id: model.id, key: DiffGateKey(model: model, layout: layout), estimatedHeight: DiffViewportPolicy.estimatedHeight(of: diff, fontSize: fontSize)) {
                     DiffView(
@@ -28,7 +32,7 @@ struct PullRequestFileRow: View {
                         if let composer = model.lineComposer, composer.lineID == lineID {
                             LineCommentComposer(
                                 model: composer,
-                                onChange: actions.setLineCommentText,
+                                onSave: { actions.setLineCommentText($0, model.path, composer.lineID) },
                                 onSend: actions.sendLineComment,
                                 onCancel: actions.cancelLineComment
                             )
@@ -47,12 +51,11 @@ struct PullRequestFileRow: View {
                 .padding(.leading, 18)
                 .padding(.bottom, 8)
             }
-        } header: {
-            PullRequestFileHeader(model: model, actions: actions, isWide: isWide)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(DiffViewport.coordinateSpace)) } action: { viewport?.update(headerFrame: $0, of: model.id) }
-                .onDisappear { viewport?.forgetHeader(model.id) }
-                .task(id: focusTarget) { await scrollToFocus() }
         }
+    }
+
+    static func == (lhs: PullRequestFileRow, rhs: PullRequestFileRow) -> Bool {
+        lhs.model == rhs.model && lhs.isWide == rhs.isWide && lhs.actions.request == rhs.actions.request
     }
 
     private var layout: DiffLayout {

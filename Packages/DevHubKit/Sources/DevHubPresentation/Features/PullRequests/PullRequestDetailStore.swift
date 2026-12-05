@@ -71,6 +71,7 @@ final class PullRequestDetailStore {
     @ObservationIgnored private var ciLoading: Set<String> = []
     @ObservationIgnored private var ciFlakyLoadedFor: CIProject?
     @ObservationIgnored private var subscription: SubscriptionToken?
+    @ObservationIgnored private var memos: [PullRequestSummary.ID: PullRequestDetailsMemo] = [:]
 
     private static let failedTestJobLimit = 5
 
@@ -147,6 +148,7 @@ final class PullRequestDetailStore {
         fileLayouts = [:]
         finds = [:]
         focus = nil
+        memos = [:]
     }
 
     func isLoaded(_ id: PullRequestSummary.ID) -> Bool {
@@ -205,8 +207,31 @@ final class PullRequestDetailStore {
             commitsSinceHostReview: hostReviewCommits(of: id),
             showsOnlyChangedSinceReview: onlyChangedSinceReview.contains(id),
             find: finds[id] ?? .initial,
-            syntaxMemo: syntaxMemo
+            syntaxMemo: syntaxMemo,
+            memo: memo(of: id)
         )
+    }
+
+    func memo(of id: PullRequestSummary.ID) -> PullRequestDetailsMemo {
+        if let memo = memos[id] {
+            return memo
+        }
+        let memo = PullRequestDetailsMemo()
+        memos[id] = memo
+        return memo
+    }
+
+    private func analyze(_ files: [PullRequestFileDiff], of id: PullRequestSummary.ID) async {
+        let memo = memo(of: id)
+        let missing = memo.missingAnalyses(in: files)
+        guard missing.isEmpty == false else { return }
+        memo.keep(await PullRequestDetailsMemo.analyses(of: missing))
+    }
+
+    private func analyzeExpansion(of fileID: PullRequestFileDiff.ID, lines: [String], of id: PullRequestSummary.ID, in files: [PullRequestFileDiff]) async {
+        guard let file = files.first(where: { $0.id == fileID }) else { return }
+        let analyzed = await PullRequestDetailsMemo.expansion(of: file, fileLines: lines)
+        memo(of: id).keepExpansion(of: file, fileLines: lines, prepared: analyzed)
     }
 
     private func hostReviewCommits(of id: PullRequestSummary.ID) -> Int? {
@@ -338,6 +363,7 @@ final class PullRequestDetailStore {
             fullFiles[summary.id]?.remove(fileID)
             return
         }
+        await analyzeExpansion(of: fileID, lines: lines, of: summary.id, in: diffs[summary.id] ?? [])
         fileContents[summary.id, default: [:]][fileID] = lines
     }
 
@@ -418,6 +444,7 @@ final class PullRequestDetailStore {
             async let loadedDetails = repository.details(iid: id, repository: url)
             async let loadedDiffs = repository.diffs(iid: id, repository: url)
             let (description, files) = try await (loadedDetails, loadedDiffs)
+            await analyze(files, of: id)
             details[id] = description
             diffs[id] = files
             restoreViewed(of: id, files: files)
@@ -479,12 +506,15 @@ final class PullRequestDetailStore {
     }
 
     func setCommentDraft(_ text: String, of id: PullRequestSummary.ID) {
-        commentDrafts[id] = text.isEmpty ? nil : text
+        let draft = text.isEmpty ? nil : text
+        guard commentDrafts[id] != draft else { return }
+        commentDrafts[id] = draft
     }
 
-    func send(_ kind: CommentKind, on id: PullRequestSummary.ID) {
-        let text = (commentDrafts[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    func send(_ kind: CommentKind, text draft: String, on id: PullRequestSummary.ID) {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false, busyComments.contains(id) == false else { return }
+        setCommentDraft(draft, of: id)
         busyComments.insert(id)
         let reference = remote.words.reference(id)
         let title = kind == .comment ? "Commented on \(reference)" : "Requested changes on \(reference)"
@@ -516,7 +546,8 @@ final class PullRequestDetailStore {
         lineComment = LineCommentDraft(requestID: id, path: path, oldPath: oldPath, lineID: lineID, newLine: newLine, oldLine: oldLine, text: "")
     }
 
-    func setLineCommentText(_ text: String) {
+    func setLineCommentText(_ text: String, path: String, lineID: Int, of id: PullRequestSummary.ID) {
+        guard let draft = lineComment, draft.requestID == id, draft.path == path, draft.lineID == lineID, draft.text != text else { return }
         lineComment?.text = text
     }
 
@@ -525,8 +556,10 @@ final class PullRequestDetailStore {
         lineComment = nil
     }
 
-    func sendLineComment(headSHA: String?) {
-        guard let draft = lineComment, isSendingLineComment == false else { return }
+    func sendLineComment(text body: String, headSHA: String?) {
+        guard isSendingLineComment == false, let current = lineComment else { return }
+        setLineCommentText(body, path: current.path, lineID: current.lineID, of: current.requestID)
+        guard let draft = lineComment else { return }
         let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else { return }
         isSendingLineComment = true
@@ -658,6 +691,10 @@ final class PullRequestDetailStore {
             var contents: [String: [String]] = [:]
             for fileID in (fullFiles[id] ?? []).intersection(files.map(\.id)) {
                 contents[fileID] = await fileLines(fileID, of: summary)
+            }
+            await analyze(files, of: id)
+            for (fileID, lines) in contents {
+                await analyzeExpansion(of: fileID, lines: lines, of: id, in: files)
             }
             clearCI(of: id)
             details[id] = description

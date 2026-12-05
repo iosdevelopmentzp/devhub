@@ -263,6 +263,20 @@ import DevHubTestSupport
         #expect(off == DiffFindModel(query: "", matches: [], currentIndex: nil, countText: nil, canStep: false))
     }
 
+    @Test func theMemoGivesTheSameModelAsAFreshBuild() {
+        var plain = review(expanded: ["a.swift"])
+        plain.find = DiffFindState(query: "x", current: nil)
+        var cached = plain
+        cached.memo = PullRequestDetailsMemo()
+
+        let fresh = PullRequestDetailsMapper.model(summary: summary, details: details, diffs: files, error: nil, review: plain, context: context())
+        let first = PullRequestDetailsMapper.model(summary: summary, details: details, diffs: files, error: nil, review: cached, context: context())
+        let second = PullRequestDetailsMapper.model(summary: summary, details: details, diffs: files, error: nil, review: cached, context: context())
+
+        #expect(first == fresh)
+        #expect(second == fresh)
+    }
+
     private func review(
         expanded: Set<String>,
         viewed: Set<String> = [],
@@ -311,13 +325,14 @@ import DevHubTestSupport
 
     @Test func theCommentBoxNeedsTextAndOffersRequestChangesOnlyWhenAllowed() {
         var state = review(expanded: [])
-        state.commentDraft = "  "
+        state.commentDraft = "Saved"
         let empty = PullRequestDetailsMapper.commentBox(summary: summary, review: state, words: .gitHub)
-        #expect(empty.canSend == false)
+        #expect(empty.requestID == 7)
+        #expect(empty.draft == "Saved")
+        #expect(empty.canSend("  ") == false)
         #expect(empty.canRequestChanges == false)
         #expect(empty.placeholder == "Comment on #7…")
 
-        state.commentDraft = "Fix"
         let allowed = PullRequestSummaryFixture.request(
             iid: 7,
             source: "x",
@@ -325,11 +340,11 @@ import DevHubTestSupport
             permissions: PullRequestPermissions(canMerge: false, canApprove: true, canRevokeApproval: false, canSetAutoMerge: false, canRequestChanges: true)
         )
         let ready = PullRequestDetailsMapper.commentBox(summary: allowed, review: state, words: .gitHub)
-        #expect(ready.canSend)
+        #expect(ready.canSend("Fix"))
         #expect(ready.canRequestChanges)
 
         state.isCommentBusy = true
-        #expect(PullRequestDetailsMapper.commentBox(summary: allowed, review: state, words: .gitHub).canSend == false)
+        #expect(PullRequestDetailsMapper.commentBox(summary: allowed, review: state, words: .gitHub).canSend("Fix") == false)
     }
 
     @Test func theCircleCINoticeFollowsTheToolState() {

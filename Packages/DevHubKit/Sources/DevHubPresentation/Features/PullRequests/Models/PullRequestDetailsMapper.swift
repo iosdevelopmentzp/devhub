@@ -29,7 +29,7 @@ enum PullRequestDetailsMapper {
         let expandedCount = visible.filter { review.expandedFiles.contains($0.id) }.count
         let changed = Set(review.changedSinceReview)
         let shown = review.showsOnlyChangedSinceReview && changed.isEmpty == false ? visible.filter { changed.contains($0.path) } : visible
-        let threadRows = details.threads.map { ReviewThreadRowMapper.model(for: $0, diffs: visible, webURL: summary.webURL, isBusy: review.busyThreads.contains($0.id)) }
+        let threadRows = details.threads.map { ReviewThreadRowMapper.model(for: $0, diffs: visible, webURL: summary.webURL, isBusy: review.busyThreads.contains($0.id), memo: review.memo) }
         return PullRequestDetailsModel(
             content: .loaded(
                 PullRequestDetailsModel.Loaded(
@@ -47,7 +47,7 @@ enum PullRequestDetailsMapper {
                     showsCIHistory: review.showsCIHistory,
                     ciHistory: review.ciHistory.map { CIHistoryRowMapper.model(for: $0, flaky: review.ciFlakyTests, isOpen: review.openCIHistoryRuns.contains($0.id), openTestMessages: review.openTestMessages, words: words) },
                     reviewLines: PullRequestReviewMapper.lines(for: summary, username: context.username, words: words),
-                    description: description(details.description),
+                    description: description(details.description, memo: review.memo),
                     threadsTitle: details.threads.isEmpty ? "No open threads" : "Open threads \(details.threads.count)",
                     canFixThreads: details.threads.isEmpty == false && summary.state == .opened,
                     threads: threadRows,
@@ -87,7 +87,8 @@ enum PullRequestDetailsMapper {
         let query = review.find.query
         let matches = files.flatMap { file -> [DiffFindMatch] in
             guard file.isTooLarge == false else { return [] }
-            return DiffFindPolicy.matches(in: PullRequestFileRowMapper.shown(file, review: review).diff, path: file.path, query: query)
+            let shown = PullRequestFileRowMapper.shown(file, review: review)
+            return review.memo?.findMatches(in: shown, query: query) ?? DiffFindPolicy.matches(in: shown.diff, path: file.path, query: query)
         }
         let currentIndex = review.find.current.flatMap { matches.firstIndex(of: $0) }
         return DiffFindModel(
@@ -140,12 +141,11 @@ enum PullRequestDetailsMapper {
 
     static func commentBox(summary: PullRequestSummary, review: PullRequestReviewState, words: CodeHostWords) -> PullRequestCommentBoxModel {
         let reference = words.reference(summary.iid)
-        let hasText = review.commentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         return PullRequestCommentBoxModel(
+            requestID: summary.id,
             draft: review.commentDraft,
             placeholder: "Comment on \(reference)…",
             isBusy: review.isCommentBusy,
-            canSend: hasText && review.isCommentBusy == false,
             canRequestChanges: summary.permissions.canRequestChanges && summary.state == .opened,
             requestChangesHint: "Send the comment as a review that asks for changes before \(reference) can merge"
         )
@@ -219,8 +219,8 @@ enum PullRequestDetailsMapper {
         job.stage.map { "\(job.name) (\($0))" } ?? job.name
     }
 
-    private static func description(_ text: String) -> AttributedString? {
+    private static func description(_ text: String, memo: PullRequestDetailsMemo?) -> AttributedString? {
         guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else { return nil }
-        return CommentText.attributed(text)
+        return memo?.attributed(text) ?? CommentText.attributed(text)
     }
 }

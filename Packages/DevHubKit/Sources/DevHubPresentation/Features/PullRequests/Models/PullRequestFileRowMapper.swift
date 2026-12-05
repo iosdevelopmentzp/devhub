@@ -62,8 +62,8 @@ enum PullRequestFileRowMapper {
     }
 
     static func expanded(_ file: PullRequestFileDiff, review: PullRequestReviewState) -> PullRequestFileDiff {
-        guard let lines = review.fileContents[file.id], let diff = DiffContextExpansion.expanded(file.diff, fileLines: lines) else { return file }
-        return PullRequestFileDiff(oldPath: file.oldPath, path: file.path, kind: file.kind, additions: file.additions, deletions: file.deletions, diff: diff, isTooLarge: file.isTooLarge)
+        guard let lines = review.fileContents[file.id] else { return file }
+        return review.memo?.expanded(file, fileLines: lines) ?? DiffContextExpansion.expanded(file, fileLines: lines)
     }
 
     private static func fullHint(_ file: PullRequestFileDiff, isFull: Bool, words: CodeHostWords) -> String? {
@@ -87,8 +87,7 @@ enum PullRequestFileRowMapper {
             lineID: draft.lineID,
             text: draft.text,
             placeholder: draft.newLine == nil ? "Comment on removed line \(line)…" : "Comment on line \(line)…",
-            isBusy: review.isLineCommentBusy,
-            canSend: review.isLineCommentBusy == false && draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            isBusy: review.isLineCommentBusy
         )
     }
 
@@ -126,7 +125,11 @@ enum PullRequestFileRowMapper {
         if file.isTooLarge {
             return .note("The diff is too large for \(words.name) to show. Open the \(words.request) in \(words.name).")
         }
-        let model = DiffMapper.model(for: file.diff, language: DiffSyntaxMapper.language(forPath: file.path, syntaxColors: syntaxColors), memo: review.syntaxMemo)
+        let language = DiffSyntaxMapper.language(forPath: file.path, syntaxColors: syntaxColors)
+        if let memo = review.memo {
+            return memo.diffModel(for: file, language: language, find: review.find)
+        }
+        let model = DiffMapper.model(for: file.diff, language: language, memo: review.syntaxMemo)
         guard case .lines(let lines, let droppedNote) = model else { return model }
         return .lines(DiffFindPolicy.marked(lines, path: file.path, find: review.find), droppedNote: droppedNote)
     }

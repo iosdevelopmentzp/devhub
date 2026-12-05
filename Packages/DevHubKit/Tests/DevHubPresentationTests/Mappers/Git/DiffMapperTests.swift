@@ -93,4 +93,20 @@ import Testing
         }
         #expect(droppedNote == "… 42 more lines not shown")
     }
+
+    @Test func aPreparedAnalysisGivesTheSameModel() {
+        let diff = GitDiff(lines: ["@@ -1,2 +1,2 @@", " let a = 1", "-let b = 2", "+let b = 3"], droppedLines: 4, isBinary: false)
+
+        let colored = DiffMapper.model(for: diff, analysis: DiffAnalysisPolicy.analysis(of: diff, language: .swift), isColored: true)
+        let plain = DiffMapper.model(for: diff, analysis: DiffAnalysisPolicy.analysis(of: diff, language: .swift), isColored: false)
+
+        #expect(colored == DiffMapper.model(for: diff, language: .swift))
+        #expect(plain == DiffMapper.model(for: diff, language: nil))
+    }
+
+    @Test func aPreparedAnalysisKeepsTheNotes() {
+        let binary = GitDiff(lines: ["Binary files differ"], droppedLines: 0, isBinary: true)
+
+        #expect(DiffMapper.model(for: binary, analysis: DiffAnalysisPolicy.analysis(of: binary, language: nil), isColored: false) == .note("Binary file, no text diff"))
+    }
 }

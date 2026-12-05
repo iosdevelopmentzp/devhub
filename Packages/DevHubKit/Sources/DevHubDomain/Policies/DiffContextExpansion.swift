@@ -2,6 +2,11 @@ import Foundation
 
 package enum DiffContextExpansion {
 
+    package static func expanded(_ file: PullRequestFileDiff, fileLines: [String]) -> PullRequestFileDiff {
+        guard let diff = expanded(file.diff, fileLines: fileLines) else { return file }
+        return PullRequestFileDiff(oldPath: file.oldPath, path: file.path, kind: file.kind, additions: file.additions, deletions: file.deletions, diff: diff, isTooLarge: file.isTooLarge)
+    }
+
     package static func expanded(_ diff: GitDiff, fileLines: [String]) -> GitDiff? {
         guard diff.isBinary == false, diff.droppedLines == 0 else { return nil }
         guard let firstHunk = diff.lines.firstIndex(where: { $0.hasPrefix("@@") }) else { return nil }

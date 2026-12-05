@@ -140,6 +140,9 @@ that something did **not** happen.
 - `Stores/Samples/<Thing>Sample.swift`: domain values for store tests (`ProjectSample.app`, `WorktreeSample.feature`).
   Same shape, a separate name so mapper fixtures and store samples do not collide.
 - A fixture with a secret uses a fake value and the test checks that the value is absent from every output field.
+- A cache test checks two things: the cached model equals the one the mapper builds without the cache, and a second
+  read returns the same array storage (`PullRequestDiffFixture.storage(of:)` compares buffer addresses). Equal values
+  alone do not show that nothing was rebuilt.
 
 ## Files and processes
 

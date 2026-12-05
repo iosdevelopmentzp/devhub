@@ -76,6 +76,11 @@ enum DebugLaunch {
                     await assembly.debugRevealFile(path, in: iid)
                 }
             }
+            if let path = environment["DEVHUB_SCROLL_BENCH"], let number = Int(iid) {
+                Task {
+                    await windows.debugScrollBench(iid: number, to: path, assembly: assembly)
+                }
+            }
             if let text = environment["DEVHUB_FIND"] {
                 Task {
                     await assembly.debugFind(text, in: iid)

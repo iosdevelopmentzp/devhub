@@ -61,6 +61,8 @@ The search field in the toolbar filters the loaded rows by title, number, author
 
 Refresh at the top of the details (⌘R in the window) reads the request again from the host: description, threads, checks and files. The shown data stays until the answer comes, so nothing jumps; viewed marks, open files, whole files and the layout of each file stay, and a whole file is read again at the new commit. A failed refresh keeps the shown data and writes the error to the activity log.
 
+The diff of each file is prepared once per request in the background when the details load: line numbers, changed words and syntax colours (`DiffAnalysisPolicy`, ADR 021). The details show when it ends. The text of the comment box and of a line comment stays in its box while you type and goes to the store when it is sent or when the box closes, so a key press, the file filter or an opened section does not build the diffs again.
+
 ### Changed since your review
 
 Settings → Pull Requests → "Remember what I reviewed" (on by default) lets DevHub compare a request with your last review. Everything stays on this Mac. On GitHub the details query also reads your last submitted review and the dates of the last 50 commits.
@@ -337,5 +339,6 @@ The keys start with `gitlab.` for both hosts. Open files and open threads live i
 - The open requests come from one page (100 on GitLab, 50 on GitHub). When the project has more, branch tags and the review badge can miss some. DevHub logs this once in Recent.
 - "To review" on GitHub reads only requests where your review was requested (`review-requested:@me`), then keeps the ones you have not approved. On GitLab it reads all open requests and keeps the ones by other people that are not drafts and not approved by you.
 - Search and filters work only on the loaded rows.
+- With every file of a large request open, a key press in the comment box still takes about 25–35 ms of the main thread (54 files of 300 lines, optimized build). The rest is the SwiftUI layout of the open diffs (ADR 021).
 - Auto-merge on GitHub was not seen working: the test repository has no branch protection, so the action stays hidden (`docs/STATUS.md`).
 - The GitLab flows were not clicked through after the M4 rename. A later fix changed the `glab` calls: GraphQL variables `true` and `false` now go with `-F`. This path was not clicked through either (`docs/STATUS.md`).

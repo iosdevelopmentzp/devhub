@@ -1,13 +1,17 @@
 import SwiftUI
 import DevHubUI
 
-struct PullRequestFileSidebarRow: View {
+struct PullRequestFileSidebarRow: View, Equatable {
     @Environment(Toaster.self) private var toaster
 
     let model: PullRequestFileSidebarRowModel
     let isSelected: Bool
     let actions: PullRequestDetailActions
     let onSelect: () -> Void
+
+    static func == (lhs: PullRequestFileSidebarRow, rhs: PullRequestFileSidebarRow) -> Bool {
+        lhs.model == rhs.model && lhs.isSelected == rhs.isSelected && lhs.actions.request == rhs.actions.request
+    }
 
     var body: some View {
         RowContainer(verticalPadding: 5, isHighlighted: isSelected) { _ in

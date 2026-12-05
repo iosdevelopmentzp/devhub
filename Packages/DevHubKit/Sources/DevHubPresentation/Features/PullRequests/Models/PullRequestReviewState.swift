@@ -49,6 +49,7 @@ struct PullRequestReviewState: Equatable {
     var showsOnlyChangedSinceReview = false
     var find = DiffFindState.initial
     var syntaxMemo: DiffSyntaxMemo?
+    var memo: PullRequestDetailsMemo?
 
     static let initial = PullRequestReviewState(expandedFiles: [], viewedFiles: [], focus: nil, busyThreads: [], showsThreadsInDiff: true, openDiffThreads: [])
 }

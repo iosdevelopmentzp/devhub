@@ -3,12 +3,27 @@ import DevHubUI
 
 struct PullRequestCommentBox: View {
     let model: PullRequestCommentBoxModel
-    let onChange: (String) -> Void
-    let onSend: (PullRequestDetailStore.CommentKind) -> Void
+    let onSave: (String) -> Void
+    let onSend: (PullRequestDetailStore.CommentKind, String) -> Void
+
+    @State private var text: String
+
+    init(model: PullRequestCommentBoxModel, onSave: @escaping (String) -> Void, onSend: @escaping (PullRequestDetailStore.CommentKind, String) -> Void) {
+        self.model = model
+        self.onSave = onSave
+        self.onSend = onSend
+        _text = State(initialValue: model.draft)
+    }
 
     var body: some View {
+        StableHeight {
+            box
+        }
+    }
+
+    private var box: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            TextField(model.placeholder, text: draft, axis: .vertical)
+            TextField(model.placeholder, text: $text, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .font(.callout)
                 .lineLimit(2...8)
@@ -20,30 +35,33 @@ struct PullRequestCommentBox: View {
                 }
                 if model.canRequestChanges {
                     Button("Request Changes", systemImage: "exclamationmark.bubble") {
-                        onSend(.requestChanges)
+                        onSend(.requestChanges, text)
                     }
                     .controlSize(.small)
-                    .disabled(model.canSend == false)
+                    .disabled(model.canSend(text) == false)
                     .hint(model.requestChangesHint)
                 }
                 Button("Comment", systemImage: "text.bubble") {
-                    onSend(.comment)
+                    onSend(.comment, text)
                 }
                 .controlSize(.small)
                 .keyboardShortcut(.return, modifiers: .command)
-                .disabled(model.canSend == false)
+                .disabled(model.canSend(text) == false)
                 .hint("Post the comment (⌘Return)")
             }
         }
-    }
-
-    private var draft: Binding<String> {
-        Binding(get: { model.draft }, set: onChange)
+        .onChange(of: model.draft) { _, draft in
+            text = draft
+        }
+        .onDisappear {
+            guard text != model.draft else { return }
+            onSave(text)
+        }
     }
 }
 
 #Preview {
-    PullRequestCommentBox(model: .preview, onChange: { _ in }, onSend: { _ in })
+    PullRequestCommentBox(model: .preview, onSave: { _ in }, onSend: { _, _ in })
         .padding()
         .frame(width: 520)
 }

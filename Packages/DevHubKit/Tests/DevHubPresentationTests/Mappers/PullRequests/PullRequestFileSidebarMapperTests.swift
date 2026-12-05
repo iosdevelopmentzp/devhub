@@ -14,7 +14,7 @@ import Testing
         var source = loaded
         source.files = [.preview, viewed]
 
-        let model = PullRequestFileSidebarMapper.model(for: source, query: "")
+        let model = PullRequestFileSidebarMapper.model(for: source)
 
         #expect(model.title == "Files 2")
         #expect(model.progressText == "1 of 2 viewed")
@@ -31,17 +31,33 @@ import Testing
     }
 
     @Test func theQueryFiltersByPathWithoutCase() {
-        let hit = PullRequestFileSidebarMapper.model(for: loaded, query: " calls/callpres ")
-        let miss = PullRequestFileSidebarMapper.model(for: loaded, query: "zzz")
-        var empty = loaded
-        empty.files = []
+        let model = PullRequestFileSidebarMapper.model(for: loaded)
+
+        let hit = PullRequestFileSidebarMapper.filtered(model, query: " calls/callpres ")
+        let miss = PullRequestFileSidebarMapper.filtered(model, query: "zzz")
 
         #expect(hit.rows.count == 1)
         #expect(hit.title == "Files 1")
         #expect(miss.rows.isEmpty)
         #expect(miss.emptyText == "No file matches “zzz”")
-        #expect(PullRequestFileSidebarMapper.model(for: empty, query: "").emptyText == "No files")
-        #expect(PullRequestFileSidebarMapper.model(for: empty, query: "").progress == 0)
+        #expect(miss.progressText == model.progressText)
+    }
+
+    @Test func anEmptyQueryKeepsTheModel() {
+        let model = PullRequestFileSidebarMapper.model(for: loaded)
+
+        #expect(PullRequestFileSidebarMapper.filtered(model, query: "  ") == model)
+    }
+
+    @Test func aRequestWithoutFilesSaysSoForAnyQuery() {
+        var empty = loaded
+        empty.files = []
+
+        let model = PullRequestFileSidebarMapper.model(for: empty)
+
+        #expect(model.emptyText == "No files")
+        #expect(model.progress == 0)
+        #expect(PullRequestFileSidebarMapper.filtered(model, query: "zzz").emptyText == "No files")
     }
 
     @Test func theChangedSinceReviewTagMarksTheRow() {

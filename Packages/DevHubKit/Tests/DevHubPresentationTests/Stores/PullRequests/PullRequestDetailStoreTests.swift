@@ -66,6 +66,34 @@ import DevHubTestSupport
         #expect(store.isLoaded(7))
     }
 
+    @Test func loadingAnalyzesTheDiffsBeforeTheyShow() async {
+        script()
+
+        await store.load(7)
+
+        #expect(store.diffs[7] == files)
+        #expect(store.memo(of: 7).analysisCount == 1)
+        #expect(store.memo(of: 7).missingAnalyses(in: files).isEmpty)
+        #expect(store.review(of: 7).memo == store.memo(of: 7))
+    }
+
+    @Test func eachRequestHasItsOwnMemo() {
+        #expect(store.memo(of: 7) == store.memo(of: 7))
+        #expect(store.memo(of: 7) != store.memo(of: 8))
+    }
+
+    @Test func aRefreshAnalyzesTheChangedDiffs() async {
+        script()
+        await store.load(7)
+        let changed = [PullRequestFileDiff(oldPath: "a.swift", path: "a.swift", kind: .modified, additions: 2, deletions: 0, diff: GitDiff(lines: ["+x", "+y"], droppedLines: 0, isBinary: false), isTooLarge: false)]
+        harness.spies.codeHost.diffsResult = .success(changed)
+
+        await store.refresh(summary)
+
+        #expect(store.diffs[7] == changed)
+        #expect(store.memo(of: 7).missingAnalyses(in: changed).isEmpty)
+    }
+
     @Test func toggleFileKeepsSeveralFilesOpenPerRequest() {
         store.toggleFile("a.swift", of: 7)
         store.toggleFile("b.swift", of: 7)
@@ -295,6 +323,7 @@ import DevHubTestSupport
         await store.load(7)
         store.toggleFile("a.swift", of: 7)
         store.toggleViewed("b.swift", of: 7)
+        let memo = store.memo(of: 7)
 
         harness.events.post(.projectChanged)
 
@@ -303,7 +332,10 @@ import DevHubTestSupport
         #expect(store.expandedFiles(of: 7).isEmpty)
         var review = store.review(of: 7)
         #expect(review.syntaxMemo != nil)
+        #expect(review.memo != memo)
+        #expect(review.memo?.analysisCount == 0)
         review.syntaxMemo = nil
+        review.memo = nil
         #expect(review == .initial)
     }
 
@@ -352,13 +384,13 @@ import DevHubTestSupport
         #expect(harness.lastActivity?.title == "Cannot read the threads of !7")
     }
 
-    @Test func aCommentSendsTheTrimmedDraftAndClearsItAfterwards() async throws {
+    @Test func aCommentSendsTheTrimmedTextAndClearsTheSavedDraftAfterwards() async throws {
         script()
         await store.load(7)
-        store.setCommentDraft("  Looks good  ", of: 7)
 
-        store.send(.comment, on: 7)
+        store.send(.comment, text: "  Looks good  ", on: 7)
         #expect(store.review(of: 7).isCommentBusy)
+        #expect(store.review(of: 7).commentDraft == "  Looks good  ")
         try await waitUntil { store.busyComments.isEmpty && harness.spies.codeHost.calls.count == 5 }
 
         #expect(harness.spies.codeHost.calls.contains(.comment(iid: 7, body: "Looks good", repository: remote)))
@@ -371,9 +403,8 @@ import DevHubTestSupport
         script()
         await store.load(7)
         harness.spies.codeHost.actionError = PullRequestError.command("boom")
-        store.setCommentDraft("Fix the test", of: 7)
 
-        store.send(.requestChanges, on: 7)
+        store.send(.requestChanges, text: "Fix the test", on: 7)
         try await waitUntil { store.busyComments.isEmpty && harness.lastActivity?.outcome == .failure }
 
         #expect(harness.spies.codeHost.calls.last == .requestChanges(iid: 7, body: "Fix the test", repository: remote))
@@ -382,12 +413,21 @@ import DevHubTestSupport
     }
 
     @Test func anEmptyDraftSendsNothing() {
-        store.setCommentDraft("   ", of: 7)
-
-        store.send(.comment, on: 7)
+        store.send(.comment, text: "   ", on: 7)
 
         #expect(store.busyComments.isEmpty)
+        #expect(store.commentDrafts.isEmpty)
         #expect(harness.spies.codeHost.calls.isEmpty)
+    }
+
+    @Test func aSavedDraftComesBackAndAnEmptyOneIsForgotten() {
+        store.setCommentDraft("Half a thought", of: 7)
+        #expect(store.review(of: 7).commentDraft == "Half a thought")
+        #expect(store.review(of: 8).commentDraft == "")
+
+        store.setCommentDraft("", of: 7)
+
+        #expect(store.commentDrafts[7] == nil)
     }
 
     @Test func aLineCommentSendsThePositionAndTheHeadCommit() async throws {
@@ -397,8 +437,7 @@ import DevHubTestSupport
         #expect(store.review(of: 7).lineComment?.lineID == 2)
         #expect(store.review(of: 8).lineComment == nil)
 
-        store.setLineCommentText(" Rename this ")
-        store.sendLineComment(headSHA: "abc123")
+        store.sendLineComment(text: " Rename this ", headSHA: "abc123")
         try await waitUntil { store.isSendingLineComment == false && harness.spies.codeHost.calls.count == 5 }
 
         let comment = PullRequestLineComment(path: "a.swift", oldPath: "a.swift", newLine: 4, oldLine: nil, body: "Rename this", headSHA: "abc123")
@@ -411,14 +450,24 @@ import DevHubTestSupport
         script()
         harness.spies.codeHost.actionError = PullRequestError.command("boom")
         store.startLineComment(path: "a.swift", oldPath: "a.swift", lineID: 2, newLine: 4, oldLine: nil, of: 7)
-        store.setLineCommentText("Why?")
 
-        store.sendLineComment(headSHA: nil)
+        store.sendLineComment(text: "Why?", headSHA: nil)
         try await waitUntil { store.isSendingLineComment == false && harness.lastActivity?.outcome == .failure }
         #expect(store.lineComment?.text == "Why?")
 
         store.cancelLineComment()
         #expect(store.lineComment == nil)
+    }
+
+    @Test func aSavedLineTextStaysWithItsOwnLine() {
+        store.startLineComment(path: "a.swift", oldPath: "a.swift", lineID: 2, newLine: 4, oldLine: nil, of: 7)
+
+        store.setLineCommentText("Why?", path: "a.swift", lineID: 2, of: 7)
+        store.setLineCommentText("Other line", path: "a.swift", lineID: 3, of: 7)
+        store.setLineCommentText("Other file", path: "b.swift", lineID: 2, of: 7)
+        store.setLineCommentText("Other request", path: "a.swift", lineID: 2, of: 8)
+
+        #expect(store.lineComment?.text == "Why?")
     }
 
     @Test func aLineWithoutNumbersCannotBeCommented() {
@@ -491,6 +540,22 @@ import DevHubTestSupport
         #expect(store.expandedFiles(of: 7) == ["a.swift"])
         #expect(store.focus(of: 7) == nil)
         try await waitUntil { store.review(of: 7).fileContents["a.swift"] == ["a", "b"] }
+    }
+
+    @Test func theWholeFileIsAnalyzedBeforeItShows() async throws {
+        let file = PullRequestFileDiff(oldPath: "a.swift", path: "a.swift", kind: .modified, additions: 1, deletions: 1, diff: GitDiff(lines: ["@@ -1,1 +1,1 @@", "-a", "+A"], droppedLines: 0, isBinary: false), isTooLarge: false)
+        script()
+        harness.spies.codeHost.diffsResult = .success([file])
+        await store.load(7)
+        harness.spies.codeHost.fileContentResult = .success("A\nb\n")
+
+        store.toggleFullFile("a.swift", of: summary)
+        try await waitUntil { store.review(of: 7).fileContents["a.swift"] == ["A", "b"] }
+
+        let expanded = DiffContextExpansion.expanded(file, fileLines: ["A", "b"])
+        #expect(expanded.diff.lines == ["@@ -1,2 +1,2 @@", "-a", "+A", " b"])
+        #expect(store.memo(of: 7).missingAnalyses(in: [expanded]).isEmpty)
+        #expect(PullRequestFileRowMapper.shown(file, review: store.review(of: 7)) == expanded)
     }
 
     @Test func aFailedFileReadIsLoggedAndTheFileStaysFolded() async throws {
@@ -859,9 +924,7 @@ import DevHubTestSupport
         script()
         harness.spies.codeHost.diffsResult = .success(edited("+x"))
         await store.load(7)
-        store.setCommentDraft("Looks good", of: 7)
-
-        store.send(.comment, on: 7)
+        store.send(.comment, text: "Looks good", on: 7)
         try await waitUntil { store.busyComments.isEmpty && store.isLoaded(7) }
         let afterComment = store.review(of: 7)
         harness.spies.codeHost.diffsResult = .success(edited("+x2"))

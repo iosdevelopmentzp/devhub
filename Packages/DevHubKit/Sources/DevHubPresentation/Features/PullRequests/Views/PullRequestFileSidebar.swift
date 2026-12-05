@@ -4,15 +4,15 @@ import DevHubUI
 struct PullRequestFileSidebar: View {
     let model: PullRequestFileSidebarModel?
     let selectedID: String?
-    @Binding var query: String
     let actions: PullRequestDetailActions
     let onSelect: (String) -> Void
 
+    @State private var query = ""
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let model {
+            if let model = model.map({ PullRequestFileSidebarMapper.filtered($0, query: query) }) {
                 header(model)
                 Divider()
                 list(model)
@@ -81,6 +81,7 @@ struct PullRequestFileSidebar: View {
                         PullRequestFileSidebarRow(model: row, isSelected: row.id == selectedID, actions: actions) {
                             onSelect(row.id)
                         }
+                        .equatable()
                     }
                 }
                 .padding(.vertical, 4)
@@ -104,7 +105,7 @@ struct PullRequestFileSidebar: View {
 }
 
 #Preview {
-    PullRequestFileSidebar(model: .preview, selectedID: PullRequestFileSidebarRowModel.preview.id, query: .constant(""), actions: .preview, onSelect: { _ in })
+    PullRequestFileSidebar(model: .preview, selectedID: PullRequestFileSidebarRowModel.preview.id, actions: .preview, onSelect: { _ in })
         .previewEnvironment()
         .frame(width: 280, height: 400)
 }

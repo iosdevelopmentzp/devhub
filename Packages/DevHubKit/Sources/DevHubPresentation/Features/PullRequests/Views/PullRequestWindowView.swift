@@ -23,7 +23,6 @@ struct PullRequestWindowView: View {
 
     @State private var isPickingLaunch = false
     @State private var selectedFileID: String?
-    @State private var fileQuery = ""
     @FocusState private var isFindFocused: Bool
 
     static let sidebarWidth: CGFloat = 280
@@ -33,11 +32,12 @@ struct PullRequestWindowView: View {
         let detailActions = detailActions
         ScrollViewReader { proxy in
             HStack(spacing: 0) {
-                PullRequestFileSidebar(model: sidebar(details), selectedID: selectedFileID, query: $fileQuery, actions: detailActions) { id in
+                PullRequestFileSidebar(model: sidebar(details), selectedID: selectedFileID, actions: detailActions) { id in
                     selectedFileID = id
                     detailStore.revealFile(id, of: summary.id)
                 }
                 .frame(width: Self.sidebarWidth)
+                .frame(minHeight: 0, maxHeight: .infinity)
                 Divider()
                 VStack(spacing: 0) {
                     if case .loaded(let loaded) = details.content {
@@ -54,7 +54,7 @@ struct PullRequestWindowView: View {
                 selectedFileID = focus.path
             }
         }
-        .frame(minWidth: 1_000, minHeight: 560)
+        .frame(minWidth: 1_000, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
         .background(Theme.surface)
         .background {
             VStack {
@@ -125,7 +125,7 @@ struct PullRequestWindowView: View {
 
     private func sidebar(_ details: PullRequestDetailsModel) -> PullRequestFileSidebarModel? {
         guard case .loaded(let loaded) = details.content else { return nil }
-        return PullRequestFileSidebarMapper.model(for: loaded, query: fileQuery)
+        return PullRequestFileSidebarMapper.model(for: loaded)
     }
 
     private var context: PullRequestRowContext {
@@ -157,14 +157,16 @@ struct PullRequestWindowView: View {
     }
 
     private var details: PullRequestDetailsModel {
-        PullRequestDetailsMapper.model(
-            summary: current,
-            details: detailStore.details[summary.id],
-            diffs: detailStore.diffs[summary.id],
-            error: detailStore.errors[summary.id],
-            review: detailStore.review(of: summary.id),
-            context: context
-        )
+        RenderBench.measureMapper {
+            PullRequestDetailsMapper.model(
+                summary: current,
+                details: detailStore.details[summary.id],
+                diffs: detailStore.diffs[summary.id],
+                error: detailStore.errors[summary.id],
+                review: detailStore.review(of: summary.id),
+                context: context
+            )
+        }
     }
 }
 

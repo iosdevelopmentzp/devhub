@@ -45,7 +45,11 @@ package extension MockData {
         ]
     )
 
-    static let pullRequestDiffs: [PullRequestFileDiff] = [
+    static var pullRequestDiffs: [PullRequestFileDiff] {
+        benchDiffs ?? samplePullRequestDiffs
+    }
+
+    static let samplePullRequestDiffs: [PullRequestFileDiff] = [
         PullRequestFileDiff(
             oldPath: "ExampleUI/Calls/CallPresenter.swift",
             path: "ExampleUI/Calls/CallPresenter.swift",

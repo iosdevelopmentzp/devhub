@@ -2,6 +2,7 @@ import Foundation
 import DevHubDomain
 
 struct PullRequestDetailActions {
+    let request: PullRequestSummary?
     let toggleFile: (_ fileID: PullRequestFileDiff.ID) -> Void
     let toggleViewed: (_ fileID: PullRequestFileDiff.ID) -> Void
     let expandAllFiles: (_ fileIDs: Set<PullRequestFileDiff.ID>) -> Void
@@ -34,10 +35,10 @@ struct PullRequestDetailActions {
     let resolveThread: (_ threadID: ReviewThread.ID) -> Void
     let reply: (_ threadID: ReviewThread.ID, _ body: String) -> Void
     let setCommentDraft: (_ text: String) -> Void
-    let sendComment: (_ kind: PullRequestDetailStore.CommentKind) -> Void
+    let sendComment: (_ kind: PullRequestDetailStore.CommentKind, _ text: String) -> Void
     let startLineComment: (_ path: String, _ oldPath: String, _ line: DiffLineModel) -> Void
-    let setLineCommentText: (_ text: String) -> Void
-    let sendLineComment: () -> Void
+    let setLineCommentText: (_ text: String, _ path: String, _ lineID: Int) -> Void
+    let sendLineComment: (_ text: String) -> Void
     let cancelLineComment: () -> Void
     let toggleJobLog: (_ jobID: String) -> Void
     let toggleJobDetails: (_ key: String) -> Void
@@ -65,6 +66,7 @@ struct PullRequestDetailActions {
     let retry: () -> Void
 
     static let preview = PullRequestDetailActions(
+        request: nil,
         toggleFile: { _ in },
         toggleViewed: { _ in },
         expandAllFiles: { _ in },
@@ -97,10 +99,10 @@ struct PullRequestDetailActions {
         resolveThread: { _ in },
         reply: { _, _ in },
         setCommentDraft: { _ in },
-        sendComment: { _ in },
+        sendComment: { _, _ in },
         startLineComment: { _, _, _ in },
-        setLineCommentText: { _ in },
-        sendLineComment: {},
+        setLineCommentText: { _, _, _ in },
+        sendLineComment: { _ in },
         cancelLineComment: {},
         toggleJobLog: { _ in },
         toggleJobDetails: { _ in },
@@ -130,6 +132,7 @@ struct PullRequestDetailActions {
 
     var withoutWindow: PullRequestDetailActions {
         PullRequestDetailActions(
+            request: request,
             toggleFile: toggleFile,
             toggleViewed: toggleViewed,
             expandAllFiles: expandAllFiles,
@@ -212,6 +215,7 @@ extension PullRequestDetailActions {
     ) -> PullRequestDetailActions {
         let id = summary.id
         return PullRequestDetailActions(
+            request: summary,
             toggleFile: { detailStore.toggleFile($0, of: id) },
             toggleViewed: { detailStore.toggleViewed($0, of: id) },
             expandAllFiles: { detailStore.expandAllFiles($0, of: id) },
@@ -246,12 +250,12 @@ extension PullRequestDetailActions {
             resolveThread: { detailStore.resolveThread($0, of: id) },
             reply: { detailStore.reply($1, to: $0, of: id) },
             setCommentDraft: { detailStore.setCommentDraft($0, of: id) },
-            sendComment: { detailStore.send($0, on: id) },
+            sendComment: { detailStore.send($0, text: $1, on: id) },
             startLineComment: { path, oldPath, line in
                 detailStore.startLineComment(path: path, oldPath: oldPath, lineID: line.id, newLine: line.newNumber, oldLine: line.oldNumber, of: id)
             },
-            setLineCommentText: { detailStore.setLineCommentText($0) },
-            sendLineComment: { detailStore.sendLineComment(headSHA: summary.headSHA) },
+            setLineCommentText: { detailStore.setLineCommentText($0, path: $1, lineID: $2, of: id) },
+            sendLineComment: { detailStore.sendLineComment(text: $0, headSHA: summary.headSHA) },
             cancelLineComment: { detailStore.cancelLineComment() },
             toggleJobLog: { detailStore.toggleJobLog($0) },
             toggleJobDetails: { detailStore.toggleJobDetails($0) },

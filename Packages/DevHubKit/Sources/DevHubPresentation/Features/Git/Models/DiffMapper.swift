@@ -12,37 +12,24 @@ enum DiffMapper {
 
     static func model(for diff: GitDiff?, language: SyntaxLanguage?, memo: DiffSyntaxMemo?) -> DiffModel {
         guard let diff else { return .loading }
-        if diff.isBinary {
-            return .note("Binary file, no text diff")
-        }
-        if diff.lines.allSatisfy(\.isEmpty) {
-            return .note("No text changes. Only the file mode or an empty file changed.")
+        if let note = note(for: diff) {
+            return .note(note)
         }
         let hunkLines = hunkLines(of: diff)
-        var lines = zip(hunkLines, DiffLineNumbering.numbers(for: hunkLines)).enumerated().map { offset, pair in
-            line(id: offset, text: pair.0, numbers: pair.1)
+        let tokens = language.map { memo?.tokens(forHunkLines: hunkLines, language: $0) ?? DiffSyntaxPolicy.tokens(forHunkLines: hunkLines, language: $0) } ?? []
+        let analysis = DiffAnalysis(numbers: DiffLineNumbering.numbers(for: hunkLines), emphasis: DiffAnalysisPolicy.emphasis(in: hunkLines), language: language, tokens: tokens)
+        return lines(hunkLines, analysis: analysis, isColored: language != nil, droppedLines: diff.droppedLines)
+    }
+
+    static func model(for diff: GitDiff, analysis: DiffAnalysis, isColored: Bool) -> DiffModel {
+        if let note = note(for: diff) {
+            return .note(note)
         }
-        for pair in DiffLineEmphasis.pairs(in: hunkLines) {
-            guard let ranges = DiffLineEmphasis.ranges(removed: String(hunkLines[pair.removed].dropFirst()), added: String(hunkLines[pair.added].dropFirst())) else { continue }
-            lines[pair.removed].emphasis = ranges.removed.map { ($0.lowerBound + 1)..<($0.upperBound + 1) }
-            lines[pair.added].emphasis = ranges.added.map { ($0.lowerBound + 1)..<($0.upperBound + 1) }
-        }
-        if let language {
-            let tokens = memo?.tokens(forHunkLines: hunkLines, language: language) ?? DiffSyntaxPolicy.tokens(forHunkLines: hunkLines, language: language)
-            for index in lines.indices where hunkLines[index].hasPrefix("@@") == false {
-                lines[index].syntax = DiffSyntaxMapper.spans(for: tokens[index])
-                lines[index].hasSyntaxColors = true
-                if lines[index].tint != nil {
-                    lines[index].backgroundOpacity = syntaxBackgroundOpacity
-                }
-            }
-        }
-        return .lines(lines, droppedNote: diff.droppedLines > 0 ? "… \(diff.droppedLines) more lines not shown" : nil)
+        return lines(hunkLines(of: diff), analysis: analysis, isColored: isColored, droppedLines: diff.droppedLines)
     }
 
     static func hunkLines(of diff: GitDiff) -> [String] {
-        let headerEnd = diff.lines.firstIndex { $0.hasPrefix("@@") } ?? 0
-        return Array(diff.lines[headerEnd...])
+        DiffAnalysisPolicy.hunkLines(of: diff)
     }
 
     static func shownText(_ text: String) -> String {
@@ -61,5 +48,34 @@ enum DiffMapper {
             return DiffLineModel(id: id, text: shown, tint: .red, foregroundOpacity: 0.9, backgroundOpacity: 0.08, oldNumber: numbers.old, newNumber: nil)
         }
         return DiffLineModel(id: id, text: shown, tint: nil, foregroundOpacity: 0.8, backgroundOpacity: 0, oldNumber: numbers.old, newNumber: numbers.new)
+    }
+
+    private static func note(for diff: GitDiff) -> String? {
+        if diff.isBinary {
+            return "Binary file, no text diff"
+        }
+        if diff.lines.allSatisfy(\.isEmpty) {
+            return "No text changes. Only the file mode or an empty file changed."
+        }
+        return nil
+    }
+
+    private static func lines(_ hunkLines: [String], analysis: DiffAnalysis, isColored: Bool, droppedLines: Int) -> DiffModel {
+        var lines = zip(hunkLines, analysis.numbers).enumerated().map { offset, pair in
+            line(id: offset, text: pair.0, numbers: pair.1)
+        }
+        for (index, ranges) in analysis.emphasis where lines.indices.contains(index) {
+            lines[index].emphasis = ranges
+        }
+        if isColored, analysis.tokens.count == lines.count {
+            for index in lines.indices where hunkLines[index].hasPrefix("@@") == false {
+                lines[index].syntax = DiffSyntaxMapper.spans(for: analysis.tokens[index])
+                lines[index].hasSyntaxColors = true
+                if lines[index].tint != nil {
+                    lines[index].backgroundOpacity = syntaxBackgroundOpacity
+                }
+            }
+        }
+        return .lines(lines, droppedNote: droppedLines > 0 ? "… \(droppedLines) more lines not shown" : nil)
     }
 }

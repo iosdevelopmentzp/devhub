@@ -4,7 +4,7 @@ import DevHubUI
 
 enum ReviewThreadRowMapper {
 
-    static func model(for thread: ReviewThread, diffs: [PullRequestFileDiff], webURL: URL?, isBusy: Bool) -> ReviewThreadRowModel {
+    static func model(for thread: ReviewThread, diffs: [PullRequestFileDiff], webURL: URL?, isBusy: Bool, memo: PullRequestDetailsMemo?) -> ReviewThreadRowModel {
         let fullLocation = thread.filePath.map { path in thread.line.map { "\(path):\($0)" } ?? path }
         let shortLocation = thread.filePath.map { path in
             let name = (path as NSString).lastPathComponent
@@ -16,9 +16,9 @@ enum ReviewThreadRowMapper {
             timeText: thread.createdAt?.relativeDescription,
             location: shortLocation,
             locationHint: fullLocation,
-            body: CommentText.attributed(thread.body),
+            body: attributed(thread.body, memo: memo),
             repliesText: repliesText(thread.replyCount),
-            replies: thread.replies.enumerated().map { PullRequestNoteModel(id: $0.offset, author: $0.element.author, timeText: $0.element.createdAt?.relativeDescription, body: CommentText.attributed($0.element.body)) },
+            replies: thread.replies.enumerated().map { PullRequestNoteModel(id: $0.offset, author: $0.element.author, timeText: $0.element.createdAt?.relativeDescription, body: attributed($0.element.body, memo: memo)) },
             filePath: thread.filePath,
             line: thread.line,
             isOnOldLine: thread.isOnOldLine,
@@ -26,6 +26,10 @@ enum ReviewThreadRowMapper {
             noteURL: noteURL(thread, webURL: webURL),
             isBusy: isBusy
         )
+    }
+
+    private static func attributed(_ text: String, memo: PullRequestDetailsMemo?) -> AttributedString {
+        memo?.attributed(text) ?? CommentText.attributed(text)
     }
 
     private static func canShowInDiff(_ thread: ReviewThread, diffs: [PullRequestFileDiff]) -> Bool {

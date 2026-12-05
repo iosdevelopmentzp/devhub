@@ -9,7 +9,8 @@ import Testing
             for: ReviewThread(id: "1", noteID: 11, author: "sam", body: "Move", filePath: "App/Login.swift", line: 12, isOnOldLine: false, replies: [PullRequestNote(author: "me", body: "Done"), PullRequestNote(author: "sam", body: "Thanks")]),
             diffs: [login],
             webURL: webURL,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         #expect(model == ReviewThreadRowModel(
@@ -38,7 +39,8 @@ import Testing
             for: ReviewThread(id: "1", noteID: nil, author: "sam", body: "  Rename `x`.\n\nIt is **unclear**.  ", filePath: nil, line: nil, isOnOldLine: false, replies: []),
             diffs: [],
             webURL: nil,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         #expect(String(model.body.characters) == "Rename x.\n\nIt is unclear.")
@@ -51,7 +53,8 @@ import Testing
             for: ReviewThread(id: "1", noteID: nil, author: "sam", body: "Move", createdAt: Date(timeIntervalSinceNow: -3_600), filePath: nil, line: nil, isOnOldLine: false, replies: [PullRequestNote(author: "me", body: "Done", createdAt: .now)]),
             diffs: [],
             webURL: nil,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         #expect(model.timeText?.isEmpty == false)
@@ -63,7 +66,8 @@ import Testing
             for: ReviewThread(id: "1", noteID: nil, author: "sam", body: "Move", filePath: nil, line: nil, isOnOldLine: false, replies: [PullRequestNote(author: "me", body: "Done")]),
             diffs: [login],
             webURL: webURL,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         #expect(model.location == nil)
@@ -78,7 +82,8 @@ import Testing
             for: ReviewThread(id: "1", noteID: nil, author: "sam", body: "Move", filePath: "App/Login.swift", line: nil, isOnOldLine: false, replies: []),
             diffs: [login],
             webURL: webURL,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         #expect(model.location == "Login.swift")
@@ -91,7 +96,8 @@ import Testing
             for: ReviewThread(id: "1", noteID: nil, author: "sam", body: "Move", filePath: "App/Old.swift", line: 3, isOnOldLine: false, replies: []),
             diffs: [login],
             webURL: webURL,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         #expect(model.canShowInDiff == false)
@@ -102,7 +108,8 @@ import Testing
             for: ReviewThread(id: "1", noteID: nil, author: "sam", body: "Move", filePath: "App/Login.swift", line: 99, isOnOldLine: false, replies: []),
             diffs: [login],
             webURL: webURL,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         #expect(model.canShowInDiff == false)

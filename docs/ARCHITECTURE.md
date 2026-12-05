@@ -177,7 +177,7 @@ DevHubUI imports nothing from the package (SwiftUI, AppKit, Foundation, Observat
 plain values: `FolderPicker.chooseFolder(directory:prompt:message:)` takes a `URL` and two strings. Components:
 `RowContainer`, `InlineConfirmation`, `ListState`, `ListMessage`, `ToolbarBar`, `ListSectionHeader`,
 `LinkButtonStyle`, `FieldLabel`, `Tag`, `ModelTag`, `TagModel`, `IconTile`, `IconButton`, `OverflowMenu`,
-`PanelCard`, `SectionHeader`, `SearchField`, `StatusDot`, `ActionBar`, `FlowLayout`. Formatters in `Formatters/`.
+`PanelCard`, `SectionHeader`, `SearchField`, `StatusDot`, `ActionBar`, `FlowLayout`, `StableHeight`. Formatters in `Formatters/`.
 The UI rules are in `/ui-components`.
 
 ## 7. Composition

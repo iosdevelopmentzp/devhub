@@ -54,13 +54,15 @@ import Testing
             for: ReviewThread(id: "t1", noteID: 1, author: "sam", body: "Rename x.\nIt is unclear.", filePath: "App/Login/a.swift", line: 1, isOnOldLine: false, replies: []),
             diffs: [],
             webURL: nil,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
         let elsewhere = ReviewThreadRowMapper.model(
             for: ReviewThread(id: "t2", noteID: 2, author: "kim", body: "Other file", filePath: "Other.swift", line: 1, isOnOldLine: false, replies: []),
             diffs: [],
             webURL: nil,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         let open = PullRequestFileRowMapper.model(for: file(.modified), review: review(expanded: true, openThreads: ["t1"]), threads: [thread, elsewhere], layout: .unified, words: .gitLab, syntaxColors: false)
@@ -82,7 +84,8 @@ import Testing
             for: ReviewThread(id: "t1", noteID: 1, author: "sam", body: "Old", filePath: "App/Login/a.swift", line: 40, isOnOldLine: false, replies: []),
             diffs: [],
             webURL: nil,
-            isBusy: false
+            isBusy: false,
+            memo: nil
         )
 
         let model = PullRequestFileRowMapper.model(for: file(.modified), review: review(expanded: true), threads: [thread], layout: .unified, words: .gitLab, syntaxColors: false)
@@ -101,6 +104,24 @@ import Testing
         }
         #expect(lines.map(\.findRanges) == [[], [1..<2]])
         #expect(lines.map(\.currentFindRange) == [nil, 1..<2])
+    }
+
+    @Test func theMemoGivesTheSameRowAsAFreshBuild() throws {
+        var plain = review(expanded: true)
+        plain.fullFiles = ["App/Login/a.swift"]
+        plain.fileContents = ["App/Login/a.swift": ["x", "y"]]
+        var cached = plain
+        cached.memo = PullRequestDetailsMemo()
+
+        let fresh = PullRequestFileRowMapper.model(for: file(.modified), review: plain, threads: [], layout: .unified, words: .gitLab, syntaxColors: true)
+        let first = PullRequestFileRowMapper.model(for: file(.modified), review: cached, threads: [], layout: .unified, words: .gitLab, syntaxColors: true)
+        let second = PullRequestFileRowMapper.model(for: file(.modified), review: cached, threads: [], layout: .unified, words: .gitLab, syntaxColors: true)
+
+        #expect(first == fresh)
+        #expect(second == fresh)
+        let diff = try #require(first.diff)
+        #expect(PullRequestDiffFixture.lines(of: diff)?.count == 3)
+        #expect(PullRequestDiffFixture.storage(of: diff) == second.diff.flatMap(PullRequestDiffFixture.storage(of:)))
     }
 
     private func review(
@@ -144,13 +165,13 @@ import Testing
         let composer = PullRequestFileRowMapper.lineComposer(review: state, path: "App/Login/a.swift")
         #expect(composer?.lineID == 3)
         #expect(composer?.placeholder == "Comment on removed line 12…")
-        #expect(composer?.canSend == false)
+        #expect(composer?.text == " ")
+        #expect(composer?.canSend(" ") == false)
+        #expect(composer?.canSend("Why?") == true)
         #expect(PullRequestFileRowMapper.lineComposer(review: state, path: "Other.swift") == nil)
 
-        state.lineComment?.text = "Why?"
-        #expect(PullRequestFileRowMapper.lineComposer(review: state, path: "App/Login/a.swift")?.canSend == true)
         state.isLineCommentBusy = true
-        #expect(PullRequestFileRowMapper.lineComposer(review: state, path: "App/Login/a.swift")?.canSend == false)
+        #expect(PullRequestFileRowMapper.lineComposer(review: state, path: "App/Login/a.swift")?.canSend("Why?") == false)
         #expect(PullRequestFileRowMapper.model(for: file(.modified), review: review(expanded: false), threads: [], layout: .unified, words: .gitLab, syntaxColors: false).lineComposer == nil)
     }
 

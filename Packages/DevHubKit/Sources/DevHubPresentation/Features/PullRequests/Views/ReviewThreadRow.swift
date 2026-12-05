@@ -82,23 +82,8 @@ struct ReviewThreadRow: View {
                     }
                 }
                 if isReplying {
-                    HStack(alignment: .top, spacing: 6) {
-                        TextField("Reply…", text: $replyText, axis: .vertical)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.caption)
-                            .lineLimit(1...6)
-                        Button("Send") {
-                            onReply(replyText)
-                            replyText = ""
-                            isReplying = false
-                        }
-                        .controlSize(.small)
-                        .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        Button("Cancel") {
-                            replyText = ""
-                            isReplying = false
-                        }
-                        .controlSize(.small)
+                    StableHeight {
+                        replyField
                     }
                     .padding(.top, 4)
                 }
@@ -111,6 +96,27 @@ struct ReviewThreadRow: View {
             } else {
                 threadActions
             }
+        }
+    }
+
+    private var replyField: some View {
+        HStack(alignment: .top, spacing: 6) {
+            TextField("Reply…", text: $replyText, axis: .vertical)
+                .textFieldStyle(.roundedBorder)
+                .font(.caption)
+                .lineLimit(1...6)
+            Button("Send") {
+                onReply(replyText)
+                replyText = ""
+                isReplying = false
+            }
+            .controlSize(.small)
+            .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Cancel") {
+                replyText = ""
+                isReplying = false
+            }
+            .controlSize(.small)
         }
     }
 
