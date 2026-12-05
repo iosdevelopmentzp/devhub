@@ -334,3 +334,4 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 | `2a82083` | Phase 6: Utils sub-tabs and one tool catalog, Tickets with a details page, Compress Video and Disk rows, Settings as cards with anchor chips; decision 103. Bench put off. |
 | `3b6a515` | Phase 5: Logs and Network on the blocks of phase 1; the Logs toolbar folds into two rows instead of widening the screen. Bench put off. |
 | `6e309ff` | Phase 3a: the AI launch core of ADR 025. |
+| `2112a85` | Phase 7: the work context and the header chip of ADR 023 step 2. |
