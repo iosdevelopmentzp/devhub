@@ -12,12 +12,14 @@ All paths are under `Packages/DevHubKit/` when they start with `Sources/` or `Te
 |---|---|---|---|---|---|
 | 0 | Recompute in the request window and the bench switches (ADR 021, another session) | `perf/pr-review-recompute` | — | — | — |
 | 1 | Foundation | `ui/foundation` | 0 | yes | medium |
+| 1a | AI launch block (ADR 025) | `ui/ai-launch-block` | 1 | no | small |
 | 2 | Shell | `ui/shell` | 1, ADR 024 | no | medium |
 | 3 | Branch status source (ADR 023 step 1) | `ui/branch-status` | 1 | yes | medium |
+| 3a | AI launch core (ADR 025) | `ui/ai-launch-core` | 1a, 3 | yes | medium |
 | 4 | Worktrees, AI, Notifications | `ui/worktrees-ai-notifications` | 1 | no | small |
 | 5 | Logs and Network | `ui/logs-network` | 1 | no | small |
 | 6 | Utils, Tickets, Disk, Settings | `ui/utils-settings` | 1 | no | medium |
-| 7 | Work context and the header chip (ADR 023 step 2) | `ui/work-context` | 2, 3, 4 | yes | large |
+| 7 | Work context and the header chip (ADR 023 step 2) | `ui/work-context` | 2, 3, 3a, 4 | yes | large |
 | 8 | Build source (ADR 023 step 3) | `ui/build-source` | 7 | yes | medium |
 | 9 | Home, scripts, custom tabs | `ui/home` | 7 | no | medium |
 | 10 | Git | `ui/git` | 7 | no | large |
@@ -27,8 +29,9 @@ All paths are under `Packages/DevHubKit/` when they start with `Sources/` or `Te
 | 14 | View mode in Git (ADR 023 step 4) | `ui/branch-peek` | 10 | yes | medium |
 | 15 | Watch `HEAD`, toast (ADR 023 step 5) | `ui/head-watch` | 8 | yes | small |
 | 16 | Launch source, AI tag, menu bar (ADR 023 step 6) | `ui/launch-source` | 4, 5, 6, 13, 15 | yes | small |
+| 16a | AI launch: later touchpoints and Settings (ADR 025) | `ui/ai-launch-points` | 16 | no | medium |
 | 17 | Diff view on AppKit | `perf/diff-appkit` | 10, 12 | no | large |
-| 18 | Clean-up | `ui/cleanup` | 9 to 16 | no | small |
+| 18 | Clean-up | `ui/cleanup` | 9 to 16a | no | small |
 
 Size counts the files a phase changes, tests included: small is up to 20, medium is 20 to 50, large is more than 50.
 
@@ -37,27 +40,44 @@ Size counts the files a phase changes, tests included: small is up to 20, medium
 | Wave | Phases at the same time |
 |---|---|
 | 1 | 1 |
-| 2 | 2, 3, 4, 5, 6 |
+| 2 | 2, 3, 4, 5, 6, 1a; then 3a when 1a and 3 are in `main` (phases 2, 4, 5 and 6 may still run) |
 | 3 | 7 (phases 5 and 6 may still run) |
 | 4 | 8, 9, 10, 11, 12 |
 | 5 | 13, 14 |
 | 6 | 15 |
 | 7 | 16 |
-| 8 | 17, 18 |
+| 8 | 16a, 17 |
+| 9 | 18 |
 
 Two rules make the waves safe:
 
 1. **No shared files.** Two phases of one wave never edit the same source file. Each brief lists its folders. A file outside the list is not edited.
-2. **One wiring phase at a time.** The wiring files join every feature: `Ports`, `UseCases`, `Ports.live(shell:)`, `Ports.mock()`, `PortSpies`, `Ports.spies()`, `MockData`, `PresentationAssembly` and its extensions, `View+Inject.swift`, `StoreHarness`, `AppEvent`, `AppActions`, `DebugLaunch`. Only a phase with "Wiring: yes" edits them, and two such phases never run at the same time. Their order is 1, 3, 7, 8, 14, 15, 16. Phase 15 may come before phase 14 when the Git screen is late.
+2. **One wiring phase at a time.** The wiring files join every feature: `Ports`, `UseCases`, `Ports.live(shell:)`, `Ports.mock()`, `PortSpies`, `Ports.spies()`, `MockData`, `PresentationAssembly` and its extensions, `View+Inject.swift`, `StoreHarness`, `AppEvent`, `AppActions`, `DebugLaunch`. Only a phase with "Wiring: yes" edits them, and two such phases never run at the same time. Their order is 1, 3, 3a, 7, 8, 14, 15, 16. Phase 15 may come before phase 14 when the Git screen is late.
 
 Why some phases wait:
 
 - Everything waits for phase 1: every screen uses its tokens and blocks.
 - Phase 2 waits for the command line (ADR 024, branch `feat/command-line`, another session): it changes the palette and the header first, and phase 2 builds on top of it.
 - Phase 7 waits for phase 2 (the chip goes into the new header), for phase 3 (the chip shows the branch status) and for phase 4 (it adds "active" to the new worktree row).
+- Phase 3a (the AI launch core, ADR 025) takes the wiring slot between phase 3 and phase 7, so phase 7 waits for it too. In return phases 7, 9, 10, 11, 12, 13 and 16 place the AI launch button in the views that they rebuild anyway, and no screen is edited twice.
+- Phase 16a waits for phase 16: by then every screen phase is in `main`, so it may edit their views. It edits no diff view, so it runs next to phase 17. Phase 18 waits for phase 16a.
 - The headers of Home (9), Git (10), Pull Requests (11, 12) and the Run bar (13) wait for the context model (3, 7, 8), because they show it.
 - Phase 14 waits for phase 10: the view mode reuses the new Git rows.
 - Phase 17 waits for the request screen (12) and the Git screen (10): both hold the diff view.
+
+### AI launch button (ADR 025)
+
+Accepted by the owner on 2026-12-05. Three phases of the tables above build it, and seven screen phases place its touchpoints.
+
+| # | Phase | Session time |
+|---|---|---|
+| 1a | AI launch block | 30 to 60 minutes |
+| 3a | AI launch core | 3 to 5 hours |
+| 16a | AI launch: later touchpoints and Settings | 2 to 4 hours |
+
+"Session time" is the time of one AI session, an estimate of ADR 025 D11, without the bench and picture runs. The "AI launch" paragraph in the brief of a screen phase adds 15 to 90 minutes to that phase.
+
+No shared files: phase 1a owns the new `AILaunch*` files of `Sources/DevHubUI/` and the two new tokens of `Theme`. Phase 3a owns `Features/AILaunch/`. A screen phase only calls `AILaunchPoint` or `AILaunchMenuItems` from its own views.
 
 ## 2. Rules for every phase
 
@@ -76,7 +96,7 @@ The look of each screen was tried in an experiment on a local branch. The orches
 ### Files
 
 - Edit only the folders of the brief, the tests of those folders, and the documents of the phase.
-- `Sources/DevHubUI/` belongs to phase 1. When a later phase needs a shared block that is missing or wrong, it builds a view in its own folder and names the gap in the report. It does not edit `DevHubUI`.
+- `Sources/DevHubUI/` belongs to phase 1 (and the new `AILaunch*` files in it to phase 1a). When a later phase needs a shared block that is missing or wrong, it builds a view in its own folder and names the gap in the report. It does not edit `DevHubUI`.
 - A new type has the name of its area as a prefix: `HomeSummaryHeader`, `GitSectionBar`, `WorktreeStatusLine`, `PullRequestStatusColumn`. Names such as `StatusLine`, `SectionBar`, `ModelStatusBadge` or `FilterField` are not allowed in a feature folder. In the experiment two parallel packages created the same file in two folders; the prefix makes that impossible.
 - `Tests/DevHubPresentationTests/Mappers/ModelPreviewsTests.swift` is shared. Do not edit it. Check the preview of a new model in the suite of its mapper.
 - `CheckoutBadgeMapper` and `CheckoutBadgeModel` (in `Features/Worktrees/Models/`) are used by Git and by the Run bar. Only phases 7 and 8 change them.
@@ -89,6 +109,16 @@ The look of each screen was tried in an experiment on a local branch. The orches
 - No new dependency, executable or host (`.claude/rules/dependencies.md`).
 - Project rules stay in force: no comments, one top-level type per file, `package` on what another module uses, colours only through `Theme` and `Tint`, hover never changes a layout, destructive actions confirm inline.
 - Sizes only through the tokens of phase 1: `Typo`, `Space`, `Radius`, `Motion`.
+
+### AI launch touchpoints
+
+These rules hold for every phase whose brief has an "AI launch (ADR 025)" paragraph:
+
+- The phase reads `docs/adr/025-ai-launch-button.md` (D2, D3).
+- It places `AILaunchPoint` (a button) or `AILaunchMenuItems` (a row menu) from `Features/AILaunch/` and gives it the touchpoint and the data of the problem. It builds no button, no card and no prompt of its own, and it does not edit `Features/AILaunch/` or `Sources/DevHubUI/`.
+- The data of the problem comes from a mapper of the phase, with a test: which touchpoint a state gives, its count, and when there is no button.
+- The button never changes the layout of a row on hover. In a row it is the icon form inside the hover actions.
+- The UI stays responsive (ADR 025 D10). The button model of a row is a value that the mapper builds when its inputs change; a `body` builds none. A click only sets the launch state; the prompt, the attachments, the redaction and every process run off the main actor in the launch code of phase 3a. The phase starts no read on hover and no timer, and it puts no button into each line of a long list.
 
 ### Tests
 
@@ -207,6 +237,34 @@ One message to the orchestrator: `done`, `blocked` or `question`; the branch and
 
 **Documents.** The component table of the skill `ui-components` (every new block, the tokens, the naming rule); `docs/ARCHITECTURE.md`; `CHANGELOG.md`.
 
+### Phase 1a. AI launch block (ADR 025)
+
+**Branch** `ui/ai-launch-block`. **After** phase 1. **Wiring** no. **Size** small (about 6 new files, 2 changed files, tests).
+
+**Goal.** The button that starts an AI session, as a shared block. No screen uses it yet, so the app does not change.
+
+**Skills.** `ui-components`. Read ADR 025 D2 before the first change.
+
+**Folders.** In `Sources/DevHubUI/` only new files whose name starts with `AILaunch`, and the two new tokens in `Theme`; `Tests/DevHubUITests/`; `.github/skills/ui-components/SKILL.md`.
+
+**Do.**
+
+1. `Theme.ai` (the indigo of `Tint`) and `Theme.aiSoft` (the same at 10 %).
+2. `AILaunchMark`: the `sparkles` symbol with a gradient from `Tint.indigo` to `Tint.pink`; it can pulse.
+3. `AILaunchButton`: a split capsule. The left part has the mark and the label and runs `onLaunch`. The right part has the tool name and a chevron and runs `onOptions`. Inputs are plain values: label, short label, tool name, state, hint. ⌥-click on the left part runs `onOptions`.
+4. Forms: `.full`, `.short`, `.icon` (an `IconButton` with the mark). A pure rule `AILaunchButtonFit` picks the form from the free width.
+5. States: ready, preparing (the mark pulses, the label is the progress text, no click), session exists (a blue dot and the resume label), not possible (grey, the reason in the hint).
+6. Hover changes colour and opacity only. The pulse stops when the view leaves the screen.
+7. A `#Preview` with every form and state.
+
+**Tests.** `AILaunchButtonFit` as a table (width to form); the `Theme` tokens in `ThemeTests`.
+
+**Smoothness.** The bench, point 3 against the baseline. The block is in no list yet.
+
+**Pictures.** The preview of the block. No screen changes.
+
+**Documents.** The component table of the skill `ui-components`; `CHANGELOG.md`.
+
 ### Phase 2. Shell
 
 **Branch** `ui/shell`. **After** phase 1 and ADR 024 (the command line) in `main`. **Wiring** no. **Size** medium (about 30 source files).
@@ -268,6 +326,38 @@ The command line of ADR 024 is in `main` when this phase starts, and from then o
 **Pictures.** `git` with the request line and the CI line after a cold start; a preview of `BranchPathView` in the three styles.
 
 **Documents.** `docs/features/git.md` (Reads), `docs/ARCHITECTURE.md` when a rule changes, the skill `data-layer` for the new parser.
+
+### Phase 3a. AI launch core (ADR 025)
+
+**Branch** `ui/ai-launch-core`. **After** phases 1a and 3. **Wiring** yes. **Size** medium (about 45 files with the tests). ADR 025 D4 to D8.
+
+**Goal.** One launch code for every AI session: a prompt in three parts, the files of the problem in a session folder, prompts from the config, a session name, Remote Control, a launch record. The five "Fix with AI" buttons of today keep their look and their place, and already launch through the new code.
+
+**Skills.** `add-use-case`, `data-layer`, `extensions`.
+
+**Folders.** `Sources/DevHubDomain/` (new `AILaunch*`, `AIAttachment*`, `AISession*` files, `Models/Config/AIConfig.swift`, the action `run` model, `Policies/GitSettingsPolicy.swift` for the move of the `ai.commands` rule, `Policies/TerminalCommandPolicy.swift`); `Sources/DevHubData/` (new `AI/FileAISessionFolderRepository.swift`, the config loader and the watcher for `ai.json` and the `ai` folders, `Workspace/ShellWorkspaceOpener.swift`); `Sources/DevHubMocks/`; `Sources/DevHubTestSupport/`; new `Features/AILaunch/`; in `Features/ConfigActions/` only `ConfigActionsStore+Execution.swift` (the `ai` run); in `Shared/AppActions.swift` the AI part; the wiring files; `docs/extensions.md`, `docs/customization.md`, `docs/features/ai.md`, `docs/DEPENDENCIES.md`; the skills `extensions` and `data-layer`.
+
+Not edited: `Features/AI/`, `Features/Tests/`, `Features/Worktrees/`, `Features/Settings/`, `Features/Build/`, `Features/Crashes/`, `Features/PullRequests/`. Other phases own them. A value of a store that the launch needs and that is not readable goes into the report as a gap.
+
+**Do.**
+
+1. cmux: the launch uses `open -a cmux <file>.command`, the default case of `TerminalCommandPolicy`. The check by hand of 2026-12-05 showed that cmux opens a new workspace and runs the file, and that the shell starts in the folder of the file; the file changes to the checkout itself, as `runInTerminal` writes it already (ADR 025 D7). A test of the policy pins the arguments for cmux. Look once at the workspace title of a Claude Code launch with `--name` and write what you saw into ADR 025 D7. The `cmux` command line tool is not used.
+2. Domain: `AILaunchTouchpoint` with every key of ADR 025 D3, priority 2 included, each with its label, its default instruction (D4) and its attachment kinds. `AILaunchRequest`, `AIAttachment`, `AIAttachmentPolicy` (the limits of D5), `AILaunchPromptPolicy`, `AILaunchSettingsPolicy`, `AILaunchCommandPolicy`, `AILaunchRecord`, `AISessionRetentionPolicy`.
+3. Config: `ai.launch`, `ai.prompts`, the `{flags}` placeholder of `ai.commands`, the file `~/.devhub/ai.json`, the files `ai/<key>.md` of each layer. An action `run` of the kind `ai`. `docs/extensions.md` in the same commit as the decoder.
+4. The port `AISessionFolderRepository` and `FileAISessionFolderRepository` under `~/.devhub/sessions/` with an injected root. Every text write passes `LogRedactor`. The config port gets two methods for phase 16a: write a prompt file `ai/<key>.md` into a layer, and remove it. A mock and a spy. `ReviewPromptRepository` stays until phase 18.
+5. `StartAISessionUseCase`: checkout, reads, session folder, command, terminal, record, activity line. A failed step is logged and stops the launch. A long launch is an operation.
+6. `Features/AILaunch/`: `AILaunchStore`, the button and card models with their mappers, `AILaunchPoint`, `AILaunchCard` (the popover of D2), `AILaunchMenuItems`.
+7. `AppActions.fixThreads`, `fixTests`, `fixBuild`, `fixCrash` and `startAISession` build an `AILaunchRequest` and call the use case. The four prompt builders become the fact part and the default instruction of their touchpoints.
+8. The retention rule runs once at app start.
+9. Debug switches for pictures: one opens the launch card of a touchpoint on the mock ports.
+
+**Tests.** As listed in ADR 025 D8: the prompt rule, the attachment rule, the settings rule (three layers, the file against the JSON, the tool order), the command rule (flags per tool, with and without `{flags}` and Remote Control), the retention rule, the repository over a `TemporaryDirectory` (a secret in a log is masked in the file), the use case over spies, the store, the mappers, the decoder of the new config fields, `ConfigActionsStoreTests` for the `ai` run.
+
+**Smoothness.** The bench. The card keeps its prompt text as local state of the field; a key press builds no model of a screen. ADR 025 D10 lists where each part of a launch runs: a click sets "Preparing" on the main actor and nothing else; the prompt text, the attachment list, the join of log lines, `LogRedactor`, the file writes and copies, the config read and the retention run off the main actor; every process goes through `ShellRunner`. Two tests pin it: the repository and shell calls of a launch do not run on the main actor, and the store is in "Preparing" before the first of these calls. By hand: launch `buildErrors` with a build log of 20,000 lines while a list scrolls; the scroll does not stop.
+
+**Pictures.** The launch card on the mock ports for `buildErrors` and `reviewThreads`. The five buttons of today in their old places, unchanged.
+
+**Documents.** `docs/extensions.md` (the `ai` fields, `ai.json`, the `ai` folder, `run.ai`); `docs/customization.md`; `docs/features/ai.md` (session folders, launch records); `docs/DEPENDENCIES.md` (what a launch sends to the AI service: the prompt and the attachments); a decision in `docs/STATUS.md`.
 
 ### Phase 4. Worktrees, AI, Notifications
 
@@ -346,7 +436,7 @@ The command line of ADR 024 is in `main` when this phase starts, and from then o
 
 ### Phase 7. Work context and the header chip
 
-**Branch** `ui/work-context`. **After** phases 2, 3 and 4. **Wiring** yes. **Size** large (60 to 80 files with the tests). ADR 023 step 2 (D1, D5, D6).
+**Branch** `ui/work-context`. **After** phases 2, 3, 3a and 4. **Wiring** yes. **Size** large (60 to 80 files with the tests). ADR 023 step 2 (D1, D5, D6).
 
 **Goal.** One active checkout per project, visible in the header at all times. Home, Git, scripts, the palette and the mark of the Git tab follow it. The choice is saved.
 
@@ -365,6 +455,8 @@ The command line of ADR 024 is in `main` when this phase starts, and from then o
 7. One route for a click on a step of the branch path (in `AppActions`): Changes opens the Changes section of Git, Push the Git tab, Request the request, Checks and Review the details of the request. `BranchPathView` calls it, so phases 9, 10 and 13 add no route of their own.
 8. When the active worktree is removed, the context returns to the main checkout with a line in Recent.
 9. `DEVHUB_GIT_OPS select` keeps working: it sets the context.
+
+**AI launch (ADR 025).** `AILaunchStore` is one more store that takes `WorkContext` in place of `GitStore` as its `CheckoutContext` (step A). The chip menu gets "Start Claude Code Here" and "Start Copilot CLI Here" after "open in Terminal", through `AILaunchMenuItems` with the touchpoint `session`; they start a session without a prompt in the active checkout. A test of the chip mapper lists the two rows.
 
 **Tests.** `WorkContextTests` (the main checkout by default; saved per project; restored; a project change; a removed worktree; the event). `GitStoreTests` (a read on `.checkoutChanged`). The chip mapper (main or worktree, detached, an operation in progress, the menu rows). `ConfigActionsStoreTests` (`DEVHUB_CHECKOUT_PATH` and `DEVHUB_BRANCH` come from the context, also when Git was never opened). `PullRequestLocalStateMapperTests`. The palette mapper (branches after a cold start, the command titles). `AppActions` switch in the active checkout. `TabItemMapper` (the Git dot before Git was opened).
 
@@ -425,6 +517,8 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 8. Custom tabs: `ScreenToolbar` (count on the left, filter on the right), the shared inputs row under it, the actions in the same card grid.
 9. Input fields of a prompt: the label is over the field, because a card is narrow.
 
+**AI launch (ADR 025).** The icon row of the summary header gets the AI mark between Terminal and the host icon: `AILaunchPoint` in the icon form with the touchpoint `session`. A click starts the default tool in the active checkout; the hint names the tool, the terminal and the checkout. A config action with a `run` of the kind `ai` shows the AI mark on its tile and on its script card. The Today line "CI of the base branch failed" gets its button in phase 16a, not here.
+
 **Tests.** The summary mapper. A pure rule for the column counts of both grids by width. The Today mapper (the limit, "Show all"). The script card mapper (the footer text, the tags).
 
 **Smoothness.** The bench. The grids are `LazyVGrid`. A card does not change its size on hover. By hand: a project with 40 scripts, scroll and type in the filter.
@@ -448,6 +542,8 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 3. Action row: Fetch, Pull, Push and "Rebase on base" always with a label; the rest (Force Push, Update base, Stash, Pop Stash and the other icons of today) in "More ▾"; the `git.pills` buttons stay in the row; the icons Terminal, request and browser stay on the right.
 4. Changes: the file list on top, the commit box fixed at the bottom of the tab, over the footer. ⌘↩ works.
 5. Rows of branches, commits, the reflog, stashes and file changes: `Typo`, one `StatusBadge` (current, merged, remote deleted), the rest as `PlainTag`. Hover actions and menus as before.
+
+**AI launch (ADR 025).** The rebase and merge banner of the header gets `AILaunchPoint` with the touchpoint `conflicts` when the operation stopped on files with conflicts: the label "Resolve conflicts", next to Continue and Abort. The data: the operation, the base branch, the list of files with conflicts. No button without such files. `GitHeaderMapper` decides it, with a test (rebase with conflicts, merge with conflicts, an operation without conflicts, no operation).
 
 **Tests.** `GitHeaderMapper` (the facts line; which actions have a label and which go into "More"; the pills stay). The section bar mapper (counts). The row mappers (one status). The step action rule (which actions a step offers).
 
@@ -478,6 +574,8 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 7. The main action of a request (Approve, or Merge when Approve is not there) is solid (`ActionItem.isProminent`). The other actions are plain.
 8. Hover actions, the context menu, `MergeConfirmation` and the launch picker in the row work as before. `NewPullRequestForm` is a `SectionCard`.
 9. The bench learns the panel page: without `DEVHUB_PULL_REQUEST_WINDOW` it measures the details page of the panel, and it adds the blocks `pageOpen` and `pageClose` (ten times each). Add this to the skill `build-and-run`.
+
+**AI launch (ADR 025).** In `PullRequestMenuItems` the menu "Fix Threads with AI" becomes `AILaunchMenuItems` with the touchpoint `reviewThreads`: the first item uses the default tool ("Fix 2 Threads with Claude Code"), then the other tool and "Check First…". The row itself gets no button. The row mapper keeps `canFixThreads` and adds the thread count for the label, with a test.
 
 **Tests.** `PullRequestRowMapper` (the fields of the state column; at most two attention tags and which ones win; the facts line). The status mapper (the ring fraction and tint for passed, failed, running, on hold, no checks; the review mark). The layout rule (list, page or split by width and expanded request). The toolbar fold rule by width. The store rule that Esc closes the page. `BenchSummary` for the new blocks.
 
@@ -517,6 +615,15 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 10. Loading and error states of the details: `SkeletonRows` and `NoticeBar`.
 11. Works as before: "Show in diff", `DEVHUB_REVEAL_FILE`, `DEVHUB_FIND`, ⌥⌘F, a comment on a diff line, Request Changes, Resolve, Reply, job logs, Retry.
 
+**AI launch (ADR 025).** Four touchpoints, all through `AILaunchPoint`:
+
+- `reviewThreads`: the full form in the trailing slot of the Conversation card ("Fix 2 threads"), in place of the "Fix with AI" link of today. Shown when the request is open and has open threads.
+- `reviewThread`: the short form in the footer of a thread, after Reply and before Resolve ("Fix this"); in a thread inside a diff the icon form. The data: the thread, its `file:line`, the diff lines that the thread shows.
+- `ciJob`: the icon form in the hover actions of a failed job row, after log, retry, artifacts and browser. The data: the job, the failed step and its exit code, the failed tests, the flaky mark, the job address, the artifact list that was read.
+- `ciChecks` and `reviewThreads` in the "Needs attention" line: one button for the first reason of the line (failed checks before open threads).
+
+The details mapper builds the data of each touchpoint as a part of its model, kept and built again only when its inputs change (ADR 021). A thread row and a job row read only their own touchpoint data. Tests: which touchpoints a details state gives, the counts in the labels, no `reviewThread` button on a resolved thread, no `ciJob` button on a job that passed or still runs, and no new mapper call per key press (`mapper.commentTyping`).
+
 **Tests.** The details mapper: the items of "Needs attention" and when the section is absent; the fold rule of Checks and its folded text; failed groups first; the counts of the anchor chips. The pipeline stage mapper (the state of a stage from its jobs, the order). The thread mapper (`isOwn`; replies visible up to three; the resolved fold; the place chip). The job row mapper. The existing memo tests of ADR 021 stay green and get cases for every new input of a model part.
 
 **Smoothness.** The full criterion on both sizes, on the request window, and on the panel page when phase 11 is in `main`. A new section adds no mapper call per key press: compare `mapper.commentTyping` and `mapper.filterTyping` with the baseline. When a number is over the budget, find the cause with `sample` before a change of the design.
@@ -546,6 +653,13 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 7. `SimulatorsToolbar` on `ScreenToolbar`, directly over the list: counts · "with apps" · filter · "Remove Apps from All…".
 8. A simulator row: a `StatusDot` that is live for a booted simulator, the name (`Typo.rowTitle`), the version (`Typo.meta`), one `StatusBadge` for the profile. The QA panel, the messaging panel, the identity panel and the app data panel: `SectionCard` and tokens.
 9. The config actions of `simulators.runBar` and `simulators.row` stay in their places.
+
+**AI launch (ADR 025).** Two touchpoints through `AILaunchPoint`, in place of the two "Fix with AI" links of points 5 and 6:
+
+- `buildErrors`: the full form at the end of the line of the failed step of the Build → Install → Launch → Attach chain ("Fix 3 errors"), and the same button in the header of `BuildIssuesList`. Shown when the list has at least one error. The data: scheme, configuration, the checkout that was built, the issues, the build log lines.
+- `crash`: the short form in the crash notice line, before "Details", and the full form in the open details next to Show Stack and Open Report. The data: the crash report, and the branch and commit of that build when the launch record has them (phase 16).
+
+`RunBarMapper` and the crash notice mapper give the touchpoint data, with tests: the error count in the label, no button for warnings only, no button while a build runs.
 
 **Tests.** The run flow mapper (the step states for every build state; the failed step; with and without Attach). `RunBarMapper` (the summary line, the content of Options). The simulator row mapper. The crash notice mapper.
 
@@ -625,6 +739,15 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 4. The hover hint of the menu bar icon has the line "<project> · <branch> · N changed".
 5. A setting "Show the branch in the menu bar title", off by default. When it is on, the title shows the branch, cut in the middle when it is long.
 
+**AI launch (ADR 025).** This phase also gets `Features/Tests/` and the menu of `WorktreeRow`, which phase 4 finished long before. Through `AILaunchPoint` and `AILaunchMenuItems`:
+
+- `failedTests`: the full form in the header of the test run card ("Fix 2 tests"), in place of the "Fix with AI" link of the footer; the icon form on a failed test line starts a session for that one test. The data: scheme, counts, the failed tests, the compiler errors, the path of the `.xcresult` bundle, the pictures of failed tests.
+- `session`: the "New" menu of the AI tab and "Start AI Session Here" of a worktree row.
+- An AI session row whose session came from a launch shows where it came from as grey text ("Fix build · feature/ABC-123-short-title"), read from the launch records.
+- `AIProviderMenu` is removed: this phase moves its last user.
+
+Tests: the test panel mapper (the touchpoint and its count, a single test), the AI row mapper (the origin text).
+
 **Tests.** The codec of `LaunchRecord` with old data. `BuildStoreTests` (the record has the source of a context build, of a pinned build and of a row build). The chip mappers (no assertion on the age text). The AI row mapper and the store filter. `StatusItemHint` and `StatusItemTitle` (setting off, setting on, a long name).
 
 **Smoothness.** The bench.
@@ -632,6 +755,37 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 **Pictures.** `logs` with a stream chip; `ai`; `settings` with the new row. The menu bar hint and title are checked with `Scripts/run.sh`.
 
 **Documents.** `docs/features/logs.md`, `network.md`, `ai.md`, `settings.md`; the skill `panel-window`.
+
+### Phase 16a. AI launch: later touchpoints and Settings (ADR 025)
+
+**Branch** `ui/ai-launch-points`. **After** phase 16. **Wiring** no. **Size** medium (about 25 source files).
+
+**Goal.** The priority 2 touchpoints of ADR 025 D3, the palette commands, and the Settings section. Every screen phase is in `main`, so this phase may edit their views.
+
+**Skills.** `extensions`, `code-host`. Read ADR 025 D3, D5 and D6.
+
+**Folders.** `Features/AILaunch/` (new files only); the toolbar of `Features/Logs/`; `NetworkRequestDetail` in `Features/Network/`; the failed entry and the failed operation card in `Features/Output/` and `Features/Operations/`; the ticket page and the ticket row menu in `Features/Utils/`; the Today row view in `Features/Home/`; the menu of the Checks step in `Features/Git/`; "More" of `PullRequestActionBar`; `Features/Palette/` (the commands); `Features/Settings/` (one section). No diff view is edited, so this phase runs next to phase 17.
+
+**Do.**
+
+1. `baseBranchCI`: the icon form on the Today line "CI of the base branch failed" and an item in the menu of the Checks step of the Git header.
+2. `review`: "Review with Claude" in "More" of the request actions, for a request that waits for your review.
+3. `ticket`: the full form in the header of the ticket page and an item in the row menu. The launch card offers "New worktree for feature/ABC-123-short-title".
+4. `logs`: the short form in the Logs toolbar next to Copy, shown when the list has lines. It sends the lines that the filter shows.
+5. `networkRequest`: the short form in the header of the request details, for a request that failed or was slow.
+6. `failedCommand`: the icon form on a failed entry of the Output panel, the short form on a failed operation card next to Retry, and after a failed command of the Command Line.
+7. Palette: one command per live touchpoint ("Fix 3 build errors with Claude", "Fix 2 threads of #12 with Claude").
+8. Settings: the section "AI launch" of ADR 025 D6 (the tool, Remote Control, "Check the prompt before each launch", the prompt list with Show, Customize and Reset, the session files with Clean Now).
+
+The Domain part of every touchpoint (key, label, default instruction, attachment kinds) is in `main` since phase 3a, so this phase changes no Domain and no Data code. A value that is missing there goes into the report.
+
+**Tests.** One mapper test per touchpoint: when the button shows, its label, its data, its attachments. The palette mapper (the commands follow the live touchpoints). The Settings prompt list mapper (the source tag of each prompt). The store rule of "Customize" and "Reset" over the spy of the session and config ports.
+
+**Smoothness.** The bench. Logs and the Output panel hold long lists: the button stands in the toolbar or in the hover actions of one entry, never in every line. By hand: scroll Logs while lines arrive, with the button in the toolbar, and compare with `main`.
+
+**Pictures.** `logs`, `network` with the details of a failed request, the Output panel with a failed entry, the ticket page, `home` with the Today line, `settings` with the new section, the palette with a live touchpoint.
+
+**Documents.** `docs/features/logs.md`, `network.md`, `output.md`, `utils.md`, `home.md`, `git.md`, `pull-requests.md`, `palette.md`, `settings.md`, `ai.md`.
 
 ### Phase 17. Diff view on AppKit
 
@@ -653,11 +807,13 @@ Steps: a pure policy for line heights and hit testing, with tests; the line cach
 
 ### Phase 18. Clean-up
 
-**Branch** `ui/cleanup`. **After** phases 9 to 16. **Wiring** no. **Size** small.
+**Branch** `ui/cleanup`. **After** phases 9 to 16a. **Wiring** no. **Size** small.
 
 **Goal.** Nothing of the old look is left without a user.
 
 **Do.** Remove the blocks and styles of `DevHubUI` that no screen uses any more (`ToolbarBar` when the last screen left it, old header styles). Make `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `AGENTS.md` (the UI rules) and the skill `ui-components` match the code. Set ADR 022 and ADR 023 to "done". Take one full set of pictures of every screen at the three sizes and compare it with the audit list of ADR 022.
+
+**AI launch (ADR 025).** It also removes what the AI launch left without a user: `ReviewPromptRepository` with its file repository, mock and spy, and the `writeFixPrompt` and `writeReviewPrompt` methods of the stores. It sets ADR 025 to "done".
 
 **Tests.** Tests of removed blocks go with them. Everything else stays green.
 
