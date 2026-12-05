@@ -318,3 +318,4 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 
 | Commit | What it did |
 |---|---|
+| `46cd36e` | Phase 1, Foundation: the tokens `Space`, `Radius`, `Typo`, `Motion` and the new `Theme` colours, the new shared blocks of `DevHubUI` (`ScreenToolbar`, `SegmentedTabs`, `SectionCard`, `StatusBadge`, `FlowSteps`, `Avatar`, `CommentBubble`, `CommentThread`, `SkeletonRows`, `EmptyStateView`, `BackBar`, `CommandField`, `AccentButtonStyle` and more), the new look of the existing blocks, `Scripts/snapshot.sh`, `DEVHUB_PANEL_SIZE`, `.gitattributes`. Bench: not slower than the baseline. |
