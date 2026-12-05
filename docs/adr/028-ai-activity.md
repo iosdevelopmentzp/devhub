@@ -123,4 +123,4 @@ The wiring of the late step:
 | Commit | What it did |
 |---|---|
 | `f1e1493` | Step 1 (F2): `FileAIActivityRepository`, the activity and notice policies, `AIActivityStore`, `ScreenStateRepository`, the notifications `.aiSessions`, `ActivityTarget.aiSessions`. |
-| `52ce7bf`, `3a35832` | Step 2 (F4), on the branch: badges, the Active section, live rows, the toolbar counts, the AI tab mark, the menu bar dot, two switches in Settings → AI usage; the late step connects `AISessionsStore` to `AIActivityLookup` in `PresentationAssembly` and `StoreHarness`. |
+| `a8e3d6f` | Step 2 (F4): badges, the Active section, live rows, the toolbar counts, the AI tab mark, the menu bar dot, two switches in Settings → AI usage; the late step connects `AISessionsStore` to `AIActivityLookup` in `PresentationAssembly` and `StoreHarness`. |
