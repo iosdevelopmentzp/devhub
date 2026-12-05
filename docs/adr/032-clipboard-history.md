@@ -98,3 +98,9 @@ Done as written, with three details:
 - AppKit stays in `DevHubData/Workspace/`, so `Ports.live` passes `SystemClipboardRepository.generalPasteboard` instead of `.general`. The permanent root is `Library/Application Support/DevHub Generic/Clipboard`, the same app folder as the update files.
 - Quit: `ClipboardHistoryRepository.close()` saves a pending change and empties the temporary folder (D4). `applicationWillTerminate` cannot await, so `AppContainer` answers `applicationShouldTerminate` with `.terminateLater`, awaits `PresentationAssembly.finishBeforeQuit()` (`ClipboardStore.shutdown()`) and then replies `true`.
 - Debug switch `DEVHUB_CLIPBOARD=on` turns the history on, for the picture of the list on the mock ports.
+
+## Step log
+
+| Commit | What it did |
+|---|---|
+| `6dfd359` | Step 1 (F7): the clipboard poller, the capture and retention policies, the history on disk with thumbnails, `ClipboardStore`, the Clipboard tool in Utils, the save at quit. |
