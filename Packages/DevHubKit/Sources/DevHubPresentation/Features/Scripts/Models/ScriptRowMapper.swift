@@ -3,6 +3,7 @@ import DevHubDomain
 import DevHubUI
 
 enum ScriptRowMapper {
+    static let aiMarkHint = "Starts an AI session with the prompt of this action"
     static func model(for action: ResolvedAction, isRunning: Bool, lastRun: Date?, editor: String, isFavorite: Bool) -> ScriptRowModel {
         let config = action.config
         let inputs = config.inputs ?? []
@@ -27,7 +28,8 @@ enum ScriptRowMapper {
             isRunning: isRunning,
             isRunnable: action.origin.isExecutable,
             editTitle: "Edit in \(editor)",
-            isFavorite: isFavorite
+            isFavorite: isFavorite,
+            isAI: config.run.isAI
         )
     }
 

@@ -8,20 +8,20 @@ struct CopyHistoryRow: View {
     let onRemove: () -> Void
 
     var body: some View {
-        RowContainer(verticalPadding: 7) { isHovered in
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
+        RowContainer(verticalPadding: Space.s) { isHovered in
+            HStack(spacing: Space.s) {
+                VStack(alignment: .leading, spacing: Space.xs / 2) {
                     Text(model.text)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .copyOnClick(model.text, label: model.text)
                     Text(model.detail)
-                        .font(.caption2)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 HoverActions(isVisible: isHovered, count: 2, spacing: 2) {
                     IconButton(systemImage: "arrow.counterclockwise", help: model.resendHint, action: onResend)
                     IconButton(systemImage: "xmark", help: "Remove from Recent", action: onRemove)

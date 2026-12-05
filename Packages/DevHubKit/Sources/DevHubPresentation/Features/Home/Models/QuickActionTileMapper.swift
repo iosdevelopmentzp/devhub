@@ -15,7 +15,8 @@ enum QuickActionTileMapper {
                 systemImage: systemImage(for: builtin),
                 tint: tint(for: builtin),
                 isRunning: isBuild && isBuildRunning,
-                isEnabled: isBuild ? isBuildRunning == false : builtin != .copyBranch || branch != nil
+                isEnabled: isBuild ? isBuildRunning == false : builtin != .copyBranch || branch != nil,
+                isAI: false
             )
         case let .config(resolved):
             return QuickActionTileModel(
@@ -25,7 +26,8 @@ enum QuickActionTileMapper {
                 systemImage: resolved.config.icon ?? ConfigActionItemMapper.defaultSymbol,
                 tint: ConfigTintMapper.tint(resolved.config.tint),
                 isRunning: isRunning,
-                isEnabled: resolved.origin.isExecutable && isRunning == false
+                isEnabled: resolved.origin.isExecutable && isRunning == false,
+                isAI: resolved.config.run.isAI
             )
         }
     }

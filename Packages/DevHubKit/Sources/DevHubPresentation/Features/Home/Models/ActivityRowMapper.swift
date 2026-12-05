@@ -3,6 +3,7 @@ import DevHubDomain
 import DevHubUI
 
 enum ActivityRowMapper {
+    static let homeLimit = 3
 
     static func model(for event: ActivityEvent, words: CodeHostWords) -> ActivityRowModel {
         ActivityRowModel(

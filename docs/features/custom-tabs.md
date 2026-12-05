@@ -1,6 +1,6 @@
 # Custom tabs
 
-A custom tab is a tab that you define in a JSON file in `.devhub/tabs/`. It has no Swift code of its own. It shows sections with action rows and sections that a script fills. A custom tab is a sub-tab of the Utils tab by default; `"placement": "bar"` or a right-click puts it in the tab bar after the built-in tabs ([Utils](utils.md#tab-layout)).
+A custom tab is a tab that you define in a JSON file in `.devhub/tabs/`. It has no Swift code of its own. It shows sections with action cards and sections that a script fills. A custom tab is a sub-tab of the Utils tab by default; `"placement": "bar"` or a right-click puts it in the tab bar after the built-in tabs ([Utils](utils.md#tab-layout)).
 
 Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/CustomTabs/`, `Features/ConfigActions/`, `DevHubDomain/Policies/CustomTabPolicy.swift`, `Shell/TabItemMapper.swift`, `Shell/TabLayout.swift`.
 
@@ -9,8 +9,8 @@ Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/CustomTabs/`, `Fea
 ### Tab bar and header
 
 - The tab button uses `title` and `icon` (default icon `square.grid.2x2`). It sits in the sub-tab row of Utils, or in the tab bar with `"placement": "bar"`. A right-click on the button moves it to the other place; the choice is saved for the user and wins over the file.
-- The search field in the toolbar uses `searchPrompt` (default "Search <title>").
-- A tab with `inputs` shows them in a bar under the toolbar, one field per input, with the same controls as action inputs. The values are saved per project and tab, and every action and source script of the tab gets them as `DEVHUB_INPUT_<KEY>` and `{key}`. An input marked `recent: true` has a clock menu with the last 12 values and "Forget" for each.
+- The toolbar is one row: the number of sections on the left and the filter field on the right. The field uses `searchPrompt` (default "Search <title>").
+- A tab with `inputs` shows them in a row under the toolbar, one field per input, with the label over the field and the same controls as action inputs. The fields share the row: up to 2 columns under 600 pt, 3 from 600 pt, more in a wide window, never more columns than fields. The values are saved per project and tab, and every action and source script of the tab gets them as `DEVHUB_INPUT_<KEY>` and `{key}`. An input marked `recent: true` has a clock menu with the last 12 values and "Forget" for each.
 
 ### Sections
 
@@ -18,27 +18,27 @@ The tab shows its `sections` in file order. One section in the file can give two
 
 | Section kind | What it shows |
 |---|---|
-| Actions (`sections[].actions`) | One row per action id. A config action row has the same look and controls as a script row on Home: icon, title, subtitle, file name, last run, Run, Stop, overflow menu, inputs and the result view. A built-in action (`builtin.*`) is a plain row with its icon, title and subtitle. An id that does not exist shows "Unknown action <id>" in red. A config action whose `when` condition does not match is hidden. A section where every action is hidden is not shown |
+| Actions (`sections[].actions`) | The section header has the title and the number of actions. A built-in action (`builtin.*`) is a tile, as on Home, in a grid of tiles at the top of the section. A config action is a card in the same card grid as the scripts on Home: icon, title, tags, subtitle, file name, last run, Run, Stop, overflow menu; the prompt and the result view open inside the card. An action whose `run` is `ai` shows the AI mark. An id that does not exist shows "Unknown action <id>" in red. A config action whose `when` condition does not match is hidden. A section where every action is hidden is not shown |
 | Source (`sections[].source`) | The output of a script. The header shows "read 5 min ago" or a spinner, and a refresh button. The body shows the `view` of the last run: key-value pairs, monospaced text, or rows with tags and buttons. A failed run shows its message in red. A missing script shows "No script <path> in the .devhub folders" |
 | Actions (extra) | Actions with the placement `tab.<id>` that no section lists. DevHub adds them in a last section called "Actions" |
 | Recent | The last 30 texts that `copy` actions of this tab put on the clipboard, for this project, newest first: the text (click to copy), the action title and the time. Hover shows Resend (copies again and opens the target again) and Remove; Clear in the header drops the list of this tab. The section is hidden while the list is empty |
 
 A tab without sections shows "This tab has no sections. Add actions or a source script in .devhub/tabs/<id>.json."
 
-The search field in the toolbar filters action rows by title and subtitle, and source rows by title, subtitle and tag text.
+The filter field in the toolbar filters action cards and tiles by title and subtitle, and source rows by title, subtitle and tag text.
 
 ## Actions
 
-### Action rows
+### Action cards
 
 | Control | What it does | Command |
 |---|---|---|
-| Run | Runs the action. When it has `inputs` or `confirm`, the prompt opens under the row. A `copy` action shows the rendered text under its inputs and the button says Copy | the `run` of the action (see [`run`](../extensions.md#31-run)) |
+| Run | Runs the action. When it has `inputs` or `confirm`, the prompt opens inside the card. A `copy` action shows the rendered text under its inputs and the button says Copy | the `run` of the action (see [`run`](../extensions.md#31-run)) |
 | Confirmation | The action's `confirm`, or the `confirm` of the chosen option of a `choice` input of the action or of the tab, which wins. An action without inputs asks too when the chosen tab option has one | — |
 | Stop | Cancels a running script | — |
 | Edit in `<editor>` (menu) | Opens the script file in the editor from Settings | `open -a <editor> <file>` |
 | Reveal in Finder (menu) | Shows the script file | — |
-| A built-in row | The same as the Home tile | see the Home page |
+| A built-in tile | The same as the Home tile | see the Home page |
 
 ### Source sections
 
@@ -96,16 +96,16 @@ A tab file:
 | `id` | The tab id, the `tab.<id>` placement, and the saved tab `tab.<id>` | [Custom tabs](../extensions.md#8-custom-tabs) |
 | `title`, `icon`, `searchPrompt` | The tab button and the search field | [Custom tabs](../extensions.md#8-custom-tabs) |
 | `placement` | `utils` (default) or `bar`: where the tab starts | [Custom tabs](../extensions.md#8-custom-tabs) |
-| `inputs` | The shared inputs in the bar under the toolbar | [Custom tabs](../extensions.md#8-custom-tabs), [Inputs](../extensions.md#32-inputs) |
+| `inputs` | The shared inputs in the row under the toolbar | [Custom tabs](../extensions.md#8-custom-tabs), [Inputs](../extensions.md#32-inputs) |
 | `sections[].title` | The section header | [Custom tabs](../extensions.md#8-custom-tabs) |
 | `sections[].actions` | Action ids: config actions, `script:<name>`, `builtin.*` | [Custom tabs](../extensions.md#8-custom-tabs), [`project.json`](../extensions.md#2-projectjson) (the built-in ids) |
 | `sections[].source.script`, `.refresh` | The source script and when it runs | [Custom tabs](../extensions.md#8-custom-tabs) |
-| Actions with `placements: ["tab.<id>"]` | Rows in the extra "Actions" section | [Placements](../extensions.md#33-placements) |
+| Actions with `placements: ["tab.<id>"]` | Cards in the extra "Actions" section | [Placements](../extensions.md#33-placements) |
 | The `view` directive | The content of a source section | [Script line protocol](../extensions.md#7-script-line-protocol) |
 
 Tabs merge by `id` across the layers, like actions: the user layer wins over the project layer, and the project layer wins over the global layer. A tab with the same `id` replaces the whole tab of the lower layer; its fields do not merge. See [Where files live](../extensions.md#1-where-files-live).
 
-A header script has the placement `home.scripts` by default, so a source script also shows as a row on Home. Add `# devhub: placements = palette` to its header to keep it off Home. The example tab in `docs/examples/devhub/` does this.
+A header script has the placement `home.scripts` by default, so a source script also shows as a card on Home. Add `# devhub: placements = palette` to its header to keep it off Home. The example tab in `docs/examples/devhub/` does this.
 
 ## Saved preferences
 

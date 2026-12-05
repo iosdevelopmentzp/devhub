@@ -4,6 +4,15 @@ import DevHubUI
 
 enum TodayCardMapper {
     static let emptyTitle = "Nothing waits for you"
+    static let panelLimit = 3
+    static let windowLimit = 4
+
+    static func list(_ items: [TodayItemModel], isWindow: Bool, showsAll: Bool) -> TodayListModel {
+        let limit = isWindow ? windowLimit : panelLimit
+        guard items.count > limit else { return TodayListModel(rows: items, toggleTitle: nil) }
+        guard showsAll == false else { return TodayListModel(rows: items, toggleTitle: "Show Less") }
+        return TodayListModel(rows: Array(items.prefix(limit)), toggleTitle: "Show All (\(items.count))")
+    }
 
     static func items(
         reviewCount: Int,

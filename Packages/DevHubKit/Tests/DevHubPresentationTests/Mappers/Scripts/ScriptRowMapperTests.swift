@@ -42,4 +42,31 @@ import DevHubUI
 
         #expect(ScriptRowMapper.model(for: action, isRunning: false, lastRun: nil, editor: "Xcode", isFavorite: true).isFavorite)
     }
+    @Test func theFooterNamesTheFileAndTheLastRun() {
+        let model = ScriptRowMapper.model(for: ConfigSample.action("x", run: .script("scripts/x.sh")), isRunning: false, lastRun: nil, editor: "Xcode", isFavorite: false)
+
+        #expect(model.footerText == "x.json · never run")
+    }
+
+    @Test func theTagsCountTheInputsAndNameTheLayer() {
+        let inputs = [ActionInput(key: "a", title: "A", type: .text), ActionInput(key: "b", title: "B", type: .text)]
+
+        let model = ScriptRowMapper.model(for: ConfigSample.action("x", inputs: inputs), isRunning: false, lastRun: nil, editor: "Xcode", isFavorite: false)
+
+        #expect(model.tags.map(\.text) == ["2 inputs", "project"])
+        #expect(model.tags.map(\.tint) == [.gray, .indigo])
+    }
+
+    @Test func aScriptWithoutInputsHasOnlyTheLayerTag() {
+        #expect(ScriptRowMapper.model(for: ConfigSample.action("x"), isRunning: false, lastRun: nil, editor: "Xcode", isFavorite: false).tags.map(\.text) == ["project"])
+    }
+
+    @Test func anAIActionShowsTheAIMark() {
+        let ai = ScriptRowMapper.model(for: ConfigSample.action("x", run: .ai("Explain {branch}", tool: .claude)), isRunning: false, lastRun: nil, editor: "Xcode", isFavorite: false)
+        let script = ScriptRowMapper.model(for: ConfigSample.action("x"), isRunning: false, lastRun: nil, editor: "Xcode", isFavorite: false)
+
+        #expect(ai.isAI)
+        #expect(script.isAI == false)
+        #expect(ScriptRowModel.preview.isAI == false)
+    }
 }

@@ -10,6 +10,8 @@ struct KeepAwakeCardModel: Equatable {
     var keepsDisplayOn: Bool
     var displayTitle: String
     var displayNote: String
+    var chipTitle: String
+    var chipHint: String
 
     static let preview = KeepAwakeCardMapper.model(isActive: true, keepsDisplayOn: true)
 }

@@ -14,15 +14,15 @@ struct CustomTabSourceSection: View {
 
     var body: some View {
         let run = store.runs[action.id]
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
             SectionHeader(title) {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.xs) {
                     if store.isRunning(action.id) {
                         ProgressView()
                             .controlSize(.small)
                     } else if let date = store.lastRun(of: action.id) {
                         Text("read \(date.relativeDescription)")
-                            .font(.caption)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                     }
                     IconButton(systemImage: "arrow.clockwise", help: "Run \(action.origin.fileName) again") {
@@ -45,17 +45,17 @@ struct CustomTabSourceSection: View {
     private func content(_ run: ConfigActionRun?) -> some View {
         if let message = run?.failureMessage {
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(Tint.red.color)
                 .textSelection(.enabled)
         } else if let view = run?.view, view.isEmpty == false {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 if view.pairs.isEmpty == false {
                     KeyValueBlock(pairs: view.pairs)
                 }
                 if let text = view.text, text.isEmpty == false {
                     Text(text)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .textSelection(.enabled)
                 }
                 ForEach(rows(of: view)) { row in
@@ -64,7 +64,7 @@ struct CustomTabSourceSection: View {
             }
         } else {
             Text(store.isRunning(action.id) ? "Running \(action.origin.fileName)…" : emptyText)
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
         }
     }

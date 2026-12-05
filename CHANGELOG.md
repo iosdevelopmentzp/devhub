@@ -63,6 +63,14 @@ Every session that changes code adds lines under **Unreleased** before it ends. 
 - Pull requests: find in diffs. A field above the details of the request window (⌘F) and a magnifier in the header of the details pane (⌥⌘F) find text in the diffs of every listed file, open or folded. The open diffs mark every match; Return or ⌘G goes to the next match and ⇧⌘G to the previous one, which opens its file and scrolls to its line. Esc clears the field in the window and closes the bar in the pane.
 
 ### Changed
+- Home has the new look of the redesign (ADR 022, phase 9). It is one column at the full width of the panel or the window: notices, a summary header, Today, "Actions & scripts" and Recent. The crash notice and the config problems are bars on top.
+- The summary header replaces the project card: the project name, the path of the active checkout (a click copies it), the branch path from Changes to Merge (a click on a step opens its place), the icons Finder, Xcode, Terminal, the AI mark and the code host, and Keep awake as a chip. A click on the chip turns Keep Mac awake on or off; its arrow has Keep Mac Awake and Keep Display On. The AI mark starts the default AI tool in the active checkout.
+- Today shows one line per item, 36 pt high, with the detail in grey on the right: 3 lines in the panel and 4 in the window, then "Show All".
+- "Actions & scripts" has the filter field in its header. The action tiles come directly under it, 44 pt high with the icon on the left, as many columns as fit a tile of at least 190 pt (3 in the panel, more in a wide window), so a tile title is not cut. The scripts follow as a grid of cards, 2 columns in the panel, 3 from 900 pt and more in a wide window. A card has the icon, the title, the tags, the subtitle, the file and the last run, and the Run button; the star and the menu show on hover. The prompt and the result of a script open inside its card. Drag, favourites and the menu work as before.
+- A tile or a script card of an action whose `run` is `ai` shows the AI mark.
+- Recent on Home shows 3 rows.
+- Custom tabs have one toolbar row with the count and the filter, the shared inputs in a row with the label over each field, built-in actions as tiles and config actions in the same card grid as the scripts on Home.
+- The fields of an action prompt have their label over the field, in every place where a prompt opens.
 - A build from a row ("Build & Run…" in a branch, worktree or pull request row) runs once: it no longer changes the build source. During and after such a run the Run bar says "Built from Worktree · <branch> (not the context)" until the next run from the Run bar.
 - The build source is no longer saved for each simulator. A source saved by an earlier version is ignored, so every project starts with the context.
 - Worktrees: "Use as Build Source" is now "Pin as Build Source" (off on the active checkout), and the orange tag "build source" marks only a pinned worktree.

@@ -18,18 +18,18 @@ struct ScriptHintCard: View {
 
     var body: some View {
         PanelCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 Label("Add your own", systemImage: "lightbulb")
-                    .font(.callout.weight(.medium))
-                Text("Any executable file in .devhub/scripts becomes a row here: in the project, in ~/.devhub/projects/<folder> or in ~/.devhub. Header lines in the first 20 lines set the title, inputs and placements. Run chmod +x on the file. Print @devhub lines to drive the panel: a progress line shows in the operation card at the bottom of the tab and in the footer. See docs/extensions.md.")
-                    .font(.caption)
+                    .font(Typo.rowTitle)
+                Text("Any executable file in .devhub/scripts becomes a card here: in the project, in ~/.devhub/projects/<folder> or in ~/.devhub. Header lines in the first 20 lines set the title, inputs and placements. Run chmod +x on the file. Print @devhub lines to drive the panel: a progress line shows in the operation card at the bottom of the tab and in the footer. See docs/extensions.md.")
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(example)
-                    .font(.caption.monospaced())
-                    .padding(8)
+                    .font(Typo.mono)
+                    .padding(Space.s)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.base, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .background(Theme.base, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                     .textSelection(.enabled)
             }
         }

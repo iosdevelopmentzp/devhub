@@ -7,37 +7,40 @@ struct ActivityRow: View {
     let onOpen: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            StatusDot(color: model.dotTint.color.opacity(model.dotOpacity))
-                .padding(.top, 5)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(model.title)
-                    .font(.callout)
-                    .copyOnClick(model.title, label: model.title)
-                if model.detail.isEmpty == false {
-                    Text(model.detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        RowContainer(verticalPadding: Space.s) { _ in
+            HStack(alignment: .top, spacing: Space.s) {
+                StatusDot(color: model.dotTint.color.opacity(model.dotOpacity))
+                    .padding(.top, Space.xs + 1)
+                VStack(alignment: .leading, spacing: Space.xs / 2) {
+                    Text(model.title)
+                        .font(Typo.body)
                         .lineLimit(1)
-                        .copyOnClick(model.detail, label: model.detail)
+                        .copyOnClick(model.title, label: model.title)
+                    if model.detail.isEmpty == false {
+                        Text(model.detail)
+                            .font(Typo.meta)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .copyOnClick(model.detail, label: model.detail)
+                    }
                 }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(model.dateText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                if let kindTitle = model.kindTitle {
-                    Text(kindTitle)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                Spacer(minLength: Space.s)
+                VStack(alignment: .trailing, spacing: Space.xs / 2) {
+                    Text(model.dateText)
+                        .font(Typo.meta)
+                        .foregroundStyle(.secondary)
+                    if let kindTitle = model.kindTitle {
+                        Text(kindTitle)
+                            .font(Typo.meta)
+                            .foregroundStyle(.tertiary)
+                    }
                 }
-            }
-            if let openHint = model.openHint {
-                IconButton(systemImage: "arrow.up.right", help: openHint, tint: .secondary) {
-                    onOpen()
+                .fixedSize()
+                if let openHint = model.openHint {
+                    IconButton(systemImage: "arrow.up.right", help: openHint, tint: .secondary) {
+                        onOpen()
+                    }
                 }
-                .padding(.top, -3)
             }
         }
         .contextMenu {

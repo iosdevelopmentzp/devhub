@@ -7,14 +7,27 @@ struct CustomTabInputsBar: View {
 
     let tab: TabConfig
 
+    @State private var width: CGFloat = 0
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(tab.inputs ?? []) { input in
+        let inputs = tab.inputs ?? []
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: Space.m, alignment: .top), count: ConfigActionGridColumns.inputs(width: width, count: inputs.count)),
+            alignment: .leading,
+            spacing: Space.s
+        ) {
+            ForEach(inputs) { input in
                 ConfigActionInputField(input: input, value: binding(for: input), recent: recent(for: input))
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { newWidth in
+            width = newWidth
+        }
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s)
         .background(Theme.base)
     }
 
@@ -40,5 +53,6 @@ struct CustomTabInputsBar: View {
         ActionInput(key: "env", title: "Environment", type: .choice, options: [InputOption(value: "/qabot", title: "QA"), InputOption(value: "/prodbot", title: "PROD", confirm: "Send to PROD?")], defaultValue: "/qabot"),
         ActionInput(key: "user", title: "User ID", type: .text, recent: true),
     ]))
+    .frame(width: 720)
     .previewEnvironment()
 }

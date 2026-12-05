@@ -8,34 +8,26 @@ struct ConfigIssuesSection: View {
     var body: some View {
         let issues = config.issues
         if issues.isEmpty == false {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Tint.red.color)
-                    Text(ConfigIssueRowMapper.title(count: issues.count))
-                        .font(.callout.weight(.semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Reload") {
-                        Task { await config.reload() }
-                    }
-                    .controlSize(.small)
-                    .fixedSize()
-                }
-                ForEach(issues.map(ConfigIssueRowMapper.model(for:))) { row in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(row.location)
-                            .font(.caption.monospaced().weight(.semibold))
-                        Text(row.message)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
+            HomeNoticeBar(model: HomeNoticeMapper.configIssues(count: issues.count), onAction: reload, onDismiss: nil) {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    ForEach(issues.map(ConfigIssueRowMapper.model(for:))) { row in
+                        VStack(alignment: .leading, spacing: Space.xs / 2) {
+                            Text(row.location)
+                                .font(Typo.mono.weight(.semibold))
+                            Text(row.message)
+                                .font(Typo.meta)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
                     }
                 }
+                .padding(.leading, Space.l + Space.s)
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Tint.red.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
+    }
+
+    private func reload() {
+        Task { await config.reload() }
     }
 }
 

@@ -8,41 +8,48 @@ struct QuickActionTile: View {
 
     @State private var isHovered = false
 
+    private static let height: CGFloat = 44
+
     var body: some View {
         Button(action: perform) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    IconTile(systemImage: model.systemImage, tint: model.tint.color, size: 28)
-                    Spacer()
-                    if model.isRunning {
-                        ProgressView()
-                            .controlSize(.mini)
+            HStack(spacing: Space.s) {
+                IconTile(systemImage: model.systemImage, tint: model.tint.color, size: 28)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: Space.xs) {
+                        Text(model.title)
+                            .font(Typo.rowTitle)
+                            .lineLimit(1)
+                            .hintWhenTruncated(model.title)
+                        if model.isAI {
+                            AILaunchMark(isPulsing: false, isMuted: model.isEnabled == false, font: Typo.meta)
+                                .hint(ScriptRowMapper.aiMarkHint)
+                        }
+                    }
+                    if model.subtitle.isEmpty == false {
+                        Text(model.subtitle)
+                            .font(Typo.meta)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .hintWhenTruncated(model.subtitle)
                     }
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.title)
-                        .font(.callout.weight(.semibold))
-                        .lineLimit(1)
-                        .hintWhenTruncated(model.title)
-                    Text(model.subtitle)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .hintWhenTruncated(model.subtitle)
+                Spacer(minLength: 0)
+                if model.isRunning {
+                    ProgressView()
+                        .controlSize(.mini)
                 }
             }
-            .padding(10)
+            .padding(.horizontal, Space.s)
+            .frame(height: Self.height)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isHovered ? Color.accentColor.opacity(0.06) : Theme.surface)
-                    .shadow(color: Theme.shadow, radius: 3, y: 1)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(isHovered ? Color.accentColor.opacity(0.5) : Theme.border)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(CardBackground())
+            .overlay {
+                if isHovered {
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                        .fill(Theme.hover)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
@@ -52,6 +59,6 @@ struct QuickActionTile: View {
 
 #Preview {
     QuickActionTile(model: .preview) {}
-        .frame(width: 160)
+        .frame(width: 180)
         .padding()
 }

@@ -9,16 +9,16 @@ struct ScriptViewRowView: View {
     let row: ScriptViewRow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.s) {
+                VStack(alignment: .leading, spacing: Space.xs / 2) {
                     Text(row.title)
-                        .font(.callout.weight(.medium))
+                        .font(Typo.rowTitle)
                         .lineLimit(1)
                         .hintWhenTruncated(row.title)
                     if let subtitle = row.subtitle {
                         Text(subtitle)
-                            .font(.caption)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .hintWhenTruncated(subtitle)

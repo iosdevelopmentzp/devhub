@@ -3,26 +3,18 @@ import DevHubDomain
 import DevHubUI
 
 struct QuickActionsSection: View {
-    @Environment(ProjectSession.self) private var session
     @Environment(ConfigActionsStore.self) private var store
-    @Environment(BuildStore.self) private var build
     @Environment(AppActions.self) private var appActions
-    @Environment(\.codeHostWords) private var words
 
-    private static let slot = "home.quickActions"
+    let tiles: [QuickActionTileModel]
+    let columns: Int
+
+    static let slot = "home.quickActions"
 
     var body: some View {
-        let tiles = models
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader("Quick actions") {
-                TabSearchField()
-            }
-            if tiles.isEmpty {
-                Text("No actions match “\(session.searchText)”")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            if tiles.isEmpty == false {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: columns), spacing: Space.s) {
                     ForEach(tiles) { tile in
                         QuickActionTile(model: tile) {
                             perform(tile.id)
@@ -32,14 +24,6 @@ struct QuickActionsSection: View {
             }
             ConfigActionResults(placement: .homeQuickActions, slot: Self.slot)
         }
-    }
-
-    private var models: [QuickActionTileModel] {
-        let branch = store.currentBranch
-        let effective = store.effective
-        return store.actions(for: .homeQuickActions)
-            .map { QuickActionTileMapper.model(for: $0, scheme: effective.scheme, branch: branch, words: words, isBuildRunning: build.isRunning, isRunning: store.isRunning($0.id)) }
-            .filter { session.matchesSearch($0.title, $0.subtitle) }
     }
 
     private func perform(_ id: String) {
@@ -55,7 +39,7 @@ struct QuickActionsSection: View {
 }
 
 #Preview {
-    QuickActionsSection()
+    QuickActionsSection(tiles: [.preview], columns: 4)
         .padding()
         .previewEnvironment()
 }

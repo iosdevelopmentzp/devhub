@@ -8,7 +8,7 @@ struct ConfigActionPrompt: View {
     let pending: PendingConfigAction
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
             if let runsIn = store.runsIn(for: pending) {
                 Label {
                     Text("Runs in: \(runsIn.sentence)")
@@ -27,11 +27,11 @@ struct ConfigActionPrompt: View {
             }
             if let preview = store.copyPreview(for: pending) {
                 Text(preview)
-                    .font(.caption.monospaced())
+                    .font(Typo.mono)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(6)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .padding(Space.s - 2)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                     .hint("What \(runTitle) puts on the clipboard")
             }
             if let confirm = store.confirmation(for: pending) {
@@ -58,8 +58,8 @@ struct ConfigActionPrompt: View {
                 .controlSize(.small)
             }
         }
-        .padding(8)
-        .background(Theme.base, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(Space.s)
+        .background(Theme.base, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
     }
 
     private var runTitle: String {

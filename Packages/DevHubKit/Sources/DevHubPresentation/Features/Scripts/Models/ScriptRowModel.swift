@@ -18,6 +18,11 @@ struct ScriptRowModel: Identifiable, Equatable {
     var isRunnable: Bool
     var editTitle: String
     var isFavorite: Bool
+    var isAI: Bool
+
+    var footerText: String {
+        "\(fileName) · \(lastRunText)"
+    }
 
     static let preview = ScriptRowModel(
         id: "script:reset-simulators",
@@ -34,6 +39,7 @@ struct ScriptRowModel: Identifiable, Equatable {
         isRunning: false,
         isRunnable: true,
         editTitle: "Edit in Xcode",
-        isFavorite: true
+        isFavorite: true,
+        isAI: false
     )
 }

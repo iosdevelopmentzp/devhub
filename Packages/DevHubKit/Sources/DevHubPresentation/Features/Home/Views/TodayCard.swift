@@ -2,28 +2,44 @@ import SwiftUI
 import DevHubUI
 
 struct TodayCard: View {
+    @Environment(\.isPinnedWindow) private var isPinnedWindow
+
     let items: [TodayItemModel]
     let onOpen: (TodayTarget) -> Void
 
+    @State private var showsAll = false
+
+    private static let rowHeight: CGFloat = 36
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader("Today")
-            PanelCard {
-                if items.isEmpty {
+        let list = TodayCardMapper.list(items, isWindow: isPinnedWindow, showsAll: showsAll)
+        VStack(alignment: .leading, spacing: Space.s) {
+            SectionHeader("Today", count: items.isEmpty ? nil : "\(items.count)") {
+                if let toggleTitle = list.toggleTitle {
+                    Button(toggleTitle) {
+                        showsAll.toggle()
+                    }
+                    .buttonStyle(LinkButtonStyle(.accent))
+                }
+            }
+            if items.isEmpty {
+                PanelCard {
                     Label(TodayCardMapper.emptyTitle, systemImage: "checkmark.circle")
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(items) { item in
-                            row(item)
-                            if item.id != items.last?.id {
-                                Divider()
-                                    .padding(.vertical, 6)
-                            }
+                }
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(list.rows) { item in
+                        row(item)
+                        if item.id != list.rows.last?.id {
+                            Divider()
+                                .padding(.leading, Space.gutter + Space.l + Space.s)
                         }
                     }
                 }
+                .padding(.vertical, Space.xs)
+                .background(CardBackground())
             }
         }
     }
@@ -32,28 +48,31 @@ struct TodayCard: View {
         Button {
             onOpen(item.target)
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: item.icon)
-                    .foregroundStyle(item.tint.color)
-                    .frame(width: 18)
-                VStack(alignment: .leading, spacing: 1) {
+            RowContainer(verticalPadding: 0) { _ in
+                HStack(spacing: Space.s) {
+                    Image(systemName: item.icon)
+                        .font(Typo.label)
+                        .foregroundStyle(item.tint.color)
+                        .frame(width: Space.l)
                     Text(item.title)
-                        .font(.callout)
+                        .font(Typo.rowTitle)
                         .lineLimit(1)
                         .hintWhenTruncated(item.title)
+                        .layoutPriority(1)
+                    Spacer(minLength: Space.s)
                     if let detail = item.detail {
                         Text(detail)
-                            .font(.caption)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .hintWhenTruncated(detail)
                     }
+                    Image(systemName: "chevron.right")
+                        .font(Typo.micro)
+                        .foregroundStyle(.tertiary)
                 }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                .frame(height: Self.rowHeight)
             }
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

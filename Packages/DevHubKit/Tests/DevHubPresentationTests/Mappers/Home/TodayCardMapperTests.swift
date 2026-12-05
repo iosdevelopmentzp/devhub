@@ -86,4 +86,34 @@ import Testing
 
         #expect(items.isEmpty)
     }
+    // MARK: List
+
+    private func items(_ count: Int) -> [TodayItemModel] {
+        (0..<count).map { TodayItemModel(id: "item\($0)", icon: "eye.fill", tint: .blue, title: "Item \($0)", detail: nil, target: .git) }
+    }
+
+    @Test(arguments: [
+        (2, false, 2, nil as String?),
+        (3, false, 3, nil),
+        (4, false, 3, "Show All (4)"),
+        (4, true, 4, nil),
+        (6, true, 4, "Show All (6)"),
+    ])
+    func thePanelShowsThreeRowsAndTheWindowFour(count: Int, isWindow: Bool, shown: Int, toggle: String?) {
+        let list = TodayCardMapper.list(items(count), isWindow: isWindow, showsAll: false)
+
+        #expect(list.rows.count == shown)
+        #expect(list.toggleTitle == toggle)
+    }
+
+    @Test func showAllListsEveryRowAndOffersShowLess() {
+        let list = TodayCardMapper.list(items(5), isWindow: false, showsAll: true)
+
+        #expect(list.rows.map(\.id) == items(5).map(\.id))
+        #expect(list.toggleTitle == "Show Less")
+    }
+
+    @Test func showAllWithFewRowsHasNoToggle() {
+        #expect(TodayCardMapper.list(items(2), isWindow: false, showsAll: true).toggleTitle == nil)
+    }
 }

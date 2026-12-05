@@ -315,8 +315,10 @@ VStack(spacing: 0) {
 .task(id: openCount) { await store.refresh() }
 ```
 
-Card screens (Home) use a `ScrollView` with a `VStack` of `PanelCard`s and `SectionHeader`s on `Theme.base`. The
-quick actions grid is a `LazyVGrid` with four flexible columns.
+Card screens (Home) use a `ScrollView` with a `VStack` of cards and `SectionHeader`s on `Theme.base`, at the full
+width (ADR 022 D12). The action tiles and the script cards are `LazyVGrid`s with flexible columns; the count comes from
+`ConfigActionGridColumns` (`Features/ConfigActions/Models/`) over the width that `onGeometryChange` measures once per
+resize. A script card is `ScriptCard` (`Features/Scripts/Views/`), also used by the custom tabs.
 
 ## Spacing and type
 

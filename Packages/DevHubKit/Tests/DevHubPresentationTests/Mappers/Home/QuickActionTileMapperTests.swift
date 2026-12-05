@@ -74,4 +74,13 @@ import DevHubUI
         #expect(model.isRunning)
         #expect(model.isEnabled == false)
     }
+    @Test func onlyAnAIConfigActionShowsTheAIMark() {
+        let ai = QuickActionTileMapper.model(for: .config(ConfigSample.action("review", run: .ai("Review {branch}", tool: nil))), scheme: nil, branch: nil, words: .gitHub, isBuildRunning: false, isRunning: false)
+        let script = QuickActionTileMapper.model(for: .config(ConfigSample.action("hello")), scheme: nil, branch: nil, words: .gitHub, isBuildRunning: false, isRunning: false)
+        let builtin = QuickActionTileMapper.model(for: .builtin(.terminal), scheme: nil, branch: nil, words: .gitHub, isBuildRunning: false, isRunning: false)
+
+        #expect(ai.isAI)
+        #expect(script.isAI == false)
+        #expect(builtin.isAI == false)
+    }
 }

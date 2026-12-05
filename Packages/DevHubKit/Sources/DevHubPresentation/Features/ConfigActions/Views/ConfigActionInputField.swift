@@ -13,15 +13,22 @@ struct ConfigActionInputField: View {
     let recent: RecentInputValues?
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(input.title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(width: 110, alignment: .leading)
-                .lineLimit(1)
-                .hintWhenTruncated(input.title)
-            control
-                .frame(maxWidth: .infinity, alignment: .leading)
+        if input.type == .toggle {
+            Toggle(isOn: flag) {
+                Text(input.title)
+                    .font(Typo.label)
+            }
+            .toggleStyle(.checkbox)
+        } else {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(input.title)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .hintWhenTruncated(input.title)
+                control
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
@@ -29,8 +36,7 @@ struct ConfigActionInputField: View {
     private var control: some View {
         switch input.type {
         case .toggle:
-            Toggle("", isOn: flag)
-                .labelsHidden()
+            EmptyView()
         case .choice, .scheme, .branch, .worktree, .simulator:
             if choices.isEmpty {
                 textField
@@ -38,7 +44,7 @@ struct ConfigActionInputField: View {
                 SearchablePicker(title: input.title, selection: $value, items: choices, label: label, detail: { _ in nil })
             }
         case .file, .folder:
-            HStack(spacing: 6) {
+            HStack(spacing: Space.xs) {
                 textField
                 Button("Choose…", action: choosePath)
                     .controlSize(.small)
@@ -46,7 +52,7 @@ struct ConfigActionInputField: View {
             }
         case .text, .number:
             if let recent, recent.values.isEmpty == false {
-                HStack(spacing: 4) {
+                HStack(spacing: Space.xs) {
                     textField
                     recentMenu(recent)
                 }
@@ -71,15 +77,15 @@ struct ConfigActionInputField: View {
             }
         } label: {
             Image(systemName: "clock.arrow.circlepath")
-                .font(.system(size: 12, weight: .medium))
+                .font(Typo.label.weight(.medium))
                 .foregroundStyle(.secondary)
-                .frame(width: 24, height: 24)
+                .frame(width: IconButton.side, height: IconButton.side)
                 .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .frame(width: 24, height: 24)
+        .frame(width: IconButton.side, height: IconButton.side)
         .hint("Recent values")
     }
 

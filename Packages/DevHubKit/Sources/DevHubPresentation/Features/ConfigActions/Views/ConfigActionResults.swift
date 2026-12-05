@@ -9,7 +9,7 @@ struct ConfigActionResults: View {
     let slot: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             ConfigActionPromptSlot(slot: slot)
             ForEach(store.actions(for: placement).compactMap(\.resolved)) { action in
                 ConfigActionResultView(action: action)

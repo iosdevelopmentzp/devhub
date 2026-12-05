@@ -9,7 +9,7 @@ struct ConfigActionResultView: View {
 
     var body: some View {
         if let run = visibleRun {
-            HStack(alignment: .top, spacing: 6) {
+            HStack(alignment: .top, spacing: Space.xs) {
                 content(run)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if run.isRunning == false {
@@ -18,8 +18,8 @@ struct ConfigActionResultView: View {
                     }
                 }
             }
-            .padding(8)
-            .background(Theme.base, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(Space.s)
+            .background(Theme.base, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
         }
     }
 
@@ -29,14 +29,14 @@ struct ConfigActionResultView: View {
     }
 
     private func content(_ run: ConfigActionRun) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             if let view = run.view {
                 if view.pairs.isEmpty == false {
                     KeyValueBlock(pairs: view.pairs)
                 }
                 if let text = view.text, text.isEmpty == false {
                     Text(text)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .textSelection(.enabled)
                 }
                 ForEach(view.rows ?? []) { row in

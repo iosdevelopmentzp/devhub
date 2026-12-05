@@ -11,7 +11,7 @@ struct ConfigActionBar: View {
     var body: some View {
         let items = ConfigActionItemMapper.models(for: store.actions(for: placement), isRunning: store.isRunning)
         if items.isEmpty == false {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 ActionBar(items: items.map { $0.actionItem(priority: 1, onRun: run) })
                     .controlSize(.small)
                 ConfigActionResults(placement: placement, slot: placement.slot)
