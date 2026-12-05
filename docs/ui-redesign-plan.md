@@ -32,7 +32,9 @@ All paths are under `Packages/DevHubKit/` when they start with `Sources/` or `Te
 | 16 | Launch source, AI tag, menu bar (ADR 023 step 6) | `ui/launch-source` | 4, 5, 6, 13, 15 | yes | small |
 | 16a | AI launch: later touchpoints and Settings (ADR 025) | `ui/ai-launch-points` | 16 | no | medium |
 | 17 | Diff view on AppKit | `perf/diff-appkit` | 10, 12 | no | large |
-| 18 | Clean-up | `ui/cleanup` | 9 to 16a | no | small |
+| 18 | Clean-up | `ui/cleanup` | 9 to 16a, 19 | no | small |
+| 19 | Notch island: window, builds, tests, requests and CI, updates (ADR 026) | `feat/island` | 13, 16, 16a | yes | medium |
+| 19a | Notch island: AI sessions (ADR 026) | `feat/island-ai` | 19, the feature "live state of AI sessions" | yes | small |
 
 Size counts the files a phase changes, tests included: small is up to 20, medium is 20 to 50, large is more than 50.
 
@@ -47,13 +49,16 @@ Size counts the files a phase changes, tests included: small is up to 20, medium
 | 5 | 13, 14, 11b |
 | 6 | 15 |
 | 7 | 16 |
-| 8 | 16a, 17 |
+| 8 | 16a, 17; then 19 when 16a is in `main` (phase 17 may still run) |
 | 9 | 18 |
+| after | 19a, when the feature "live state of AI sessions" is in `main` |
+
+The island trial (ADR 026 step 0) is not a phase and is in no wave: it runs once after the bench runs of wave 2, when the orchestrator gives the start.
 
 Two rules make the waves safe:
 
 1. **No shared files.** Two phases of one wave never edit the same source file. Each brief lists its folders. A file outside the list is not edited.
-2. **One wiring phase at a time.** The wiring files join every feature: `Ports`, `UseCases`, `Ports.live(shell:)`, `Ports.mock()`, `PortSpies`, `Ports.spies()`, `MockData`, `PresentationAssembly` and its extensions, `View+Inject.swift`, `StoreHarness`, `AppEvent`, `AppActions`, `DebugLaunch`. Only a phase with "Wiring: yes" edits them, and two such phases never run at the same time. Their order is 1, 3, 3a, 7, 8, 14, 15, 16. Phase 15 may come before phase 14 when the Git screen is late.
+2. **One wiring phase at a time.** The wiring files join every feature: `Ports`, `UseCases`, `Ports.live(shell:)`, `Ports.mock()`, `PortSpies`, `Ports.spies()`, `MockData`, `PresentationAssembly` and its extensions, `View+Inject.swift`, `StoreHarness`, `AppEvent`, `AppActions`, `DebugLaunch`. Only a phase with "Wiring: yes" edits them, and two such phases never run at the same time. Their order is 1, 3, 3a, 7, 8, 14, 15, 16, 19; phase 19a comes after the redesign. Phase 15 may come before phase 14 when the Git screen is late.
 
 Why some phases wait:
 
@@ -857,6 +862,83 @@ Steps: a pure policy for line heights and hit testing, with tests; the line cach
 **Tests.** Tests of removed blocks go with them. Everything else stays green.
 
 **Smoothness.** The bench, as the last number of the redesign in the log below.
+
+### Phase 19. Notch island (ADR 026)
+
+**Branch** `feat/island`. **After** phases 13, 16 and 16a, and the island trial. **Wiring** yes. **Size** medium (about 23 new source files, about 8 changed files, about 8 test files).
+
+**Goal.** While something of the work needs the owner or runs, a small black area at the right of the notch shows it: an icon and a short text. A hover opens the details with the step chain and the actions. A click opens DevHub at the place. With nothing to show there is no window and no work. The island is on by default; the owner turns it off in Settings or in the right-click menu of the island.
+
+**Skills.** `panel-window`. Read this ADR in full, with the answers of the island trial, and ADR 022 D8, D10, D11 and D14.
+
+**Folders.** New: `Features/Island/` and `Shell/Island/`. Changed: `Shell/AppWindows.swift` (the start, the reaction to the setting), `Shared/SettingsStore.swift`, `Sources/DevHubDomain/Models/AppSettings.swift` and the new model `IslandKind`, one new section view in `Features/Settings/` and its line in the Settings screen, `Sources/DevHubUI/Theme.swift` (the token `Theme.island` only), the wiring files (`PresentationAssembly`, `StoreHarness`, `AppActions`, `DebugLaunch`). Nothing in `DevHubData`. Nothing of the menu bar icon.
+
+**Do.**
+
+1. `IslandScreenFacts` and `IslandGeometry` (D2, D3) as pure code, with their tests first: the notch rectangle, the compact frame at the right of the notch, the text area cut to the free room, the announce line, the expanded frame inside the screen, no frames on a screen without a notch.
+2. `IslandPanel` and `IslandPresenter` (D1). The presenter exists only while the setting is on and the Mac has a notch screen. The window is ordered out while there is no item.
+3. `IslandScreenReader` (`NSScreen` to facts; read again on `didChangeScreenParametersNotification`) and `IslandMenuBarProbe` (the free room at the right of the notch, off the main actor). When the trial said that the probe does not work, the island shows the icon area only.
+4. `IslandSnapshot`, `IslandSnapshotReader`, `IslandPolicy`, `IslandAnnouncePolicy` and `IslandStore` (D4, D6). The reader works like `AppWindows.updateStatusLabel()`: `withObservationTracking`, no timer. The snapshot holds the run step, not the progress number. The store takes an injected clock for the 4 seconds of an announce line and for the hover delay.
+5. `IslandMapper` and `IslandModel`: icon, `Tint`, the short text (at most 5 characters), the title, the detail, the `FlowStep` list, the actions. The build chain comes from the run flow mapper of phase 13, the update chain from `UpdatePhase`. The words follow `CodeHostWords`.
+6. The views: the compact view, the announce line and the expanded view as three states of one `IslandView`, in the dark scheme, with `Motion.standard` and `Motion.fast` on a change only. Check `FlowSteps` on the black background in a preview; a wrong colour there goes into the report, and `DevHubUI` is not edited for it.
+7. The click and the actions (D5): `AppWindows.show()` and `AppActions.open(_:)` with the `ActivityTarget` of the item; `AppActions.stopBuild()` and `stopTests(worktreeID:)` (new); Open; "Fix with AI" as `AILaunchButton` in the short form. No launch card and no tool menu on the island.
+8. The right-click menu: "Hide for 1 Hour" (a time in memory, compared on the next change, no timer), "Turn Off the Island" (writes the setting), "Island Settings…". The ✕ button hides one item until its state changes.
+9. The Settings section "Island" (D7).
+10. The debug switches `DEVHUB_ISLAND=<state>`, `DEVHUB_ISLAND_SCREEN=notch|plain` and `DEVHUB_ISLAND_SNAPSHOT=<png>`. A headless run (`DEVHUB_SNAPSHOT`, `DEVHUB_SCROLL_BENCH`, `Scripts/smoke.sh`) creates no island unless `DEVHUB_ISLAND` is set.
+
+**Do not.** No private API and no `dlsym`. No global event monitor. No timer and no animation that repeats (no pulse, no spinner, no clock that counts). No new port, executable or host. No AI session items (phase 19a). No approve, merge or answer to an AI permission request from the island. No left side area and no island on a screen without a notch.
+
+**Tests.** The list in "Layers and files", and `AppActionsTests` for the two stop methods. `IslandPolicyTests` also pins that the order of building, failed, checks failed and job on hold is the order of `StatusItemState`.
+
+**Smoothness.** The bench of ADR 022 D14 with `DEVHUB_ISLAND=build` on the mock ports against the baseline without the island. By hand: with the island on and nothing to show, the "Idle Wake Ups" of DevHub in Activity Monitor are the same as with the island off; a mock build changes the island only when the run step changes.
+
+**Pictures.** With `DEVHUB_ISLAND_SNAPSHOT`, so no window takes the focus: every item of the table in D4 in the compact view and in the expanded view, and one announce line. `settings` with the new section. One look at the real window with `Scripts/run.sh` at the end of the work: the place at the notch, the hover, the click, the right-click menu, a full-screen app.
+
+**Documents.** A new page `docs/features/island.md`; `docs/features/settings.md`; the skills `panel-window` (the island window and its rules) and `build-and-run` (the switches); `docs/ARCHITECTURE.md` (the folder `Shell/Island/`); `docs/STATUS.md`; `CHANGELOG.md`.
+
+### Phase 19a. Notch island: AI sessions (ADR 026)
+
+**Branch** `feat/island-ai`. **After** phase 19 and the feature "live state of AI sessions" (its own plan). **Wiring** yes. **Size** small (about 12 files).
+
+**Goal.** The island shows an AI session that waits for a permission or for an answer, and a session that finished its turn.
+
+**Skills.** `panel-window`. Read D4 and D5 of this ADR.
+
+**Folders.** `Features/Island/` (the snapshot, the policy, the mapper, their models), `Shell/Island/IslandSnapshotReader.swift`, the wiring files (`AppActions` when the action that brings the terminal to the front is not there yet, `DebugLaunch` for the new states).
+
+**Do.**
+
+1. The snapshot gets the live sessions from the store of the session feature: ID, name, tool, state, the time of the last change, the checkout path. The island reads no file itself.
+2. The items: "waits for a permission" and "waits for an answer" (rank 1, until the cause ends), "finished its turn" (rank 4, stays until seen). The compact view shows the AI mark and the count of sessions in that state.
+3. The action "Open Session" brings the terminal of the session to the front, with the action of the session feature.
+4. Sessions that work and need nothing are not an item. Their count is one grey line at the bottom of the expanded view.
+5. The kind "AI sessions" of the Settings section turns these items off.
+6. `DEVHUB_ISLAND=aiWaits` and `aiDone` for the pictures.
+
+**Tests.** The policy (the rank of each session state; several waiting sessions give one item with a count; a finished session leaves after it was seen; the kind switch). The mapper (the texts and the action of each state). The store (a session that goes from "waits" to "works" removes the item without an announce line).
+
+**Smoothness.** The bench. By hand: five mock sessions that change state once a second change the island at most once a second.
+
+**Pictures.** The two states in the compact view and in the expanded view, and the grey count line.
+
+**Documents.** `docs/features/island.md`, `docs/features/ai.md`.
+
+### Island trial (ADR 026 step 0)
+
+**Branch** `experiment/island-trial` from `main`. Not merged, not pushed. **After** the bench runs of wave 2, when the orchestrator gives the start. **Wiring** no. **Size** small (two or three files).
+
+**Goal.** Answer the eight facts of "Steps and time" on the owner's Mac, each with a yes or a no, before phase 19 is built on them.
+
+**Rules.** This is throwaway code: the rules of the plan about tests, pictures, documents and the bench do not apply. The project rules about private API, permissions, dependencies and anonymity do apply. The trial opens a real window at the notch, so it runs only when no bench and no picture run of another session is active, and the owner is at the Mac.
+
+**Do.**
+
+1. A Debug-only switch `DEVHUB_ISLAND_TRIAL=1` that shows one `NSPanel` with the properties of D1 at the right of the notch, with a fixed icon and text, a black card under the notch on hover, and one SwiftUI button that writes a line to the log.
+2. The frame comes from `NSScreen.safeAreaInsets`, `auxiliaryTopLeftArea` and `auxiliaryTopRightArea`.
+3. One call of `CGWindowListCopyWindowInfo` that logs the free room between the notch and the first menu bar item.
+4. Check by hand, with the owner: the panel is over the menu bar and stays in its place; the button works on the first click and the front app keeps the keyboard; the hover works under the notch; no permission dialog shows; a full-screen app; a change between desktops, Mission Control and Stage Manager; the window mode hides DevHub and the panel stays; a screen share with `sharingType = .none`.
+
+**Report.** One message: the eight answers with one line each about what was seen, the branch and its last commit. A "no" on fact 1, 2 or 5 stops phase 19 until the owner decides.
 
 ## 4. Smoothness log
 

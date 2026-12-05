@@ -288,7 +288,9 @@ The bench measures the request window today. The phase that builds the details p
 | 16 | Launch source, AI tag, menu bar (ADR 023 step 6) | 4, 5, 6, 13, 15 |
 | 16a | AI launch: later touchpoints and Settings (ADR 025) | 16 |
 | 17 | Diff view on AppKit, with its own ADR | 10, 12 |
-| 18 | Clean-up: old blocks without a user, `docs/SPEC.md` | 9 to 16a |
+| 18 | Clean-up: old blocks without a user, `docs/SPEC.md` | 9 to 16a, 19 |
+| 19 | Notch island (ADR 026) | 13, 16, 16a |
+| 19a | Notch island: AI sessions (ADR 026) | 19, live state of AI sessions |
 
 Phases 2 to 6 can run at the same time. Phases 8 to 12 can run at the same time. Phases 13 and 14 can run at the same time. Phases 17 and 18 can run at the same time.
 
