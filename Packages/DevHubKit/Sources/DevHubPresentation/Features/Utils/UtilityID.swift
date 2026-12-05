@@ -8,6 +8,7 @@ struct UtilityID: RawRepresentable, Hashable, CaseIterable, ExpressibleByStringL
     static let tickets: UtilityID = "tickets"
     static let disk: UtilityID = "disk"
     static let ports: UtilityID = "ports"
+    static let environment: UtilityID = "environment"
 
     static var allCases: [UtilityID] {
         UtilityCatalog.tools.map(\.id)

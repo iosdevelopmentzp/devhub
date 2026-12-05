@@ -11,6 +11,7 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Utils/`, `Shell/
 | Compress Video | makes a screen recording or any video much smaller with ffmpeg, next to the original |
 | Tickets | the Jira tickets of the project through `jira-cli`: mine, sprint, reported, watching or the whole project; group, sort and filter; details with comments; Start, Move to, Assign to Me, Add Comment, the branch name, the link (ADR 016) |
 | Disk | scans the Xcode, simulator and package manager folders and deletes what you select (ADR 020) |
+| Environment | what is set up on this Mac for development: problems with a fix, tools and versions, the PATH of the terminal and of DevHub, Homebrew, the shell start files (ADR 033) |
 | Ports | which process listens on which TCP port, to which project or worktree it belongs, and a button that stops it (ADR 031) |
 | a custom tab | the sections of a `.devhub/tabs/<id>.json` file ([Custom tabs](custom-tabs.md)) |
 | a moved built-in tab | the same screen as in the tab bar, for example Logs or Network |
@@ -141,6 +142,33 @@ Nothing goes to the Trash: the Trash is on the same disk, so nothing would be fr
 - The `simctl` deletes and `simctl erase` were checked by tests of their arguments only, not on a real simulator.
 - DevHub does not block a delete while Xcode builds. It warns in the notice and in the confirmation.
 - Not read: the Trash, Time Machine snapshots, the caches of other apps, pnpm stores, Cargo registries, the runtime caches in `/Library/Developer` (they need an administrator).
+
+## Environment
+
+Source: `DevHubPresentation/Features/DevEnvironment/`, `DevHubData/DevEnvironment/`, `DevHubDomain/Models/DevEnvironment/`, the policies `PathAuditPolicy`, `ToolOriginPolicy`, `DevEnvironmentFindingPolicy`, `DevEnvironmentShellFilePolicy`, `DevEnvironmentToolPolicy`, `HomebrewCommandPolicy`, the port `DevEnvironmentRepository`. Decisions: ADR 033. It is the last tool in Utils (`UtilityID.environment`); Settings → Doctor opens it with **Open Environment**.
+
+### What it shows
+
+- **Toolbar.** "Read 5 min. ago", the filter "Filter tools and folders" (tools, PATH folders, Homebrew packages) and Refresh.
+- **Problems.** One finding per line: what is wrong, why it matters, what to do, and a command to copy when a safe one exists. "Nothing to fix" when the list is empty. A tool with several copies is a blue note, the rest are orange.
+- **Tools.** Groups Apple (`xcode-select -p`, `xcodebuild`, `swift`, `git`), Languages (`ruby`, `node`, `python3`), Package tools (`pod`, `bundle`), Code hosts and AI (`gh`, `glab`, `claude`, `copilot`), Other (`brew`, `ffmpeg`, `jira`, `circleci`). Each row: name, version, origin tag, the path the terminal uses, and notes (hidden copies, the copy that DevHub uses, "DevHub does not find it"). Hover: copy the path, show in Finder.
+- **PATH.** Terminal or DevHub. The folders in order with a number, a status (OK, Missing, Twice, Not a folder, Empty), the count of commands and "added by ~/.zprofile, line 3". Hover: copy the path, open in Finder.
+- **Homebrew.** Folded. When it opens, DevHub reads the prefix, the version, "Installed by you", "Installed as a dependency" (folded) and the casks. "Check for Newer Versions" asks `brew outdated` and shows `brew upgrade <name>` to copy.
+- **Shell Files.** The start files of the shell in the order it reads them, `/etc/paths` and `/etc/paths.d`, and the files of the other shell that exist. For each: when the shell reads it, "Not there" or "Not read", and only the lines that change `PATH` or load another file, masked. Hover: copy the path, Open in Editor.
+
+### When it reads
+
+Everything is read when the tool opens the first time and on Refresh, and kept until DevHub quits. No timer. The terminal `PATH` comes from one login `zsh` with a limit of 10 seconds; when it fails, a notice says so and the lists use the `PATH` of DevHub. Each tool version is a run by the full path with a limit of 5 seconds, four at a time. A starter of the developer tools in `/usr/bin` is not run when `xcode-select -p` fails, because it would open the install dialog of macOS.
+
+### Commands
+
+`xcode-select -p`; `<tool> --version` (or the version argument of Doctor) by the full path; `brew --prefix`, `--version`, `list --formula --versions`, `list --cask --versions`, `leaves --installed-on-request`, `info --json=v2 --installed`; `brew outdated --json=v2` by the button only. Every `brew` call gets `HOMEBREW_NO_ANALYTICS=1`, `HOMEBREW_NO_AUTO_UPDATE=1` and `HOMEBREW_NO_ENV_HINTS=1`. DevHub never installs, upgrades or removes a package here.
+
+### Limits
+
+- Only `zsh` gets the terminal `PATH`. For another shell the screen uses the `PATH` of DevHub and says so. `ZDOTDIR` is not followed.
+- A shell line that changes `PATH` in a way the parser does not know (a function, a loop) is not shown, and its folders have no "added by".
+- `brew outdated` was checked by its JSON shape, not run in this session (it may use the network).
 
 ## Ports
 

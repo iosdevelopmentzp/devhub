@@ -60,6 +60,14 @@ extension Ports {
             aiText: ShellAITextRepository(shell: shell, folder: FileManager.default.temporaryDirectory.appendingPathComponent("DevHub/AI", isDirectory: true), home: home),
             diskCleanup: XcodeDiskCleanupRepository(shell: shell, home: home, derivedDataRoot: derivedData.root),
             listeningPorts: LsofListeningPortRepository(shell: shell, ownProcessID: ProcessInfo.processInfo.processIdentifier, timeZone: .current),
+            devEnvironment: ShellDevEnvironmentRepository(
+                shell: shell,
+                loginShell: LoginShellVariables(shell: shell, environment: ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"], timeout: DevEnvironmentToolPolicy.loginShellTimeout),
+                scripts: ShellScriptRunner(shell: shell),
+                tools: tools,
+                files: DevEnvironmentFileReader(root: "", home: home.path),
+                processEnvironment: ProcessInfo.processInfo.environment
+            ),
             media: AVMediaRepository(chromes: DeviceChromeLocator(
                 devicesRoot: ContainerLocator.defaultDevicesRoot,
                 deviceTypeRoots: [

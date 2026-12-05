@@ -184,6 +184,7 @@ The rewrite plan (ADR 001, M0 to M8) and ADR 005 are complete. Ideas for later: 
 
 ## Known gaps
 
+- Environment tool (F9, ADR 033): built and tested over spies and a `TemporaryDirectory`; in Utils and in Settings → Doctor since the late step; the pictures were taken from the app on the mock ports (the Doctor row with `ImageRenderer`). `brew outdated --json=v2` was not run (it may use the network); its parser follows the documented JSON shape. A Mac without Xcode (the starters of `/usr/bin` not run) was checked by tests only.
 - AI launch (phase 3a): the launches were checked by tests over spies and headless pictures of the launch card on the mock ports. The failed tests launch sends no build log (the test run keeps none) and the crash launch no app log lines (the Logs store is not read); a `run.ai` action keeps the look of a plain action (the views of `Features/ConfigActions/` are not part of this phase). "Check First…" from a row menu needs the button of the screen phase; the Settings section is phase 16a.
 - Git, Local: a branch row with many tags hides the branch name (seen with the mock story of request 1842 after phase 3: the request, a running pipeline, approved, two open threads). The Git phase (10) fixes the row.
 - Branch status: the request is read again when the window becomes active. When DevHub is already the active app and the panel opens from the status item, only the checkout list is read; the request follows when the list changed or when the Git tab opens and the answer is older than 90 seconds.

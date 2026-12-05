@@ -68,6 +68,7 @@ package final class PresentationAssembly {
     let appData: AppDataStore
     let diskCleanup: DiskCleanupStore
     let listeningPorts: ListeningPortsStore
+    let devEnvironment: DevEnvironmentStore
     let videoCompression: VideoCompressionStore
     let tickets: TicketsStore
     let aiSessions: AISessionsStore
@@ -386,6 +387,7 @@ package final class PresentationAssembly {
             owners: { [session, worktrees] in ListeningPortOwnerMapper.owners(projects: session.projects, worktrees: worktrees.worktrees) },
             wait: { try await Task.sleep(for: $0) }
         )
+        devEnvironment = DevEnvironmentStore(repository: ports.devEnvironment, activity: activity, now: { .now })
         videoCompression = VideoCompressionStore(repository: ports.videoCompression, store: store, activity: activity, notifier: notifier, toaster: toaster, now: { .now })
         tickets = TicketsStore(repository: ports.tracker, config: config, activity: activity, toaster: toaster, events: events, store: store, now: { .now })
         aiSessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)

@@ -38,5 +38,11 @@ zed
 ffmpeg
 ffprobe
 brew
+# Utils → Environment, version print only (ADR 033)
+swift
+ruby
+node
+pod
+bundle
 # issue tracker, with the user's own login
 jira

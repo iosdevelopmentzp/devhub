@@ -44,6 +44,7 @@ extension Ports {
             aiText: MockAITextRepository(),
             diskCleanup: MockDiskCleanupRepository(),
             listeningPorts: MockListeningPortRepository(),
+            devEnvironment: MockDevEnvironmentRepository(),
             media: MockMediaRepository(),
             videoCompression: MockVideoCompressionRepository(),
             updates: MockUpdateRepository(),

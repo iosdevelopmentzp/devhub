@@ -51,6 +51,8 @@ package enum CommandKind: Sendable {
             return arguments.joined().contains("click ") || arguments.joined().contains("set active run destination") ? .action : .read
         case "ffmpeg":
             return arguments.contains("-version") || arguments.contains("-encoders") ? .read : .action
+        case "brew":
+            return HomebrewCommandPolicy.reads.contains(arguments) ? .read : .action
         default:
             return plainReads.contains(name) ? .read : .action
         }

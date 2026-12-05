@@ -81,6 +81,11 @@ DevHubData/
                     and `pgrep -x Xcode`; `du -sck`, `rm -rf --` behind `DiskCleanupPolicy.isRemovable`, `simctl` for
                     every simulator delete and erase; ADR 020), DiskFolderScanner (the folder tables `cacheFolders` and
                     `simulatorSets`), SimctlRuntimeListParser, SimctlUnavailableDeviceParser, SimctlDeviceDataParser
+    DevEnvironment/ ShellDevEnvironmentRepository (Utils → Environment, ADR 033: the terminal PATH through its own
+                    LoginShellVariables, `xcode-select -p`, version runs through ScriptRunning, the `brew` calls of
+                    HomebrewCommandPolicy only), DevEnvironmentFileReader (file checks under an injected root and home),
+                    DevEnvironmentToolLookup, DevEnvironmentShellFileReader, DevEnvironmentShellLineParser (keeps only the
+                    PATH and source lines, through LogRedactor), HomebrewListParser, HomebrewInfoParser, HomebrewOutdatedParser
     ListeningPorts/ LsofListeningPortRepository(shell:ownProcessID:timeZone:) (`lsof -nP +c0 -iTCP -sTCP:LISTEN -F`, then
                     `ps -o pid=,lstart=,command=` with `LC_ALL=C` and `lsof -a -p <pids> -d cwd -Fn` in parallel; Stop and
                     Force Stop through `kill(2)`, no process; ADR 031), ListeningPortLsofParser, ListeningPortProcessParser,
@@ -202,7 +207,7 @@ arguments with spaces or shell characters.
 
 | Kind | Examples | Output panel |
 |---|---|---|
-| `read` | git `status log for-each-ref rev-parse symbolic-ref check-ref-format check-ignore reflog rev-list show-ref config diff merge-base ls-remote remote show`, `worktree list`, `stash list`, `branch` without `-d -D -m -M -u`; simctl `list get_app_container listapps bootstatus`, `spawn … read`; devicectl `list`, `device info …`, `device copy from …`; `du ps grep plutil pgrep lsof` (also by the full path `/usr/sbin/lsof`); `xcodebuild -showBuildSettings`; `gh` and `glab` reads (below); `osascript` without `click` | hidden unless "Show reads" (`OutputPanelState.showsReads`) |
+| `read` | git `status log for-each-ref rev-parse symbolic-ref check-ref-format check-ignore reflog rev-list show-ref config diff merge-base ls-remote remote show`, `worktree list`, `stash list`, `branch` without `-d -D -m -M -u`; simctl `list get_app_container listapps bootstatus`, `spawn … read`; devicectl `list`, `device info …`, `device copy from …`; `du ps grep plutil pgrep lsof` (also by the full path `/usr/sbin/lsof`); `brew` with exactly the arguments of `HomebrewCommandPolicy.reads` (`brew outdated` is an action); `xcodebuild -showBuildSettings`; `gh` and `glab` reads (below); `osascript` without `click` | hidden unless "Show reads" (`OutputPanelState.showsReads`) |
 | `action` | everything else | shown |
 | `secret` | `security`, `gh auth token`, `zsh -lc` (the login shell read of `LoginShellVariables`) | "Output hidden: it contains credentials." Nothing recorded |
 | `appLog` | `simctl spawn … log stream` | "App log lines are shown in the Logs tab only." Nothing recorded |

@@ -18,7 +18,7 @@ import Testing
     @Test func utilsHoldsTheUtilitiesThenTheOtherCustomTabs() {
         let items = TabItemMapper.items(in: .utils, layout: TabLayout(), customTabs: [qa, ops], words: .gitHub)
 
-        #expect(items.map(\.id) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .custom("ops")])
+        #expect(items.map(\.id) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment), .custom("ops")])
         #expect(items.first == TabItem(id: .utility(.compressVideo), title: "Compress Video", systemImage: "film", searchPrompt: "Filter videos"))
         #expect(items.last == TabItem(id: .custom("ops"), title: "Ops", systemImage: TabItemMapper.customIcon, searchPrompt: "Filter Ops"))
     }
@@ -31,14 +31,14 @@ import Testing
 
         #expect(bar.contains(.feature(.logs)) == false)
         #expect(bar.last == .utility(.compressVideo))
-        #expect(utils == [.feature(.logs), .utility(.tickets), .utility(.disk), .utility(.ports)])
+        #expect(utils == [.feature(.logs), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment)])
     }
 
     @Test func allItemsListTheBarThenUtils() {
         let all = TabItemMapper.allItems(layout: TabLayout(), customTabs: [ops], words: .gitHub).map(\.id)
 
-        #expect(all.suffix(5) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .custom("ops")])
-        #expect(all.count == FeatureRegistry.tabBarFeatures.count + 5)
+        #expect(all.suffix(6) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .utility(.ports), .utility(.environment), .custom("ops")])
+        #expect(all.count == FeatureRegistry.tabBarFeatures.count + 6)
     }
 
     @Test func aCustomTabWithoutAPromptFiltersByItsTitle() {

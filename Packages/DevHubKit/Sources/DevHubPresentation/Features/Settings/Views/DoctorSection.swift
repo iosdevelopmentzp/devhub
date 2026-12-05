@@ -8,6 +8,7 @@ struct DoctorSection: View {
     @Environment(CIDiagnosticsStore.self) private var ciDiagnostics
     @Environment(CIBranchRunsStore.self) private var ciRuns
     @Environment(SupportBundleStore.self) private var supportBundle
+    @Environment(AppActions.self) private var appActions
 
     var body: some View {
         SettingsSection("Doctor", footer: "DevHub looks for each tool in /opt/homebrew/bin, /usr/local/bin, ~/.local/bin and its own PATH. A tool that a project does not use can stay missing.") {
@@ -45,6 +46,13 @@ struct DoctorSection: View {
                 }
             }
             DoctorRow(model: DoctorRowMapper.notifications(notifier.permission)) {}
+            SettingsRow("Development setup", detail: "Utils → Environment shows the tools, PATH, Homebrew and shell files of this Mac, and what to fix there.") {
+                Button("Open Environment") {
+                    appActions.openUtility(.environment)
+                }
+                .controlSize(.small)
+                .fixedSize()
+            }
             SettingsRow(
                 "Support bundle",
                 detail: "One text for a bug report: the version, settings, tools, config problems, the last 100 commands, Recent and the last crash of DevHub. Links, e-mails, IP addresses, tokens, your user name, paths, project, scheme and bundle names, branches and logins are replaced."

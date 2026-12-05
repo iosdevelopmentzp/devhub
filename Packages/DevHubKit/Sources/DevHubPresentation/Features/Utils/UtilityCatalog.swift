@@ -7,7 +7,8 @@ enum UtilityCatalog {
         UtilityTool(id: .compressVideo, title: "Compress Video", systemImage: "film", filterPrompt: "Filter videos") { VideoCompressionView() },
         UtilityTool(id: .tickets, title: "Tickets", systemImage: "ticket", filterPrompt: "Filter tickets") { TicketsView() },
         UtilityTool(id: .disk, title: "Disk", systemImage: "internaldrive", filterPrompt: "Filter folders") { DiskCleanupView() },
-        UtilityTool(id: .ports, title: "Ports", systemImage: "network", filterPrompt: "Filter ports") { ListeningPortsView() }
+        UtilityTool(id: .ports, title: "Ports", systemImage: "network", filterPrompt: "Filter ports") { ListeningPortsView() },
+        UtilityTool(id: .environment, title: "Environment", systemImage: "wrench.and.screwdriver", filterPrompt: "Filter tools and folders") { DevEnvironmentView() }
     ]
 
     static func tool(for id: UtilityID) -> UtilityTool {

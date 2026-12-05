@@ -14,5 +14,6 @@ import Testing
         #expect(await ports.config.load(projectPath: "~/App") == MockData.resolvedConfig)
         #expect(MockData.resolvedConfig.issues.isEmpty)
         #expect(ports.tools.isInstalled("gh"))
+        #expect(await ports.devEnvironment.developerDirectory() == MockData.devEnvironmentDeveloperDirectory)
     }
 }

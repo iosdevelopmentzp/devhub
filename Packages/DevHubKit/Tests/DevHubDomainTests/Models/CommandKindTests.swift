@@ -106,6 +106,18 @@ import Testing
         #expect(CommandKind.classify("/usr/sbin/lsof", ["-nP", "+c0", "-iTCP", "-sTCP:LISTEN", "-FpctPn"]) == .read)
     }
 
+    @Test(arguments: HomebrewCommandPolicy.reads)
+    func readOnlyBrewCommandsAreReads(arguments: [String]) {
+        #expect(CommandKind.classify("/opt/homebrew/bin/brew", arguments) == .read)
+        #expect(CommandKind.classify("brew", arguments) == .read)
+    }
+
+    @Test func otherBrewCommandsAreActions() {
+        #expect(CommandKind.classify("brew", ["outdated", "--json=v2"]) == .action)
+        #expect(CommandKind.classify("brew", ["upgrade", "git"]) == .action)
+        #expect(CommandKind.classify("brew", ["list", "--formula"]) == .action)
+    }
+
     @Test func securityIsASecret() {
         #expect(CommandKind.classify("security", ["find-generic-password", "-w"]) == .secret)
     }
