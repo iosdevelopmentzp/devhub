@@ -31,8 +31,33 @@ enum TabItemMapper {
             id: .custom(tab.id),
             title: tab.title,
             systemImage: tab.icon ?? customIcon,
-            searchPrompt: tab.searchPrompt ?? "Search \(tab.title)"
+            searchPrompt: tab.searchPrompt ?? "Filter \(tab.title)"
         )
+    }
+
+    static func mark(for id: TabID, sources: TabMarkSources, words: CodeHostWords) -> TabMark? {
+        switch id {
+        case .feature(.pullRequests):
+            guard sources.reviewCount > 0 else { return nil }
+            return TabMark(
+                kind: .count(sources.reviewCount),
+                tint: .blue,
+                hint: "\(CountText.count(sources.reviewCount, words.request)) \(sources.reviewCount == 1 ? "waits" : "wait") for your review"
+            )
+        case .feature(.simulators):
+            guard sources.isBuildRunning else { return nil }
+            return TabMark(kind: .pulse, tint: .blue, hint: "A build runs")
+        case .feature(.logs):
+            guard sources.isLogStreamRunning else { return nil }
+            return TabMark(kind: .dot, tint: .green, hint: "A log stream runs")
+        default:
+            return nil
+        }
+    }
+
+    static func hint(title: String, shortcutIndex: Int, mark: TabMark?, detail: String) -> String {
+        let name = shortcutIndex <= 9 ? "\(title) (⌘\(shortcutIndex))" : title
+        return [name, mark?.hint, detail].compactMap { $0 }.joined(separator: ". ")
     }
 
     private static func item(for feature: Feature, words: CodeHostWords) -> TabItem {

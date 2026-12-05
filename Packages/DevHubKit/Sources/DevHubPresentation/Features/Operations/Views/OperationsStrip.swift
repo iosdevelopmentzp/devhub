@@ -30,16 +30,16 @@ struct OperationsStrip: View {
                 if let moreText = model.moreText {
                     Divider()
                     Text(moreText)
-                        .font(.caption2)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, Space.gutter)
+                        .padding(.vertical, Space.xs / 2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .hint("The footer shows every operation of this session. Click the operations there to open the list.")
                 }
             }
             .background(Theme.base)
-            .animation(.snappy(duration: 0.2), value: model.rows.map(\.id))
+            .animation(Motion.standard, value: model.rows.map(\.id))
         }
     }
 }

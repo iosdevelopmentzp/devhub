@@ -118,6 +118,62 @@ import Testing
         #expect(subtitles.contains("device, not connected"))
     }
 
+    // MARK: Groups
+
+    @Test func anEmptyQueryGroupsTheItemsInTheirFirstOrder() {
+        let groups = PaletteMapper.groups(for: items, query: "", recents: PaletteRecents())
+
+        #expect(groups.map(\.title) == ["Tabs", "Projects", "Actions", "Simulators", "Branches", "Worktrees", "Pull requests", "AI sessions"])
+        #expect(groups.flatMap(\.items).count == min(items.count, PaletteMapper.limit))
+    }
+
+    @Test func recentPicksComeFirstAndLeaveTheirGroup() {
+        let recents = PaletteRecents().adding("tab:git").adding("keepAwake").adding("gone")
+
+        let groups = PaletteMapper.groups(for: items, query: "", recents: recents)
+
+        #expect(groups.first == PaletteGroup(title: "Recent", items: items.filter { $0.id == "keepAwake" } + items.filter { $0.id == "tab:git" }))
+        #expect(groups.dropFirst().flatMap(\.items).contains { $0.id == "tab:git" || $0.id == "keepAwake" } == false)
+        #expect(groups.dropFirst().map(\.title) == ["Projects", "Actions", "Simulators", "Branches", "Worktrees", "Pull requests", "AI sessions", "Tabs"])
+    }
+
+    @Test func aQueryHidesTheRecentGroup() {
+        let recents = PaletteRecents().adding("tab:git")
+
+        let groups = PaletteMapper.groups(for: items, query: "git", recents: recents)
+
+        #expect(groups.contains { $0.title == PaletteGroup.recentTitle } == false)
+        #expect(groups.first?.title == "Tabs")
+    }
+
+    @Test func groupsOfAQueryFollowTheirBestMatch() {
+        let groups = PaletteMapper.groups(for: items, query: "ABC-123", recents: PaletteRecents())
+
+        #expect(groups.map(\.title) == ["Branches"])
+        #expect(groups.first?.items.map(\.command) == [.switchBranch("feature/ABC-123-login"), .buildBranch("feature/ABC-123-login"), .createWorktree("feature/ABC-123-login")])
+    }
+
+    @Test func groupsKeepTheOrderInWhichTheirSectionsFirstAppear() {
+        let groups = PaletteMapper.grouped([
+            PaletteItem(id: "a", title: "Run Last Build", subtitle: "", systemImage: "bolt", section: "Actions", command: .openSettings),
+            PaletteItem(id: "b", title: "Build & Run on iPhone", subtitle: "", systemImage: "play", section: "Simulators", command: .openSettings),
+            PaletteItem(id: "c", title: "Build", subtitle: "", systemImage: "bolt", section: "Actions", command: .openSettings)
+        ])
+
+        #expect(groups.map(\.title) == ["Actions", "Simulators"])
+        #expect(groups.first?.items.map(\.id) == ["a", "c"])
+    }
+
+    @Test func theCommandLineIsAGroupOfItsOwn() throws {
+        let group = try #require(PaletteMapper.commandLineGroup(query: "> git log", folder: "/repo"))
+
+        #expect(group.title == "Command line")
+        #expect(group.items.map(\.command) == [.runInCommandLine("git log")])
+        #expect(PaletteMapper.commandLineGroup(query: "git log", folder: "/repo") == nil)
+    }
+
+    // MARK: Command line
+
     @Test func aQueryWithAnArrowRunsInTheCommandLine() throws {
         let item = try #require(PaletteMapper.commandLineItem(query: "> git reflog -5", folder: "/repo"))
 

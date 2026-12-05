@@ -10,56 +10,99 @@ struct HeaderView: View {
     @Environment(\.isPinnedWindow) private var isPinnedWindow
     @Environment(\.togglePin) private var togglePin
 
+    static let paletteHint = "Search or run (⌘K): tabs, actions, branches, simulators, worktrees, requests, sessions. Type > and a command to run it in the command line"
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            ProjectMenu()
+            Spacer(minLength: Space.s)
+            commandSlot
+                .layoutPriority(1)
+            Spacer(minLength: Space.s)
+            UsageChip()
+            HStack(spacing: Space.xs / 2) {
+                bellButton
+                pinButton
+                settingsButton
+            }
+        }
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s)
+        .background(PanelDragArea())
+        .background(paletteShortcut)
+    }
+
     private var badgeCount: Int {
         activity.unreadCount + inbox.unreadCount
     }
 
-    var body: some View {
-        HStack(spacing: 10) {
-            ProjectMenu()
-            Spacer(minLength: 8)
-            IconButton(systemImage: "command", help: "Command palette (⌘K): tabs, actions, branches, simulators, worktrees, requests, sessions") {
+    private var commandSlot: some View {
+        ViewThatFits(in: .horizontal) {
+            CommandField(prompt: "Search or run…", shortcut: "⌘K") {
                 navigator.togglePalette()
             }
-            .keyboardShortcut("k", modifiers: .command)
-            IconButton(
-                systemImage: isPinnedWindow ? "pin.fill" : "pin",
-                help: isPinnedWindow ? "Unpin: go back to the menu bar panel" : "Pin: keep DevHub open as a normal window with a Dock icon",
-                tint: isPinnedWindow ? .accentColor : .primary
-            ) {
-                togglePin()
-            }
-            IconButton(
-                systemImage: badgeCount > 0 ? "bell.badge" : "bell",
-                help: "Notifications: the events of the last 30 days and the Inbox",
-                tint: navigator.selection == .feature(.notifications) ? .accentColor : .primary
-            ) {
-                appActions.openNotifications()
-            }
-            .overlay(alignment: .topTrailing) {
-                if badgeCount > 0 {
-                    Text(badgeCount > 99 ? "99+" : "\(badgeCount)")
-                        .font(.system(size: 9, weight: .bold).monospacedDigit())
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
-                        .background(Color.accentColor, in: Capsule())
-                        .foregroundStyle(Color.white)
-                        .fixedSize()
-                        .offset(x: 8, y: -5)
-                        .allowsHitTesting(false)
-                }
-            }
-            IconButton(
-                systemImage: "gearshape",
-                help: "Settings",
-                tint: navigator.selection == .feature(.settings) ? .accentColor : .primary
-            ) {
-                appActions.openSettings()
+            .hint(Self.paletteHint)
+            IconButton(systemImage: "magnifyingglass", help: Self.paletteHint) {
+                navigator.togglePalette()
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(PanelDragArea())
     }
 
+    private var paletteShortcut: some View {
+        Button("") {
+            navigator.togglePalette()
+        }
+        .keyboardShortcut("k", modifiers: .command)
+        .opacity(0)
+        .allowsHitTesting(false)
+    }
+
+    private var bellButton: some View {
+        IconButton(
+            systemImage: badgeCount > 0 ? "bell.badge" : "bell",
+            help: "Notifications: the events of the last 30 days and the Inbox",
+            tint: navigator.selection == .feature(.notifications) ? .accentColor : .primary
+        ) {
+            appActions.openNotifications()
+        }
+        .overlay(alignment: .topTrailing) {
+            if badgeCount > 0 {
+                Text(badgeCount > 99 ? "99+" : "\(badgeCount)")
+                    .font(Typo.micro)
+                    .monospacedDigit()
+                    .padding(.horizontal, Space.xs)
+                    .background(Color.accentColor, in: Capsule())
+                    .foregroundStyle(Color.white)
+                    .fixedSize()
+                    .alignmentGuide(.top) { $0[VerticalAlignment.center] }
+                    .alignmentGuide(.trailing) { $0[HorizontalAlignment.center] }
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private var pinButton: some View {
+        IconButton(
+            systemImage: isPinnedWindow ? "pin.fill" : "pin",
+            help: isPinnedWindow ? "Unpin: go back to the menu bar panel" : "Pin: keep DevHub open as a normal window with a Dock icon",
+            tint: isPinnedWindow ? .accentColor : .primary
+        ) {
+            togglePin()
+        }
+    }
+
+    private var settingsButton: some View {
+        IconButton(
+            systemImage: "gearshape",
+            help: "Settings",
+            tint: navigator.selection == .feature(.settings) ? .accentColor : .primary
+        ) {
+            appActions.openSettings()
+        }
+    }
+}
+
+#Preview {
+    HeaderView()
+        .previewEnvironment()
 }

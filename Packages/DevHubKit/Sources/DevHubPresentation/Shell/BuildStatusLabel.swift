@@ -6,7 +6,7 @@ struct BuildStatusLabel: View {
     let phase: BuildState.Phase
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.xs) {
             switch phase {
             case .idle:
                 StatusDot(color: Color.secondary.opacity(0.5))
@@ -23,7 +23,7 @@ struct BuildStatusLabel: View {
                 Text(message)
             }
         }
-        .font(.caption)
+        .font(Typo.meta)
         .foregroundStyle(.secondary)
         .lineLimit(1)
     }

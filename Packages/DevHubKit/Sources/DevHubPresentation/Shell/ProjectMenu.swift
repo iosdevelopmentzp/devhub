@@ -8,6 +8,8 @@ struct ProjectMenu: View {
 
     @State private var isHovered = false
 
+    private static let maximumWidth: CGFloat = 240
+
     var body: some View {
         Menu {
             ForEach(switchItems) { item in
@@ -32,32 +34,33 @@ struct ProjectMenu: View {
                 session.addProject(at: folder)
             }
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 IconTile(systemImage: "shippingbox.fill", tint: .indigo, size: 28)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(session.selectedProject.name)
-                        .font(.headline)
+                        .font(Typo.rowTitle)
+                        .lineLimit(1)
                     Text(branch)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .hintWhenTruncated(branch)
                 }
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2.weight(.semibold))
+                    .font(Typo.micro)
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
-            .background(isHovered ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(Space.xs)
+            .background(isHovered ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .onHover { isHovered = $0 }
-        .frame(maxWidth: 340, alignment: .leading)
+        .frame(maxWidth: Self.maximumWidth, alignment: .leading)
+        .fixedSize(horizontal: true, vertical: false)
         .background(ProjectShortcuts(items: switchItems) { session.selectedProjectID = $0 })
     }
 

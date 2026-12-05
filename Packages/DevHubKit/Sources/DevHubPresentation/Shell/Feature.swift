@@ -33,6 +33,6 @@ extension Feature {
     }
 
     func searchPrompt(_ words: CodeHostWords) -> String? {
-        id == .pullRequests ? "Search \(words.requests)" : searchPrompt
+        id == .pullRequests ? "Filter \(words.requests)" : searchPrompt
     }
 }

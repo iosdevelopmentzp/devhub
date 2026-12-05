@@ -12,7 +12,7 @@ struct OperationCard: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s - 2) {
             header
             if let fraction = model.fraction {
                 ProgressView(value: fraction)
@@ -23,7 +23,7 @@ struct OperationCard: View {
             }
             if let line = model.liveLine {
                 Text(line)
-                    .font(.caption2.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -37,14 +37,14 @@ struct OperationCard: View {
             }
             buttons
         }
-        .padding(8)
+        .padding(Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(model.tint.color.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(model.tint.color.opacity(0.25)))
+        .background(model.tint.color.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).strokeBorder(model.tint.color.opacity(0.25)))
     }
 
     private var header: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s - 2) {
             if model.isRunning {
                 ProgressView()
                     .controlSize(.mini)
@@ -53,7 +53,7 @@ struct OperationCard: View {
                     .foregroundStyle(model.tint.color)
             }
             Text(model.title)
-                .font(.caption.weight(.semibold))
+                .font(Typo.meta.weight(.semibold))
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .hintWhenTruncated(model.title)
@@ -76,19 +76,19 @@ struct OperationCard: View {
                 IconButton(systemImage: "xmark", help: "Hide this result", action: onDismiss)
             }
         }
-        .font(.caption2)
+        .font(Typo.meta)
         .foregroundStyle(.secondary)
     }
 
     private var steps: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: Space.xs / 2) {
             if model.hiddenStepCount > 0 {
                 Text(CountText.count(model.hiddenStepCount, "earlier step", "earlier steps"))
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.tertiary)
             }
             ForEach(model.steps) { step in
-                HStack(spacing: 6) {
+                HStack(spacing: Space.s - 2) {
                     if step.isRunning {
                         ProgressView()
                             .controlSize(.mini)
@@ -99,49 +99,49 @@ struct OperationCard: View {
                             .frame(width: 12)
                     }
                     Text(step.command)
-                        .font(.caption2.monospaced())
+                        .font(Typo.mono)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .hintWhenTruncated(step.command)
                     Spacer(minLength: 4)
                     if let duration = step.duration {
                         Text(duration)
-                            .font(.caption2)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                     }
                 }
-                .font(.caption2)
+                .font(Typo.meta)
             }
         }
     }
 
     private var failure: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             if let message = model.message {
                 Text(message)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(Tint.red.color)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let failedStep = model.failedStep, model.message == nil {
                 Text(failedStep)
-                    .font(.caption2.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(model.tint.color)
                     .textSelection(.enabled)
             }
             if model.digest.isEmpty == false {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xs / 2) {
                     ForEach(Array(model.digest.enumerated()), id: \.offset) { _, line in
                         Text(line)
-                            .font(.caption2.monospaced())
+                            .font(Typo.mono)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(6)
+                .padding(Space.s - 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
             }
         }
     }
@@ -149,19 +149,19 @@ struct OperationCard: View {
     private func fullOutput(_ output: String) -> some View {
         ScrollView {
             Text(output)
-                .font(.caption2.monospaced())
+                .font(Typo.mono)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(6)
+                .padding(Space.s - 2)
         }
         .frame(maxHeight: 180)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
     }
 
     @ViewBuilder
     private var buttons: some View {
         if model.canRetry || model.errorText != nil || model.hasFullOutput {
-            HStack(spacing: 12) {
+            HStack(spacing: Space.m) {
                 if model.canRetry {
                     Button("Retry", action: onRetry)
                         .buttonStyle(LinkButtonStyle(.accent, weight: .medium))

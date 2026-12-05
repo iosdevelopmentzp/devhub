@@ -10,15 +10,15 @@ struct UpdatePopover: View {
     static let logHeight: CGFloat = 220
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.m) {
             Text(model.title)
-                .font(.callout.weight(.semibold))
+                .font(Typo.rowTitle)
             if model.commits.isEmpty == false {
                 commitList
             }
             if let failure = model.failure {
                 Text(failure)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -35,19 +35,19 @@ struct UpdatePopover: View {
                 }
             }
         }
-        .padding(12)
+        .padding(Space.m)
         .frame(width: Self.width, alignment: .leading)
     }
 
     private var commitList: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             ForEach(model.commits) { commit in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text(commit.hash)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .foregroundStyle(.secondary)
                     Text(commit.subject)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .lineLimit(2)
                 }
             }
@@ -57,15 +57,15 @@ struct UpdatePopover: View {
     private var logView: some View {
         ScrollView {
             Text(log ?? "No log yet.")
-                .font(.caption2.monospaced())
+                .font(Typo.mono)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
+                .padding(Space.s)
         }
         .frame(height: Self.logHeight)
         .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Theme.border))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.small, style: .continuous).stroke(Theme.border))
     }
 }
 

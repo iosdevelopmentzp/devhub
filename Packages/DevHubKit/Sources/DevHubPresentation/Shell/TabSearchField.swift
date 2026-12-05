@@ -17,8 +17,7 @@ struct TabSearchField: View {
         @Bindable var session = session
         if let prompt {
             SearchField(prompt: prompt, text: $session.searchText, focus: $isFocused)
-                .frame(minWidth: 120, maxWidth: 200)
-                .layoutPriority(1)
+                .toolbarFilterWidth()
                 .hint("\(prompt) (⌘F). Esc clears.")
                 .background(
                     Button("") { isFocused = true }

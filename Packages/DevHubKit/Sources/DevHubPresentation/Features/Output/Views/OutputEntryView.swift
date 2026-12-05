@@ -12,28 +12,28 @@ struct OutputEntryView: View {
     let onToggle: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.s - 2) {
                 statusIcon
                 Text(model.commandLine)
-                    .font(.caption.monospaced().weight(.medium))
+                    .font(Typo.mono.weight(.medium))
                     .lineLimit(model.isExpanded ? nil : 1)
                     .truncationMode(.middle)
                     .copyOnClick(model.command, label: "Command")
                 Spacer(minLength: 6)
                 Text(model.startedText)
-                    .font(.caption2.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(.secondary)
                 if let folder = model.folder {
                     Text(folder)
-                        .font(.caption2.monospaced())
+                        .font(Typo.mono)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.head)
                         .frame(maxWidth: 160, alignment: .trailing)
                 }
                 Text(model.durationText)
-                    .font(.caption2.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(.secondary)
                 IconButton(systemImage: "doc.on.doc", help: "Copy command and output", action: onCopy)
                 if model.canExpand {
@@ -42,7 +42,7 @@ struct OutputEntryView: View {
             }
             if let output = model.output {
                 Text(output)
-                    .font(.system(size: 10.5, design: .monospaced))
+                    .font(Typo.mono)
                     .foregroundStyle(model.outputTint.map { $0.color.opacity(0.85) } ?? Color.primary.opacity(0.75))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -50,13 +50,13 @@ struct OutputEntryView: View {
             }
             if let error = model.error {
                 Text(error)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.red)
                     .padding(.leading, 18)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s - 2)
         .contentShape(Rectangle())
         .contextMenu { contextMenu }
     }
@@ -70,7 +70,7 @@ struct OutputEntryView: View {
         } else {
             Image(systemName: model.statusIcon)
                 .foregroundStyle(model.statusTint.color)
-                .font(.caption)
+                .font(Typo.meta)
                 .hint(model.statusHint)
         }
     }

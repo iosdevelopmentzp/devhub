@@ -1,4 +1,5 @@
 import DevHubDomain
+import DevHubUI
 import Testing
 @testable import DevHubPresentation
 
@@ -19,7 +20,7 @@ import Testing
 
         #expect(items.map(\.id) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .custom("ops")])
         #expect(items.first == TabItem(id: .utility(.compressVideo), title: "Compress Video", systemImage: "film", searchPrompt: "Filter videos"))
-        #expect(items.last == TabItem(id: .custom("ops"), title: "Ops", systemImage: TabItemMapper.customIcon, searchPrompt: "Search Ops"))
+        #expect(items.last == TabItem(id: .custom("ops"), title: "Ops", systemImage: TabItemMapper.customIcon, searchPrompt: "Filter Ops"))
     }
 
     @Test func theLayoutMovesTabsBetweenTheBarAndUtils() {
@@ -38,6 +39,65 @@ import Testing
 
         #expect(all.suffix(4) == [.utility(.compressVideo), .utility(.tickets), .utility(.disk), .custom("ops")])
         #expect(all.count == FeatureRegistry.tabBarFeatures.count + 4)
+    }
+
+    @Test func aCustomTabWithoutAPromptFiltersByItsTitle() {
+        #expect(TabItemMapper.item(for: ops).searchPrompt == "Filter Ops")
+    }
+
+    // MARK: Marks
+
+    @Test func pullRequestsCountTheReviewsThatWait() {
+        let sources = TabMarkSources(reviewCount: 3, isBuildRunning: false, isLogStreamRunning: false)
+
+        let mark = TabItemMapper.mark(for: .feature(.pullRequests), sources: sources, words: .gitLab)
+
+        #expect(mark == TabMark(kind: .count(3), tint: .blue, hint: "3 merge requests wait for your review"))
+    }
+
+    @Test func oneReviewWaitsInTheSingular() {
+        let sources = TabMarkSources(reviewCount: 1, isBuildRunning: false, isLogStreamRunning: false)
+
+        #expect(TabItemMapper.mark(for: .feature(.pullRequests), sources: sources, words: .gitHub)?.hint == "1 pull request waits for your review")
+    }
+
+    @Test func aRunningBuildPulsesOnSimulators() {
+        let sources = TabMarkSources(reviewCount: 0, isBuildRunning: true, isLogStreamRunning: false)
+
+        #expect(TabItemMapper.mark(for: .feature(.simulators), sources: sources, words: .gitHub) == TabMark(kind: .pulse, tint: .blue, hint: "A build runs"))
+        #expect(TabItemMapper.mark(for: .feature(.logs), sources: sources, words: .gitHub) == nil)
+    }
+
+    @Test func aRunningStreamPutsADotOnLogs() {
+        let sources = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: true)
+
+        #expect(TabItemMapper.mark(for: .feature(.logs), sources: sources, words: .gitHub) == TabMark(kind: .dot, tint: .green, hint: "A log stream runs"))
+        #expect(TabItemMapper.mark(for: .feature(.simulators), sources: sources, words: .gitHub) == nil)
+    }
+
+    @Test func nothingRunsNoMark() {
+        let idle = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false)
+        let busy = TabMarkSources(reviewCount: 2, isBuildRunning: true, isLogStreamRunning: true)
+
+        for id in [TabID.feature(.pullRequests), .feature(.simulators), .feature(.logs)] {
+            #expect(TabItemMapper.mark(for: id, sources: idle, words: .gitHub) == nil)
+        }
+        #expect(TabItemMapper.mark(for: .feature(.home), sources: busy, words: .gitHub) == nil)
+        #expect(TabItemMapper.mark(for: .custom("qa"), sources: busy, words: .gitHub) == nil)
+    }
+
+    // MARK: Hints
+
+    @Test func theHintNamesTheShortcutTheMarkAndTheDragRule() {
+        let mark = TabMark(kind: .pulse, tint: .blue, hint: "A build runs")
+
+        let hint = TabItemMapper.hint(title: "Simulators", shortcutIndex: 5, mark: mark, detail: FeatureTabBar.moveHint)
+
+        #expect(hint == "Simulators (⌘5). A build runs. Drag to change the order. Right-click to move it to Utils.")
+    }
+
+    @Test func aTabAfterTheNinthHasNoShortcutInItsHint() {
+        #expect(TabItemMapper.hint(title: "QA", shortcutIndex: 10, mark: nil, detail: FeatureTabBar.orderHint) == "QA. Drag to change the order.")
     }
 
     @Test func aMissingCustomTabFallsBackToHome() {

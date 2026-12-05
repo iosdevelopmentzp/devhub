@@ -9,13 +9,15 @@ struct UsageDetails: View {
     let isRefreshing: Bool
     let onRefresh: () -> Void
 
+    static let width: CGFloat = 340
+    private static let percentWidth: CGFloat = 36
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(providers) { provider in
-                section(provider)
-            }
-            HStack(spacing: 8) {
-                Spacer()
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: Space.s) {
+                Text("Usage today")
+                    .font(Typo.rowTitle)
+                Spacer(minLength: Space.s)
                 if isRefreshing {
                     ProgressView()
                         .controlSize(.mini)
@@ -24,27 +26,23 @@ struct UsageDetails: View {
                         .buttonStyle(LinkButtonStyle(.secondary))
                 }
             }
+            ForEach(providers) { provider in
+                section(provider)
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(Theme.surface)
-        .overlay(alignment: .top) {
-            Divider()
-        }
+        .padding(Space.m)
+        .frame(width: Self.width, alignment: .leading)
     }
 
     private func section(_ provider: UsageProviderModel) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.s) {
                 Text(provider.title)
-                    .font(.caption.weight(.semibold))
+                    .font(Typo.label.weight(.semibold))
                 if let summary = provider.summary {
                     ModelTag(model: summary.planTag)
-                    Text(summary.updatedText)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
                 }
-                Spacer()
+                Spacer(minLength: Space.s)
                 Button("Open Usage", systemImage: "arrow.up.forward.square") {
                     appActions.open(provider.usageURL)
                 }
@@ -52,30 +50,46 @@ struct UsageDetails: View {
             }
             if let summary = provider.summary {
                 ForEach(summary.meters) { meter in
-                    HStack(spacing: 8) {
-                        Text(meter.title)
-                            .font(.caption)
-                        Spacer()
-                        Text(meter.resetText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(meter.percentText)
-                            .font(.caption.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(meter.levelTint?.color ?? .accentColor)
-                            .frame(width: 36, alignment: .trailing)
-                    }
+                    meterRow(meter)
                 }
                 if let note = summary.note {
                     Text(note)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                 }
+                Text(summary.updatedText)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+            } else if provider.error == nil {
+                Text(provider.loadingText)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
             }
             if let error = provider.error {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                    .font(Typo.meta)
+                    .foregroundStyle(Tint.orange.color)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func meterRow(_ meter: UsageMeterModel) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.s) {
+                Text(meter.title)
+                    .font(Typo.meta)
+                Spacer(minLength: Space.s)
+                Text(meter.resetText)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+                Text(meter.percentText)
+                    .font(Typo.meta.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(meter.levelTint?.color ?? .accentColor)
+                    .frame(width: Self.percentWidth, alignment: .trailing)
+            }
+            UsageBar(model: meter)
         }
     }
 }

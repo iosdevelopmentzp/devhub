@@ -13,7 +13,7 @@ struct UpdateIndicator: View {
                 Button {
                     isOpen.toggle()
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: Space.xs) {
                         if model.isRunning {
                             ProgressView()
                                 .controlSize(.mini)
@@ -25,7 +25,7 @@ struct UpdateIndicator: View {
                             .lineLimit(1)
                             .foregroundStyle(model.isRunning ? Color.secondary : model.tint.color)
                     }
-                    .font(.caption)
+                    .font(Typo.meta)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -32,12 +32,12 @@ The search field in the toolbar filters by title, folder, branch, last prompt an
 
 DevHub keeps the parsed sessions in memory. On the next read it parses only the files that changed.
 
-### Usage strip
+### Usage chip
 
-The usage strip sits above the panel header, on every tab. It is on by default. Settings → "AI usage" can hide it, or limit it to Claude or to Copilot. DevHub reads the usage of the chosen providers only.
+The usage chip sits in the panel header, on every tab (redesign phase 2; before, a usage strip sat above the header). It is on by default. Settings → "AI usage" can hide it, or limit it to Claude or to Copilot. DevHub reads the usage of the chosen providers only.
 
-1. The strip shows one line per provider with its meters.
-2. A click opens the details: the plan tag, "Updated <time>", and per meter the title, the reset time ("Resets in 2 h", or the weekday and time) and the used percent.
+1. The chip shows every limit in percent ("35% · 18% · 32% · 42%") with a thin bar of the fullest limit.
+2. A click opens a popover with the usage of today: the plan tag, "Updated <time>", and per meter the title, the reset time ("Resets in 2 h", or the weekday and time) and the used percent, with Refresh and Open Usage.
 3. A meter is orange from 60 % and red from 85 %.
 4. A Copilot plan without a premium request limit shows "No premium request limit".
 5. An error shows in orange under the provider.
@@ -63,11 +63,11 @@ How Resume and New open the terminal:
 1. DevHub writes a temporary `run-<uuid>.command` file into `<temporary folder>/DevHub/`. The file removes itself, changes to the folder and runs the command in an interactive login shell (`$SHELL -i -l -c …`). The shell stays open after the command.
 2. DevHub opens the file with the terminal app: `open -a <Terminal|iTerm2|Warp> <file>`, or `open -na Ghostty --args --working-directory=<folder> -e <file>`.
 
-### Usage strip
+### Usage chip
 
 | Action | What it does | Request |
 |---|---|---|
-| Strip click | Opens or closes the details | none |
+| Chip click | Opens or closes the popover | none |
 | Refresh | Reads both providers again | see below |
 | Retry | Shown on a provider with an error | see below |
 | Open Usage | Opens the usage page of the provider in the browser | `https://claude.ai/settings/usage` or `https://github.com/settings/copilot` |
@@ -105,7 +105,7 @@ The terminal app comes from Settings → Tools → Terminal ([Settings](settings
 | `claude.scope` | `This project` or `All` | `AISessionsStore` |
 | `ai.provider` | `copilot`, `claude` or `both` | `AISessionsStore` |
 | `ai.favorites` | The IDs of the favorite sessions | `AISessionsStore` |
-| `app.settings` → `showUsageStrip` | Shows the usage strip | `SettingsStore` |
+| `app.settings` → `showUsageStrip` | Shows the usage chip in the header | `SettingsStore` |
 | `app.settings` → `showUsageInMenuBar` | Shows the session usage next to the menu bar icon | `SettingsStore` |
 
 ## Limits
@@ -114,6 +114,6 @@ The terminal app comes from Settings → Tools → Terminal ([Settings](settings
 2. The first read can take several seconds when `~/.claude/projects` and `~/.copilot/session-state` hold about 1 GB. Later reads use the cache.
 3. The session list is read-only. DevHub does not delete, rename or start sessions.
 4. The scope "This project" compares folders by path. It knows only the worktrees that exist now. A session in a worktree that was removed appears only under All.
-5. The usage strip needs a Claude Code login on this Mac. An expired token shows an error until Claude Code refreshes it.
+5. The usage chip needs a Claude Code login on this Mac. An expired token shows an error until Claude Code refreshes it.
 6. macOS can ask to allow `/usr/bin/security` to read the `copilot-cli` keychain item.
 7. Resume was checked by tests only: a headless snapshot cannot click a button.

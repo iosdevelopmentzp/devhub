@@ -23,6 +23,34 @@ enum PaletteMapper {
         )
     }
 
+    static func commandLineGroup(query: String, folder: String) -> PaletteGroup? {
+        commandLineItem(query: query, folder: folder).map { PaletteGroup(title: $0.section, items: [$0]) }
+    }
+
+    static func groups(for items: [PaletteItem], query: String, recents: PaletteRecents) -> [PaletteGroup] {
+        guard PaletteHighlight.words(in: query).isEmpty else {
+            return grouped(matches(items, query: query))
+        }
+        let itemsByID = Dictionary(items.map { ($0.id, $0) }) { first, _ in first }
+        let recent = recents.ids.compactMap { itemsByID[$0] }
+        let recentIDs = Set(recent.map(\.id))
+        let others = items.filter { recentIDs.contains($0.id) == false }.prefix(limit - recent.count)
+        let recentGroup = recent.isEmpty ? [] : [PaletteGroup(title: PaletteGroup.recentTitle, items: recent)]
+        return recentGroup + grouped(Array(others))
+    }
+
+    static func grouped(_ items: [PaletteItem]) -> [PaletteGroup] {
+        var sections: [String] = []
+        var itemsBySection: [String: [PaletteItem]] = [:]
+        for item in items {
+            if itemsBySection[item.section] == nil {
+                sections.append(item.section)
+            }
+            itemsBySection[item.section, default: []].append(item)
+        }
+        return sections.map { PaletteGroup(title: $0, items: itemsBySection[$0] ?? []) }
+    }
+
     static func matches(_ items: [PaletteItem], query: String) -> [PaletteItem] {
         let words = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
         guard words.isEmpty == false else { return Array(items.prefix(limit)) }

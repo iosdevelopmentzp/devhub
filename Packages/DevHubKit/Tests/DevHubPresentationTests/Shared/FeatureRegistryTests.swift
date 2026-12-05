@@ -29,6 +29,20 @@ import Testing
         }
     }
 
+    @Test func everyPromptStartsWithFilter() {
+        for feature in FeatureRegistry.all {
+            guard let prompt = feature.searchPrompt else { continue }
+            #expect(prompt.hasPrefix("Filter "), "\(feature.id): \(prompt)")
+        }
+        #expect(FeatureRegistry.feature(.pullRequests).searchPrompt(.gitLab) == "Filter merge requests")
+    }
+
+    @Test func gitPullRequestsAndWorktreesHaveIconsOfDifferentShapes() {
+        let icons = [FeatureID.git, .pullRequests, .worktrees].map { FeatureRegistry.feature($0).systemImage }
+
+        #expect(icons == ["arrow.triangle.branch", "text.bubble", "square.stack.3d.up"])
+    }
+
     @Test func utilsTakesItsSearchPromptFromTheSubTab() {
         #expect(FeatureRegistry.feature(.utils).searchPrompt == nil)
     }

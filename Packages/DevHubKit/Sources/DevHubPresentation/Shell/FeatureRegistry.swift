@@ -6,16 +6,16 @@ enum FeatureRegistry {
     static let defaultFeatureID: FeatureID = .home
 
     static let all: [Feature] = [
-        Feature(id: .home, title: "Home", systemImage: "house", searchPrompt: "Search actions and scripts") { HomeView() },
-        Feature(id: .git, title: "Git", systemImage: "arrow.triangle.pull", searchPrompt: "Search branches, commits, files") { GitView() },
-        Feature(id: .pullRequests, title: "Pull Requests", systemImage: "arrow.triangle.merge", searchPrompt: "Search pull requests") { PullRequestsView() },
-        Feature(id: .worktrees, title: "Worktrees", systemImage: "arrow.triangle.branch", searchPrompt: "Search worktrees") { WorktreesView() },
-        Feature(id: .simulators, title: "Simulators", systemImage: "iphone", searchPrompt: "Search simulators") { SimulatorsView() },
-        Feature(id: .logs, title: "Logs", systemImage: "text.alignleft", searchPrompt: "Search log lines") { LogsView() },
+        Feature(id: .home, title: "Home", systemImage: "house", searchPrompt: "Filter actions and scripts") { HomeView() },
+        Feature(id: .git, title: "Git", systemImage: "arrow.triangle.branch", searchPrompt: "Filter branches, commits, files") { GitView() },
+        Feature(id: .pullRequests, title: "Pull Requests", systemImage: "text.bubble", searchPrompt: "Filter pull requests") { PullRequestsView() },
+        Feature(id: .worktrees, title: "Worktrees", systemImage: "square.stack.3d.up", searchPrompt: "Filter worktrees") { WorktreesView() },
+        Feature(id: .simulators, title: "Simulators", systemImage: "iphone", searchPrompt: "Filter simulators") { SimulatorsView() },
+        Feature(id: .logs, title: "Logs", systemImage: "text.alignleft", searchPrompt: "Filter log lines") { LogsView() },
         Feature(id: .network, title: "Network", systemImage: "network", searchPrompt: "Filter requests") { NetworkView() },
-        Feature(id: .ai, title: "AI", systemImage: "sparkles", searchPrompt: "Search sessions") { AISessionsView() },
+        Feature(id: .ai, title: "AI", systemImage: "sparkles", searchPrompt: "Filter sessions") { AISessionsView() },
         Feature(id: .utils, title: "Utils", systemImage: "hammer", searchPrompt: nil) { UtilsView() },
-        Feature(id: .notifications, title: "Notifications", systemImage: "bell", showsInTabBar: false, searchPrompt: "Search notifications") { NotificationsView() },
+        Feature(id: .notifications, title: "Notifications", systemImage: "bell", showsInTabBar: false, searchPrompt: "Filter notifications") { NotificationsView() },
         Feature(id: .settings, title: "Settings", systemImage: "gearshape", showsInTabBar: false, searchPrompt: nil) { SettingsView() }
     ]
 

@@ -10,7 +10,7 @@ struct OperationStripRow: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             if model.isRunning {
                 ProgressView()
                     .controlSize(.mini)
@@ -21,14 +21,14 @@ struct OperationStripRow: View {
                     .frame(width: 12)
             }
             Text(model.title)
-                .font(.caption.weight(.semibold))
+                .font(Typo.meta.weight(.semibold))
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .layoutPriority(1)
                 .hintWhenTruncated(model.title)
             if let summary = model.summary {
                 Text(summary)
-                    .font(.caption2.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -61,10 +61,10 @@ struct OperationStripRow: View {
                 IconButton(systemImage: "xmark", help: "Hide this result", action: onDismiss)
             }
         }
-        .font(.caption2)
+        .font(Typo.meta)
         .foregroundStyle(.secondary)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 3)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.xs / 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(model.tint.color.opacity(0.08))
         .overlay(alignment: .bottomLeading) {

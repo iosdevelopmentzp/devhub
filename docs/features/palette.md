@@ -2,15 +2,22 @@
 
 The command palette is a search box over the panel. You type a few letters and run a tab, an action, a simulator, a branch, a worktree, a request or an AI session with Return. It is not a tab.
 
-Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Palette/`, `Shared/Navigator.swift`, `Shell/HeaderView.swift`, `Shell/RootView.swift`.
+Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Palette/` (`PaletteMapper`, `PaletteGroup`, `PaletteRecents`, `PaletteHighlight`, `CommandPalette`, `PaletteRow`, `PaletteKeyRow`), `Shared/Navigator.swift`, `Shell/HeaderView.swift`, `Shell/RootView.swift`.
 
 ## What it shows
 
-1. A text field: "Type a tab, an action, a branch, a simulator… or > and a command".
+1. A text field: "Search or run: a tab, an action, a branch, a simulator… or > and a command".
 2. The prompt of a config action that needs inputs or a confirmation, under the field.
-3. Up to 60 items. Each item has an icon, a title, a subtitle and a section.
+3. Up to 60 items in groups. Each group has a header with its section name. Each item is one line: an icon, the title, a grey subtitle and the section on the right. The letters of the title that match the query are in the accent colour. The highlighted item has a soft accent plate.
+4. A key row at the bottom: ↩ run · ↑↓ move · esc close · ⌘1–9 tabs.
 
-The palette opens only when a project is selected. A click outside the palette closes it.
+The palette opens only when a project is selected. It appears with a short scale (from 97 %) and a fade. A click outside the palette closes it.
+
+### Groups
+
+- With an empty query the first group is **Recent**: the last five items you ran from the palette, newest first, without duplicates. They are kept in memory until DevHub quits, not saved; the panel and the main window each keep their own list. A recent item is not repeated in its own group. An item that no longer exists (a branch that was deleted) is left out.
+- Then the items follow in groups, in the order of the table below. A group shows up where its first item is: Settings is in the Tabs group, and "Keep Mac awake" in the Actions group.
+- With a query there is no Recent group. The groups follow their best match: the group of the first found item comes first.
 
 ### Items
 
@@ -37,6 +44,8 @@ A query that starts with `>` shows one item instead of the list: "Run <command>"
 1. The query is split into words.
 2. An item matches when every word is in its title, subtitle or section (case does not matter).
 3. Items whose title starts with the first word come first. Then items whose title contains the first word. Then the rest. Inside each group the order above stays.
+4. The found items are grouped by section in the order of their first appearance in that list (`PaletteMapper.groups(for:query:recents:)`).
+5. In the title, the first match of each word is marked (`PaletteHighlight`). A word that matches only the subtitle or the section marks nothing.
 
 ## Actions
 
@@ -44,7 +53,7 @@ A query that starts with `>` shows one item instead of the list: "Run <command>"
 
 | Key | What it does |
 |---|---|
-| ⌘K, or the ⌘ button in the header | Opens the palette with an empty query, or closes it |
+| ⌘K, or the "Search or run… ⌘K" field in the header (a magnifying glass button when the header is narrow) | Opens the palette with an empty query, or closes it |
 | ↓ / ↑ | Moves the highlight |
 | Return | Runs the highlighted item |
 | Esc | Closes the palette |
@@ -85,7 +94,7 @@ A script that should appear only in the palette uses `# devhub: placements = pal
 
 ## Saved preferences
 
-The palette saves nothing. The query is empty each time the palette opens. A config action run from the palette updates `configActions.lastRun` and `configActions.inputs` like on Home.
+The palette saves nothing. The query is empty each time the palette opens. The Recent group lives in memory only. A config action run from the palette updates `configActions.lastRun` and `configActions.inputs` like on Home.
 
 ## Limits
 

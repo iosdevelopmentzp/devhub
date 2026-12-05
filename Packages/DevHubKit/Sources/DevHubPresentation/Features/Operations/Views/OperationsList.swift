@@ -10,7 +10,7 @@ struct OperationsList: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Operations")
-                    .font(.callout.weight(.semibold))
+                    .font(Typo.rowTitle)
                 Spacer()
                 Button("Clear Finished") {
                     operations.clearFinished()
@@ -19,17 +19,17 @@ struct OperationsList: View {
                 .disabled(operations.records.allSatisfy(\.isRunning))
                 .fixedSize()
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.m)
             Divider()
             if operations.records.isEmpty {
                 Text("Git actions, scripts and other commands show here with their steps.")
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
-                    .padding(12)
+                    .padding(Space.m)
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
+                    LazyVStack(alignment: .leading, spacing: Space.s) {
                         ForEach(operations.newestFirst) { record in
                             OperationCard(
                                 model: OperationCardMapper.model(for: record, entries: commandLog.entries),
@@ -40,7 +40,7 @@ struct OperationsList: View {
                             )
                         }
                     }
-                    .padding(12)
+                    .padding(Space.m)
                 }
                 .frame(maxHeight: 460)
             }

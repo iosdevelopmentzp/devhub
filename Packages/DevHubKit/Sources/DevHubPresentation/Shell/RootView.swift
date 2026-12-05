@@ -5,7 +5,6 @@ import DevHubUI
 struct RootView: View {
     @Environment(Navigator.self) private var navigator
     @Environment(ProjectSession.self) private var session
-    @Environment(SettingsStore.self) private var settings
     @Environment(Toaster.self) private var toaster
     @Environment(OutputPanelState.self) private var output
     @Environment(UsageStore.self) private var usage
@@ -17,13 +16,13 @@ struct RootView: View {
     @Environment(\.isPinnedWindow) private var isPinnedWindow
     @Environment(WindowLayout.self) private var layout
 
+    @State private var paletteRecents = PaletteRecents()
+
+    private static let paletteTop = Space.xl * 2
+
     var body: some View {
         @Bindable var navigator = navigator
         VStack(spacing: 0) {
-            if settings.values.showUsageStrip {
-                UsageStrip()
-                Divider()
-            }
             HeaderView()
             Divider()
             FeatureTabBar(selection: $navigator.selection)
@@ -41,16 +40,7 @@ struct RootView: View {
             FooterView()
         }
         .overlay(alignment: .top) {
-            if navigator.isPaletteOpen, session.hasProject {
-                ZStack(alignment: .top) {
-                    Color.black.opacity(0.12)
-                        .onTapGesture { navigator.isPaletteOpen = false }
-                    CommandPalette(onClose: { navigator.isPaletteOpen = false })
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .shadow(color: Theme.shadow, radius: 12, y: 4)
-                        .padding(.top, 96)
-                }
-            }
+            paletteOverlay
         }
         .overlay {
             if let hintCenter {
@@ -94,23 +84,45 @@ struct RootView: View {
     }
 
     private var featureView: some View {
-        selectedView
+        ZStack {
+            selectedView
                 .id(navigator.currentTab)
-                .environment(\.panelOpenCount, layout.openCount)
-                .onChange(of: navigator.currentTab) { old, new in
-                    session.switchSearch(from: old, to: new)
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
+        }
+        .animation(Motion.fast, value: navigator.selection)
+        .environment(\.panelOpenCount, layout.openCount)
+        .onChange(of: navigator.currentTab) { old, new in
+            session.switchSearch(from: old, to: new)
+        }
+        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+        .clipped()
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 0) {
+                OperationsTray(origin: nil, maxHeight: layout.size.height * 0.45)
+                if let toast = toaster.text {
+                    ToastView(text: toast)
+                        .padding(.bottom, Space.m)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottom) {
-                    VStack(spacing: 0) {
-                        OperationsTray(origin: nil, maxHeight: layout.size.height * 0.45)
-                        if let toast = toaster.text {
-                            ToastView(text: toast)
-                                .padding(.bottom, 12)
-                        }
-                    }
-                }
-                .animation(.snappy(duration: 0.2), value: toaster.text)
+            }
+            .animation(Motion.standard, value: toaster.text)
+        }
+    }
+
+    private var paletteOverlay: some View {
+        ZStack(alignment: .top) {
+            if navigator.isPaletteOpen, session.hasProject {
+                Color.black.opacity(0.12)
+                    .onTapGesture { navigator.isPaletteOpen = false }
+                    .transition(.opacity)
+                CommandPalette(recents: $paletteRecents, onClose: { navigator.isPaletteOpen = false })
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                    .shadow(color: Theme.shadow, radius: Space.m, y: Space.xs)
+                    .padding(.top, Self.paletteTop)
+                    .transition(.scale(scale: 0.97, anchor: .top).combined(with: .opacity))
+            }
+        }
+        .animation(Motion.fast, value: navigator.isPaletteOpen)
     }
 }
 

@@ -4,20 +4,18 @@ import DevHubUI
 
 struct FooterView: View {
     @Environment(BuildStore.self) private var build
-    @Environment(ConfigStore.self) private var config
     @Environment(\.isPinnedWindow) private var isPinnedWindow
 
+    private static let height: CGFloat = 28
+
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.s) {
             BuildStatusLabel(phase: build.state.phase)
             OperationsIndicator()
             UpdateIndicator()
-            Spacer()
+            Spacer(minLength: Space.s)
             CommandLineToggle()
             OutputToggle()
-            Text("⌘1–\(min(FeatureRegistry.tabBarFeatures.count + config.resolved.tabs.count, 9)) tabs")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
@@ -27,8 +25,13 @@ struct FooterView: View {
                 ResizeGrip()
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Space.gutter)
+        .frame(height: Self.height)
         .background(PanelDragArea())
     }
+}
+
+#Preview {
+    FooterView()
+        .previewEnvironment()
 }

@@ -5,17 +5,19 @@ import DevHubUI
 struct UsageBar: View {
     let model: UsageMeterModel
 
+    private static let height: CGFloat = 4
+
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(Color.primary.opacity(0.1))
-                Capsule()
-                    .fill(model.levelTint?.color ?? .accentColor)
-                    .frame(width: max(5, proxy.size.width * min(max(model.fraction, 0), 1)))
+        Capsule()
+            .fill(Theme.divider)
+            .frame(height: Self.height)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(model.levelTint?.color ?? .accentColor)
+                        .frame(width: max(Self.height, proxy.size.width * min(max(model.fraction, 0), 1)))
+                }
             }
-        }
-        .frame(height: 5)
     }
 }
 

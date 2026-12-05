@@ -18,22 +18,55 @@ struct CommandPalette: View {
     @Environment(CommandLineStore.self) private var commandLine
     @Environment(\.codeHostWords) private var words
 
+    @Binding var recents: PaletteRecents
     let onClose: () -> Void
 
     @State private var highlighted = 0
     @FocusState private var isFocused: Bool
 
     private static let slot = "palette"
+    private static let width: CGFloat = 560
+    private static let height: CGFloat = 460
+    private static let prompt = "Search or run: a tab, an action, a branch, a simulator… or > and a command"
 
     var body: some View {
-        @Bindable var navigator = navigator
         let query = navigator.paletteQuery
-        let matches = PaletteMapper.commandLineItem(query: query, folder: commandLine.location.folder).map { [$0] } ?? PaletteMapper.matches(items, query: query)
+        let groups = PaletteMapper.commandLineGroup(query: query, folder: commandLine.location.folder).map { [$0] }
+            ?? PaletteMapper.groups(for: items, query: query, recents: recents)
+        let matches = groups.flatMap(\.items)
         VStack(alignment: .leading, spacing: 0) {
-            TextField("Type a tab, an action, a branch, a simulator… or > and a command", text: $navigator.paletteQuery)
+            field(matches)
+            Divider()
+            if let pending = configActions.pending(in: Self.slot) {
+                ConfigActionPrompt(pending: pending)
+                    .padding(Space.m)
+                Divider()
+            }
+            if matches.isEmpty {
+                Text("Nothing matches “\(query)”")
+                    .font(Typo.body)
+                    .foregroundStyle(.secondary)
+                    .padding(Space.m)
+                Spacer(minLength: 0)
+            } else {
+                list(groups, matches: matches, words: PaletteHighlight.words(in: query))
+            }
+            Divider()
+            PaletteKeyRow()
+        }
+        .frame(width: Self.width, height: Self.height, alignment: .top)
+        .onAppear { isFocused = true }
+    }
+
+    private func field(_ matches: [PaletteItem]) -> some View {
+        @Bindable var navigator = navigator
+        return HStack(spacing: Space.s) {
+            Image(systemName: "magnifyingglass")
+                .font(Typo.title.weight(.regular))
+                .foregroundStyle(.secondary)
+            TextField(Self.prompt, text: $navigator.paletteQuery)
                 .textFieldStyle(.plain)
-                .font(.title3)
-                .padding(12)
+                .font(Typo.title.weight(.regular))
                 .focused($isFocused)
                 .onSubmit { run(matches) }
                 .onKeyPress(.downArrow) {
@@ -49,39 +82,32 @@ struct CommandPalette: View {
                     return .handled
                 }
                 .onChange(of: navigator.paletteQuery) { highlighted = 0 }
-            Divider()
-            if let pending = configActions.pending(in: Self.slot) {
-                ConfigActionPrompt(pending: pending)
-                    .padding(12)
-                Divider()
-            }
-            if matches.isEmpty {
-                Text("Nothing matches “\(query)”")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(12)
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(matches.enumerated()), id: \.element.id) { index, item in
-                                PaletteRow(item: item, isHighlighted: index == highlighted) {
-                                    perform(item)
-                                }
-                                .id(item.id)
+        }
+        .padding(Space.m)
+    }
+
+    private func list(_ groups: [PaletteGroup], matches: [PaletteItem], words: [String]) -> some View {
+        let highlightedID = matches.indices.contains(highlighted) ? matches[highlighted].id : nil
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(groups) { group in
+                        ListSectionHeader(group.title, topPadding: Space.s, bottomPadding: Space.xs)
+                        ForEach(group.items) { item in
+                            PaletteRow(item: item, words: words, isHighlighted: item.id == highlightedID) {
+                                perform(item)
                             }
+                            .id(item.id)
                         }
-                        .padding(.vertical, 4)
-                    }
-                    .onChange(of: highlighted) {
-                        guard matches.indices.contains(highlighted) else { return }
-                        proxy.scrollTo(matches[highlighted].id)
                     }
                 }
+                .padding(.bottom, Space.xs)
+            }
+            .onChange(of: highlighted) {
+                guard matches.indices.contains(highlighted) else { return }
+                proxy.scrollTo(matches[highlighted].id)
             }
         }
-        .frame(width: 520, height: 420, alignment: .top)
-        .onAppear { isFocused = true }
     }
 
     private var items: [PaletteItem] {
@@ -116,6 +142,7 @@ struct CommandPalette: View {
     }
 
     private func perform(_ item: PaletteItem) {
+        recents = recents.adding(item.id)
         switch item.command {
         case .showTab(let id):
             navigator.show(id)
@@ -161,6 +188,7 @@ struct CommandPalette: View {
 }
 
 #Preview {
-    CommandPalette(onClose: {})
+    @Previewable @State var recents = PaletteRecents().adding("tab:git")
+    CommandPalette(recents: $recents, onClose: {})
         .previewEnvironment()
 }

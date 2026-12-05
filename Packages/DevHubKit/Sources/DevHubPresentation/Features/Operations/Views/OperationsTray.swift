@@ -19,10 +19,10 @@ struct OperationsTray: View {
                 }
             }
             .frame(maxHeight: maxHeight)
-            .padding(.horizontal, 14)
-            .padding(.bottom, 8)
+            .padding(.horizontal, Space.gutter)
+            .padding(.bottom, Space.s)
             .transition(.move(edge: .bottom).combined(with: .opacity))
-            .animation(.snappy(duration: 0.2), value: expandedID)
+            .animation(Motion.standard, value: expandedID)
         }
     }
 
@@ -34,7 +34,7 @@ struct OperationsTray: View {
             onToggleOutput: { operations.toggleOutput(of: model.id) },
             onDismiss: { operations.toggleExpanded(model.id) }
         )
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
         .shadow(color: Theme.shadow, radius: 8, y: 2)
     }
 }

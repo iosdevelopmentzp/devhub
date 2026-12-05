@@ -86,7 +86,7 @@ Text to read is never under 11 pt. The existing rows still use `.callout` and `.
 | `StableHeight` | `StableHeight { TextField(…).textFieldStyle(.roundedBorder) }` | Keeps the size of a text field box apart from its parent: the content sits in an overlay of a block with its measured height, so a key press does not lay out a long scroll view again. Use it around a field that lives inside a scroll view with hundreds of rows (the comment box, a reply field, a line comment box). The look does not change |
 | `ActionBar`, `ActionItem` | `ActionBar(items: [ActionItem("Push", systemImage: "arrow.up", hint: "git push", priority: 6, isDisabled: false) { … }])` | A row of labelled buttons that never cuts a title: the lowest `priority` buttons lose their title first (`ActionBarLayout`, `ActionBarFit`) |
 | `PanelCard`, `CardBackground` | `PanelCard { VStack { … } }`, `.background(CardBackground())` | A white card: padding 12, `Radius.card`, hairline border, a soft shadow. `SectionCard` draws the same background |
-| `SearchField` | `SearchField(prompt: "Filter worktrees", text: $session.searchText, focus: $isSearchFocused)` | The search field: 28 pt high, `Radius.control`, `Theme.surface`, a `Theme.border` stroke. Esc clears the text, or runs `onExit:` when given (the find bar of a request closes on it). `TabSearchField` (Presentation `Shell/`) wraps it with the prompt of the tab, `ProjectSession.searchText` and ⌘F; each tab places `TabSearchField()` in its toolbar next to the list it filters |
+| `SearchField` | `SearchField(prompt: "Filter worktrees", text: $session.searchText, focus: $isSearchFocused)` | The search field: 28 pt high, `Radius.control`, `Theme.surface`, a `Theme.border` stroke. Esc clears the text, or runs `onExit:` when given (the find bar of a request closes on it). `TabSearchField` (Presentation `Shell/`) wraps it with the prompt of the tab (always "Filter …"), `.toolbarFilterWidth()`, `ProjectSession.searchText` and ⌘F; each tab places `TabSearchField()` in its toolbar next to the list it filters |
 | `SearchablePicker` | `SearchablePicker(title: "Scheme", selection: $scheme, items: schemes) { _ in nil }` or `(title:selection:items:label:detail:)` | A picker with a search field in a popover. Arrows and Return select, Esc closes, 200 rows at most. `.trigger { AnyView(…) }` replaces the button label |
 | `NoticeBar` | `NoticeBar("Cannot read pull requests: …", actionTitle: "Retry") { … }` | A thin bar with an icon, a text and an optional button over a list that still shows old data |
 | `RemovableChip` | `RemovableChip("target: dev", systemImage: "arrow.triangle.branch", removeHint: "Remove this filter") { … }` | An active filter chip with an x |
@@ -138,7 +138,7 @@ from `.devhub` config goes through `ConfigTintMapper` (Presentation). No hex val
 Meaning of the tints: green clean, success, booted; orange changes, booting; red missing, failure, destructive; blue
 current, target, branch; purple merged, scripts; indigo project; `.secondary` neutral.
 
-Selection: the selected tab is `Color.accentColor` with white text until the Shell phase moves it to `accentSoft`; a
+Selection: the selected tab of the tab bar is a `Theme.accentSoft` plate with accent text (`FeatureTabButton`); a
 selected or highlighted row is a rounded accent plate at 0.08 (`RowContainer` default). Only the main action of a
 screen is solid accent (`AccentButtonStyle`); navigation and filters are soft (ADR 022 D2).
 

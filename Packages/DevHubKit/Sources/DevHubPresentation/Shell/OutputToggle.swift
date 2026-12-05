@@ -18,7 +18,7 @@ struct OutputToggle: View {
         Button {
             output.toggle(.output)
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: Space.xs) {
                 if runningCount > 0 {
                     ProgressView()
                         .controlSize(.mini)

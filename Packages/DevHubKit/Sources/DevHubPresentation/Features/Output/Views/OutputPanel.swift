@@ -52,15 +52,15 @@ struct OutputPanel: View {
 
     private var header: some View {
         @Bindable var output = output
-        return ToolbarBar(verticalPadding: 6) {
-            HStack(spacing: 8) {
+        return ToolbarBar(verticalPadding: Space.s - 2) {
+            HStack(spacing: Space.s) {
                 OutputPanelTabs()
                 Text(CountText.invariant(entries.count, "commands"))
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                 Spacer()
-                SearchField(prompt: "Search output", text: $query, focus: nil)
-                    .frame(maxWidth: 180)
+                SearchField(prompt: "Filter output", text: $query, focus: nil)
+                    .toolbarFilterWidth()
                 filterMenu
                 IconButton(
                     systemImage: "arrow.down.to.line",
@@ -96,15 +96,15 @@ struct OutputPanel: View {
             Toggle("Open When a Command Fails", isOn: $output.opensOnFailure)
         } label: {
             Image(systemName: failedOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                .font(.system(size: 12, weight: .medium))
+                .font(Typo.label.weight(.medium))
                 .foregroundStyle(failedOnly ? Color.accentColor : Color.secondary)
-                .frame(width: 24, height: 24)
+                .frame(width: IconButton.side, height: IconButton.side)
                 .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .frame(width: 24, height: 24)
+        .frame(width: IconButton.side, height: IconButton.side)
         .hint("Filter: also show read-only commands (git status, simctl list and similar), or show only the commands that failed")
     }
 
@@ -114,9 +114,9 @@ struct OutputPanel: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if entries.isEmpty {
                         Text(emptyText)
-                            .font(.caption)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
-                            .padding(14)
+                            .padding(Space.gutter)
                     }
                     ForEach(entries) { entry in
                         OutputEntryView(

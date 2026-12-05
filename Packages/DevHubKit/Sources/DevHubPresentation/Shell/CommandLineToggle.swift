@@ -19,7 +19,7 @@ struct CommandLineToggle: View {
                 appActions.showCommandLine()
             }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: Space.xs) {
                 if commandLine.isRunning {
                     ProgressView()
                         .controlSize(.mini)

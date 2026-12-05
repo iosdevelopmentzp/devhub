@@ -1,6 +1,6 @@
 # Updates
 
-DevHub updates itself from the pushed `main` branch of its own repository. The button lives in the footer, next to the operations indicator, and is hidden when there is nothing to do.
+DevHub updates itself from the pushed `main` branch of its own repository. The button lives in the footer (28 pt high), next to the operations indicator, and is hidden when there is nothing to do.
 
 Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Updates/`, `DevHubData/Updates/`, `Scripts/install.sh`, `Scripts/update.sh`, `Scripts/update-status.sh`. Decisions: ADR 014.
 

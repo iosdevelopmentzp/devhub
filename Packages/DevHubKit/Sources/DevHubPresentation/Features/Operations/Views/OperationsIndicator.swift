@@ -13,7 +13,7 @@ struct OperationsIndicator: View {
                 isListOpen.toggle()
                 operations.markAllSeen()
             } label: {
-                HStack(spacing: 5) {
+                HStack(spacing: Space.xs) {
                     if model.isRunning {
                         ProgressView()
                             .controlSize(.mini)
@@ -28,7 +28,7 @@ struct OperationsIndicator: View {
                             .foregroundStyle(model.textTint.color)
                     }
                 }
-                .font(.caption)
+                .font(Typo.meta)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

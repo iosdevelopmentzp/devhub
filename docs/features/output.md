@@ -23,7 +23,7 @@ The panel is 260 points high by default. A drag on its top edge changes the heig
 
 - the Output and Command Line tabs;
 - the number of shown commands;
-- a search field ("Search output");
+- a filter field ("Filter output"), 220 pt wide;
 - a filter menu (funnel icon) with "Show reads", "Failed only" and "Open When a Command Fails"; the icon is filled while "Failed only" is on;
 - Follow (arrow to a line, blue while on): on by default, the list scrolls to the newest command and its new lines; off, the list stays where you scrolled;
 - Copy All, Clear and a button that hides the panel. Every icon has a hint.
@@ -64,7 +64,7 @@ A command that streams its output (a build, a script, a bootstrap) is never show
 |---|---|
 | Output (⇧⌘O) in the footer | Shows or hides the panel |
 | Drag the top edge | Changes the height of the panel. A double-click restores the default height |
-| Search output | Filters entries by the command, the output and the error text |
+| Filter output | Filters entries by the command, the output and the error text |
 | Show reads (filter menu) | Also shows read-only commands |
 | Failed only (filter menu) | Shows only the commands that failed: a non-zero exit code or a start error. Running commands are hidden |
 | Open When a Command Fails (filter menu) | Opens the panel by itself when an action fails, as before the operation cards. Saved |
