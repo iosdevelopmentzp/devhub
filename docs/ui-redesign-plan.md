@@ -107,7 +107,7 @@ By ADR 022 D14. Every phase does it, also a phase that does not touch the reques
 
 1. Before the first change: run the bench on the commit where the branch starts, for `54x300` and `8x1500`, twice each. Keep the better run. This is the baseline.
 2. After the last change: the same runs.
-3. The phase passes when: `p95Ms` of `commentKeystroke`, `filterKeystroke` and `sectionToggle` is 16.7 or less; `p50Ms` of `slow40pt` and `fast450pt` is 16.7 or less; and `p95Ms`, `over16ms`, `over50ms`, `maxMs`, the mapper calls, the end memory and the end view count are not worse than the baseline (1 to 2 ms or 2 steps are noise).
+3. Phases 1 to 11 pass when `p95Ms`, `over16ms`, `over50ms`, `maxMs`, the mapper calls, the end memory and the end view count are not worse than the baseline (1 to 2 ms or 2 steps are noise). The 16.7 ms budget of the key and scroll blocks is in the report as numbers only: the request window is over it on `main` (ADR 021) until phases 12 and 17 (ADR 022 D14, owner decision of 2026-12-05). From phase 12 on, the phase passes when also `p95Ms` of `commentKeystroke`, `filterKeystroke` and `sectionToggle` is 16.7 or less and `p50Ms` of `slow40pt` and `fast450pt` is 16.7 or less.
 4. The result files stay outside the repository. The numbers go into the report as one table: block, baseline, after.
 
 ```sh

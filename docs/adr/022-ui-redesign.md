@@ -241,7 +241,9 @@ The budget holds for an optimized build with the debug switches compiled in; ADR
 
 This reading of "about 16 ms" was confirmed on 2026-12-05: the 95th percentile for a key press, the median for a scroll step, and "not worse than the baseline" for the long steps until phase 17. Phase 17 stays after phase 12.
 
-A phase that does not touch the request screen still runs the bench: the shared blocks (`RowContainer`, `Tag`, hover) are inside the request window. Such a phase shows points 1 to 3 against its baseline.
+A phase that does not touch the request screen still runs the bench: the shared blocks (`RowContainer`, `Tag`, hover) are inside the request window. Such a phase shows point 3 against its baseline.
+
+**Until phase 12 (owner decision, 2026-12-05).** After ADR 021 a key press in the request window still takes 36–38 ms of the main thread on `54x300` and 64–66 ms on `8x1500`. The rest is the SwiftUI layout of the open diffs, which only phase 12 (the request screen) and phase 17 (the diff view on AppKit) can change. So phases 1 to 11 pass on point 3 alone: nothing is slower than the baseline. Points 1 and 2 are numbers in their report, not a pass or fail. Phase 11 still meets the budget for its own new page (`pageOpen`, `pageClose`). From phase 12 on, points 1 to 3 hold in full.
 
 Only the request screen has a bench, and no other screen gets one now. A phase that touches a long list (Logs, the Output panel) checks it by hand against `main` and writes what it saw into the smoothness log of the plan.
 
