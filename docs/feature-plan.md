@@ -543,13 +543,13 @@ The owner answered the questions of the first version of this plan. The briefs a
 | 11 | F7, images | Images are in the history from the first version, with a size limit and thumbnails, on disk under the same 7 days |
 | 12 | New feature | F10: a view of the packages and dependencies of the current project (Swift Package Manager and CocoaPods) |
 
-### Open questions
+### Answers of 2026-12-05 (the former open questions)
 
-1. **F3.** Alerts at 80 % and 95 %, fixed. Enough, or a picker in Settings? Without an answer the plan builds the fixed steps.
-2. **F7, the first start.** The plan keeps the history off until you turn it on in the tool with one click, so nothing is recorded before you saw what is kept and where. Or should it record from the first launch?
-3. **F1, the rest of the global setup.** The flag that turns the global hooks and plugins off may also leave out your global `~/.claude/CLAUDE.md`, your global skills and your global rules. The session checks this with real runs. When no flag keeps them, is a text run without them fine?
-4. **F10.** (a) May DevHub run `git ls-remote --tags <address>` by a button to find newer versions? It contacts the hosts of the package repositories with your git login. (b) May it run `pod outdated` by a button? It updates the local spec data from the network and is slow. The plan: neither in the first version. (c) Is the tree with "used by" paths enough, or do you want a drawn graph with boxes and lines later?
-5. **F7, image limits.** 10 MB per image and 50 images that are not pinned. Right, or other numbers?
+1. **F3.** The alerts at 80 % and 95 % stay fixed; no picker.
+2. **F7, the first start.** The history stays off until the owner turns it on in the tool with one click; after that it is kept on disk for 7 days.
+3. **F1.** A one-shot text run is clean by default and leaves out the global skills and the `@` imports of the global `CLAUDE.md`; each place has a "Full context" switch. A session in a terminal always keeps the full setup (ADR 027).
+4. **F10.** The first version reads the files only and shows a tree with "used by" paths. No `git ls-remote` and no `pod outdated` button, and no drawn graph yet.
+5. **F7, image limits.** 10 MB per image and 50 images that are not pinned.
 
 ## 6. Put off
 
