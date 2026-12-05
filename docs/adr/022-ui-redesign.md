@@ -326,3 +326,4 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 |---|---|
 | `46cd36e` | Phase 1, Foundation: the tokens `Space`, `Radius`, `Typo`, `Motion` and the new `Theme` colours, the new shared blocks of `DevHubUI` (`ScreenToolbar`, `SegmentedTabs`, `SectionCard`, `StatusBadge`, `FlowSteps`, `Avatar`, `CommentBubble`, `CommentThread`, `SkeletonRows`, `EmptyStateView`, `BackBar`, `CommandField`, `AccentButtonStyle` and more), the new look of the existing blocks, `Scripts/snapshot.sh`, `DEVHUB_PANEL_SIZE`, `.gitattributes`. Bench: not slower than the baseline. |
 | `fbe68e4` | Phase 1a: the AI launch button block of ADR 025 in `DevHubUI`. |
+| `a88b1b7` | Phase 4: Worktrees, AI and Notifications on the blocks of phase 1 (one status badge per worktree row, hover buttons as an overlay, the test result panel, AI sessions, notification rows). Bench: not slower than the baseline. |
