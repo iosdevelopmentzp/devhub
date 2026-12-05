@@ -96,4 +96,9 @@ A version of `claude` that does not know a flag fails with "unknown option". The
 - The global skills of the user are not available in a clean text run. The owner accepted this: "Full context" of the place brings them back.
 - No new executable, no new host.
 - The bench of ADR 022 D14 was not run (orchestrator decision, 2026-12-05): the feature adds no view and no work on the main actor. The run already goes through `ShellRunner.stream`; the check is the run time above.
+
+## Step log
+
+| Commit | What it did |
+|---|---|
 | `6afe8d3` | F1: the clean one-shot claude run, the environment policy, the per-place Full context switches in Settings. |
