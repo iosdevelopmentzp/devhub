@@ -24,6 +24,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
     package var diffFontSize = DiffFontSizePolicy.standard
     package var diffSyntaxColors = true
     package var tracksAISessions = true
+    package var showsWaitingAIInMenuBar = true
 
     package init(
         showDockIcon: Bool = false,
@@ -48,7 +49,8 @@ package struct AppSettings: Hashable, Codable, Sendable {
         windowMode: WindowMode = WindowMode.panel,
         diffFontSize: Int = DiffFontSizePolicy.standard,
         diffSyntaxColors: Bool = true,
-        tracksAISessions: Bool = true
+        tracksAISessions: Bool = true,
+        showsWaitingAIInMenuBar: Bool = true
     ) {
         self.showDockIcon = showDockIcon
         self.showUsageStrip = showUsageStrip
@@ -73,6 +75,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
         self.diffFontSize = diffFontSize
         self.diffSyntaxColors = diffSyntaxColors
         self.tracksAISessions = tracksAISessions
+        self.showsWaitingAIInMenuBar = showsWaitingAIInMenuBar
     }
 }
 
@@ -103,7 +106,8 @@ extension AppSettings {
             windowMode: (try? container.decodeIfPresent(WindowMode.self, forKey: .windowMode)) ?? defaults.windowMode,
             diffFontSize: DiffFontSizePolicy.clamped((try? container.decodeIfPresent(Int.self, forKey: .diffFontSize)) ?? defaults.diffFontSize),
             diffSyntaxColors: try container.decodeIfPresent(Bool.self, forKey: .diffSyntaxColors) ?? defaults.diffSyntaxColors,
-            tracksAISessions: try container.decodeIfPresent(Bool.self, forKey: .tracksAISessions) ?? defaults.tracksAISessions
+            tracksAISessions: try container.decodeIfPresent(Bool.self, forKey: .tracksAISessions) ?? defaults.tracksAISessions,
+            showsWaitingAIInMenuBar: try container.decodeIfPresent(Bool.self, forKey: .showsWaitingAIInMenuBar) ?? defaults.showsWaitingAIInMenuBar
         )
     }
 

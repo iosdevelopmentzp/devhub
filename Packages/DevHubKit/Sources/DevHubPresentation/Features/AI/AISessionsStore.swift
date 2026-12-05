@@ -52,6 +52,8 @@ final class AISessionsStore {
     @ObservationIgnored private let worktrees: any WorktreeLookup
     @ObservationIgnored private let store: any KeyValueStore
     @ObservationIgnored private let refreshTask = RefreshTask()
+    @ObservationIgnored private var activityLookup: (any AIActivityLookup)?
+    @ObservationIgnored private var listMemo: (key: ListKey, list: AIActivitySessionList)?
 
     private static let scopeKey = "claude.scope"
     private static let providerKey = "ai.provider"
@@ -68,13 +70,36 @@ final class AISessionsStore {
         favoriteIDs = Set(store.strings(forKey: Self.favoritesKey) ?? [])
     }
 
+    var activities: [AIActivity] {
+        activityLookup?.activities ?? []
+    }
+
     var scoped: [AISession] {
-        let filtered = sessions.filter { providerFilter.includes($0.provider) }
-        guard scope == .project else { return filtered }
-        let roots = Set(([session.selectedProject.path] + worktrees.worktrees.map(\.path)).map { ProjectPath($0).expanded })
-        return filtered.filter { session in
-            favoriteIDs.contains(session.id) || roots.contains { session.cwd == $0 || session.cwd.hasPrefix($0 + "/") }
+        scoped(roots: projectRoots)
+    }
+
+    var list: AIActivitySessionList {
+        let key = ListKey(
+            sessions: sessions,
+            activities: activities,
+            favorites: favoriteIDs,
+            scope: scope,
+            providerFilter: providerFilter,
+            roots: projectRoots,
+            search: session.searchText
+        )
+        if let listMemo, listMemo.key == key {
+            return listMemo.list
         }
+        let scoped = scoped(roots: key.roots)
+        let visible = scoped.filter { session.matchesSearch($0.title, $0.cwd, $0.gitBranch ?? "", $0.lastPrompt ?? "", AISessionRowMapper.title(for: $0.provider)) }
+        let list = AIActivitySessionListMapper.list(scoped: scoped, visible: visible, favorites: favoriteIDs, activities: key.activities)
+        listMemo = (key, list)
+        return list
+    }
+
+    func connect(activity: any AIActivityLookup) {
+        activityLookup = activity
     }
 
     func toggleFavorite(_ id: AISession.ID) {
@@ -94,5 +119,29 @@ final class AISessionsStore {
             isLoading = false
             hasLoaded = true
         }
+    }
+
+    private var projectRoots: [String] {
+        guard scope == .project else { return [] }
+        return ([session.selectedProject.path] + worktrees.worktrees.map(\.path)).map { ProjectPath($0).expanded }
+    }
+
+    private func scoped(roots: [String]) -> [AISession] {
+        let live = AIActivitySessionMapper.missingSessions(from: activities, known: sessions)
+        let filtered = (sessions + live).filter { providerFilter.includes($0.provider) }
+        guard scope == .project else { return filtered }
+        return filtered.filter { session in
+            favoriteIDs.contains(session.id) || roots.contains { session.cwd == $0 || session.cwd.hasPrefix($0 + "/") }
+        }
+    }
+
+    private struct ListKey: Equatable {
+        let sessions: [AISession]
+        let activities: [AIActivity]
+        let favorites: Set<AISession.ID>
+        let scope: Scope
+        let providerFilter: ProviderFilter
+        let roots: [String]
+        let search: String
     }
 }

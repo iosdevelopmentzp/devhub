@@ -16,5 +16,6 @@ import DevHubDomain
     @Test func aQuietIconHasNoHint() {
         #expect(StatusItemHint.text(for: .idle, failedRequests: [], onHold: [:], words: .gitHub) == nil)
         #expect(StatusItemHint.text(for: .building, failedRequests: [], onHold: [:], words: .gitHub) == nil)
+        #expect(StatusItemHint.text(for: .aiWaiting, failedRequests: [], onHold: [:], words: .gitHub) == nil)
     }
 }

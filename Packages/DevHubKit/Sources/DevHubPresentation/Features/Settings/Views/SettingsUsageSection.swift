@@ -21,6 +21,11 @@ struct SettingsUsageSection: View {
             SettingsToggleRow("Show usage in the header", detail: nil, isOn: $settings.values.showUsageStrip)
             SettingsToggleRow("Show session usage in the menu bar", detail: nil, isOn: $settings.values.showUsageInMenuBar)
                 .hint("The used percent of the first limit of the first chosen provider, next to the menu bar icon")
+            SettingsToggleRow("Track Claude Code and Copilot CLI sessions", detail: nil, isOn: $settings.values.tracksAISessions)
+                .hint("DevHub reads the session files of Claude Code and Copilot CLI in your home folder. The AI tab then shows which session works or waits for you, and a notification comes when a session needs you. Off: DevHub stops reading these files")
+            SettingsToggleRow("Show a waiting AI session on the menu bar icon", detail: nil, isOn: $settings.values.showsWaitingAIInMenuBar)
+                .disabled(settings.values.tracksAISessions == false)
+                .hint("An orange dot on the menu bar icon while a session needs a permission or an answer")
             SettingsRow("Write with AI and Explain use", detail: nil) {
                 Picker("Write with AI and Explain use", selection: $settings.values.aiTextProvider) {
                     ForEach(AIProvider.allCases, id: \.self) { provider in

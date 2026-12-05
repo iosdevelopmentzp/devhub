@@ -17,7 +17,7 @@ enum StatusItemHint {
             return others > 0 ? "\(text), and \(CountText.count(others, "more \(words.request)", "more \(words.requests)"))" : text
         case .failed:
             return "Something failed. Open the panel to see it"
-        case .idle, .building, .awake:
+        case .idle, .building, .aiWaiting, .awake:
             return nil
         }
     }

@@ -1,6 +1,7 @@
 import DevHubDomain
 import Foundation
 import DevHubMocks
+import DevHubTestSupport
 import Testing
 @testable import DevHubPresentation
 
@@ -58,6 +59,18 @@ import Testing
 
         assembly.settings.values.tracksAISessions = false
         #expect(assembly.aiActivity.isTracking == false)
+    }
+
+    @Test func theAITabReadsTheActivityOfTheReader() async throws {
+        let assembly = PresentationAssembly.preview()
+
+        assembly.settings.values.tracksAISessions = false
+        assembly.settings.values.tracksAISessions = true
+        try await waitUntil { assembly.aiSessions.activities.isEmpty == false }
+        #expect(assembly.aiSessions.activities == assembly.aiActivity.activities)
+
+        assembly.settings.values.tracksAISessions = false
+        #expect(assembly.aiSessions.activities.isEmpty)
     }
 
     @Test func aUsageReadReachesTheAlertStore() {

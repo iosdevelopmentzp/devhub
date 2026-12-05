@@ -417,6 +417,7 @@ package final class PresentationAssembly {
         )
         aiActivity = AIActivityStore(repository: ports.aiActivity, activity: activity, notifier: notifier, events: events)
         settings.onTracksAISessionsChange = { [aiActivity] in aiActivity.setTracking($0) }
+        aiSessions.connect(activity: aiActivity)
         updates = UpdateStore(repository: ports.updates, toaster: toaster, activity: activity, checkInterval: .seconds(300), statusInterval: .seconds(1), now: { .now })
         commandLine = CommandLineStore(
             runner: ports.commandLine,

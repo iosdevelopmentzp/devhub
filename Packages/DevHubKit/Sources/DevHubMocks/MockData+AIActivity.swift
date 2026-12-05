@@ -4,10 +4,10 @@ import DevHubDomain
 extension MockData {
     package static let aiActivities: [AIActivity] = [
         AIActivity(
-            id: "3f6c2a1e-8b4d-4c7a-9e2f-1a5b7c9d0e21",
-            name: "ABC-123 short title",
+            id: "6e5462e5-bfaa-4bf3-bb37-74efa955acb4",
+            name: "ABC-2395 age verification alert",
             provider: .claude,
-            folder: "/Users/alex/Projects/example-app/.worktrees/feature/ABC-123-short-title",
+            folder: "/Users/dev/Documents/Projects/example-app/.worktrees/ABC-2395-age-verification-alert",
             state: .needsPermission,
             isGuess: false,
             turnStartedAt: ago(minutes: 6),
@@ -17,10 +17,10 @@ extension MockData {
             processID: 4242
         ),
         AIActivity(
-            id: "7a1d9e44-2c3b-4f5e-8a6b-0c1d2e3f4a5b",
-            name: "example-app",
+            id: "9b1f0e7a-2c4d-4f6a-8e3b-5d7c9a1b3e5f",
+            name: "Split the run bar into smaller views",
             provider: .copilot,
-            folder: "/Users/alex/Projects/example-app",
+            folder: "/Users/dev/Documents/Projects/DevHub",
             state: .working,
             isGuess: false,
             turnStartedAt: ago(minutes: 3),

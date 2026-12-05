@@ -8,6 +8,7 @@ struct AISessionsToolbar: View {
     @Environment(AppActions.self) private var appActions
 
     let count: Int
+    let activityText: String?
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -33,7 +34,7 @@ struct AISessionsToolbar: View {
     }
 
     private var countText: some View {
-        Text(CountText.invariant(count, "sessions"))
+        Text([CountText.invariant(count, "sessions"), activityText].compactMap { $0 }.joined(separator: " · "))
             .font(Typo.meta)
             .foregroundStyle(.secondary)
             .fixedSize()

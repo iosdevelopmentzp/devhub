@@ -53,6 +53,8 @@ enum TabItemMapper {
         case .feature(.logs):
             guard sources.isLogStreamRunning else { return nil }
             return TabMark(kind: .dot, tint: .green, hint: "A log stream runs")
+        case .feature(.ai):
+            return aiMark(working: sources.aiWorkingCount, waiting: sources.aiWaitingCount)
         default:
             return nil
         }
@@ -61,6 +63,14 @@ enum TabItemMapper {
     static func hint(title: String, shortcutIndex: Int, mark: TabMark?, detail: String) -> String {
         let name = shortcutIndex <= 9 ? "\(title) (⌘\(shortcutIndex))" : title
         return [name, mark?.hint, detail].compactMap { $0 }.joined(separator: ". ")
+    }
+
+    private static func aiMark(working: Int, waiting: Int) -> TabMark? {
+        if waiting > 0 {
+            return TabMark(kind: .dot, tint: .orange, hint: "\(CountText.count(waiting, "AI session")) \(waiting == 1 ? "waits" : "wait") for you")
+        }
+        guard working > 0 else { return nil }
+        return TabMark(kind: .pulse, tint: .blue, hint: "\(CountText.count(working, "AI session")) \(working == 1 ? "works" : "work")")
     }
 
     private static func item(for feature: Feature, words: CodeHostWords) -> TabItem {

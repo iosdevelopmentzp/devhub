@@ -88,11 +88,28 @@ import Testing
         #expect(TabItemMapper.mark(for: .feature(.git), sources: clean, words: .gitHub) == nil)
     }
 
+    @Test func aWaitingAISessionPutsAnOrangeDotOnAI() {
+        let sources = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, aiWorkingCount: 2, aiWaitingCount: 1)
+
+        #expect(TabItemMapper.mark(for: .feature(.ai), sources: sources, words: .gitHub) == TabMark(kind: .dot, tint: .orange, hint: "1 AI session waits for you"))
+        #expect(TabItemMapper.mark(for: .feature(.home), sources: sources, words: .gitHub) == nil)
+    }
+
+    @Test func aWorkingAISessionPulsesOnAI() {
+        let one = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, aiWorkingCount: 1)
+        let two = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, aiWorkingCount: 2, aiWaitingCount: 0)
+        let waiting = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, aiWaitingCount: 3)
+
+        #expect(TabItemMapper.mark(for: .feature(.ai), sources: one, words: .gitHub) == TabMark(kind: .pulse, tint: .blue, hint: "1 AI session works"))
+        #expect(TabItemMapper.mark(for: .feature(.ai), sources: two, words: .gitHub)?.hint == "2 AI sessions work")
+        #expect(TabItemMapper.mark(for: .feature(.ai), sources: waiting, words: .gitHub)?.hint == "3 AI sessions wait for you")
+    }
+
     @Test func nothingRunsNoMark() {
         let idle = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false)
         let busy = TabMarkSources(reviewCount: 2, isBuildRunning: true, isLogStreamRunning: true)
 
-        for id in [TabID.feature(.pullRequests), .feature(.simulators), .feature(.logs)] {
+        for id in [TabID.feature(.pullRequests), .feature(.simulators), .feature(.logs), .feature(.ai)] {
             #expect(TabItemMapper.mark(for: id, sources: idle, words: .gitHub) == nil)
         }
         #expect(TabItemMapper.mark(for: .feature(.home), sources: busy, words: .gitHub) == nil)

@@ -7,19 +7,21 @@ enum StatusItemState: Equatable {
     case failed
     case ciFailed
     case ciWaiting
+    case aiWaiting
     case awake
 
-    static func state(isBuilding: Bool, hasUnseenFailure: Bool, isCIFailed: Bool, isCIWaiting: Bool, isKeepingAwake: Bool) -> StatusItemState {
+    static func state(isBuilding: Bool, hasUnseenFailure: Bool, isCIFailed: Bool, isCIWaiting: Bool, isAIWaiting: Bool, isKeepingAwake: Bool) -> StatusItemState {
         if isBuilding { return .building }
         if hasUnseenFailure { return .failed }
         if isCIFailed { return .ciFailed }
         if isCIWaiting { return .ciWaiting }
+        if isAIWaiting { return .aiWaiting }
         return isKeepingAwake ? .awake : .idle
     }
 
     var symbolName: String {
         switch self {
-        case .idle, .failed, .ciFailed, .ciWaiting: "hammer.fill"
+        case .idle, .failed, .ciFailed, .ciWaiting, .aiWaiting: "hammer.fill"
         case .building: "hammer.circle.fill"
         case .awake: "cup.and.saucer.fill"
         }
@@ -28,7 +30,7 @@ enum StatusItemState: Equatable {
     var dotTint: Tint? {
         switch self {
         case .failed, .ciFailed: .red
-        case .ciWaiting: .orange
+        case .ciWaiting, .aiWaiting: .orange
         case .idle, .building, .awake: nil
         }
     }

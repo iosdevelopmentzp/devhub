@@ -1,6 +1,6 @@
 # ADR 028. Live state of AI sessions
 
-Date: 2026-12-05. Status: accepted. Step 1 is built and wired on the branch `feat/ai-activity`; step 2 (F4) is open.
+Date: 2026-12-05. Status: accepted. Step 1 (F2) is in `main`. Step 2 (F4) is built and wired on the branch `feat/ai-activity-screen`.
 
 ## Context
 
@@ -76,6 +76,19 @@ The notification kind "AI sessions" follows the rule of the other kinds: it post
 
 `AIActivityLookup` (`Shared/`) gives the list and each live session: the ID, the name, the tool, the state, the start and the end of the turn, the time of the last change, the folder and the process id. Every finished turn shows as `finished`, also a short one: the 60 seconds are only the rule of the notification. `AppEvent.aiActivityChanged` comes when the count of working or waiting sessions changes.
 
+### D6. On screen (step 2, F4)
+
+1. **Badge.** `AIActivityBadgeMapper` gives one `StatusBadge` per state: "Working" (blue, the live dot, and the time of the turn as `Text(start, style: .timer)`, so there is no timer and no model per second), "Needs permission" and "Asked a question" (orange), "Finished" (green; the policy of D2 keeps it for 10 minutes). Idle and unknown have no badge. The hint names the tool; the guess of D2.3 says "may wait for a permission".
+2. **Resume.** A session with a known process (`processID`, so only Claude Code) is open in a terminal: Resume is off with the hint "This session is open in a terminal". A missing folder wins over it. Copilot CLI keeps Resume (Known limits).
+3. **Active section.** Over Favorites: the listed sessions that need the user, then the working ones, in the order of the list. A favorite in it keeps its star and does not show twice. Its icon is an orange hand while one waits, else a blue bolt.
+4. **Live rows.** A session of the activity list that is busy or finished and that the session list did not read yet (a new session before the next read of `AISessionRepository`) gets a row from its activity (`AIActivitySessionMapper`): the name, the folder, the tool. It follows the provider and scope filters like every row.
+5. **Toolbar.** The count of the listed sessions gets the live counts of the listed rows: "12 sessions · 2 working · 1 waits".
+6. **Tab mark.** `TabItemMapper.mark` for the AI tab: an orange dot while a session needs the user, else a blue pulse while one works (the counts of `AIActivityLookup`, over every session, not only the listed ones).
+7. **Menu bar icon.** `StatusItemState.aiWaiting` with an orange dot, the lowest rank of the dots: building, failed, CI failed and CI waiting win over it; it wins over Keep awake. It follows `AppSettings.showsWaitingAIInMenuBar` (default on). The hover hint of the icon is not changed (phase 16).
+8. **Settings → AI usage.** "Track Claude Code and Copilot CLI sessions" (`tracksAISessions`; off stops the reader of D4) and "Show a waiting AI session on the menu bar icon" (`showsWaitingAIInMenuBar`; off while tracking is off).
+9. **Off the main thread.** The screen reads only the list that `AIActivityStore` already holds. `AISessionsStore.list` builds the sections and the row models only when one of its inputs changed (the sessions, the activities, the favorites, the scope, the provider filter, the project folders, the search text); the result is kept outside observation (a memo), so a `body` that runs again for another reason builds nothing. The activity list changes at most once per second and only on a change of state (D2.5). The pulse stops when its row leaves the screen, because the list is lazy.
+10. `AISessionsStore` gets the lookup through `connect(activity:)` after both stores are built: `PresentationAssembly` builds `AIActivityStore` after `AISessionsStore`, and a wiring step only adds lines.
+
 ## Layers
 
 | Layer | Added |
@@ -84,6 +97,8 @@ The notification kind "AI sessions" follows the rule of the other kinds: it post
 | Data | `AIActivity/` (`FileAIActivityRepository`, `AIActivityTailReader`, `AIActivityFileStamp`, `AIActivityLineCompactor`, `AIActivityClaudeLineParser`, `AIActivityCopilotLineParser`, `AIActivitySessionFileParser`, `AIActivitySessionFile`, `AIActivityTranscriptLocator`, `AIActivityProcessProbing`, `SystemAIActivityProcessProbe`), `Workspace/` (`SystemScreenStateRepository`, `ScreenStateObserver`, `ScreenStateFlags`) |
 | Mocks, TestSupport | `MockAIActivityRepository`, `MockScreenStateRepository`, `MockData.aiActivities`; `SpyAIActivityRepository`, `SpyScreenStateRepository` |
 | Presentation | `Features/AIActivity/` (`AIActivityStore`, `Models/AIActivityNoticeText`, `Models/AIActivityNoticeTextMapper`), `Shared/AIActivityLookup` |
+| Presentation, step 2 | `Features/AI/Models/` (`AIActivityBadge`, `AIActivityBadgeMapper`, `AIActivitySessionList`, `AIActivitySessionListMapper`, `AIActivitySessionMapper`, `AIActivitySummaryText`), `Features/AI/Views/AIActivityBadgeView`; changed: `AISessionsStore` (`connect(activity:)`, `list`), `AISessionRowModel`, `AISessionRowMapper`, `AISessionSectionsMapper`, `AISessionRow`, `AISessionsToolbar`, `AISessionsView`; `TabMarkSources`, `TabItemMapper`, `FeatureTabButton`; `StatusItemState.aiWaiting`, `StatusItemHint`, `AppWindows.updateStatusLabel`; `SettingsUsageSection` |
+| Domain, step 2 | `AppSettings.showsWaitingAIInMenuBar` |
 
 The wiring of the late step:
 
@@ -108,3 +123,4 @@ The wiring of the late step:
 | Commit | What it did |
 |---|---|
 | `f1e1493` | Step 1 (F2): `FileAIActivityRepository`, the activity and notice policies, `AIActivityStore`, `ScreenStateRepository`, the notifications `.aiSessions`, `ActivityTarget.aiSessions`. |
+| `52ce7bf`, `3a35832` | Step 2 (F4), on the branch: badges, the Active section, live rows, the toolbar counts, the AI tab mark, the menu bar dot, two switches in Settings → AI usage; the late step connects `AISessionsStore` to `AIActivityLookup` in `PresentationAssembly` and `StoreHarness`. |

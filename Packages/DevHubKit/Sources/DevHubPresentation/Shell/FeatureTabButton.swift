@@ -7,6 +7,7 @@ struct FeatureTabButton: View {
     @Environment(BuildStore.self) private var build
     @Environment(LogsStore.self) private var logs
     @Environment(BranchStatusStore.self) private var branchStatus
+    @Environment(AIActivityStore.self) private var aiActivity
     @Environment(\.codeHostWords) private var words
 
     let item: TabItem
@@ -81,6 +82,8 @@ struct FeatureTabButton: View {
             TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, contextChangedFiles: branchStatus.context.local?.changedFiles ?? 0)
         case .feature(.logs):
             TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: logs.streams.contains(where: \.isRunning))
+        case .feature(.ai):
+            TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, aiWorkingCount: aiActivity.workingCount, aiWaitingCount: aiActivity.waitingCount)
         default:
             TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false)
         }

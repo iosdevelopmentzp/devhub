@@ -28,6 +28,7 @@ import Testing
         #expect(settings.diffFontSize == DiffFontSizePolicy.standard)
         #expect(settings.aiTextFullContext.isEmpty)
         #expect(settings.tracksAISessions)
+        #expect(settings.showsWaitingAIInMenuBar)
         for place in AITextPlace.allCases {
             #expect(settings.usesFullContext(place) == AITextCommandPolicy.usesFullContextByDefault(place))
         }
@@ -92,7 +93,7 @@ import Testing
     }
 
     @Test func settingsRoundTrip() throws {
-        let settings = AppSettings(showDockIcon: true, usageProviders: .copilot, showReviewCountInMenuBar: false, reviewReminderHours: 8, editor: "Cursor", autoFetchMinutes: 15, windowMode: .window, tracksAISessions: false)
+        let settings = AppSettings(showDockIcon: true, usageProviders: .copilot, showReviewCountInMenuBar: false, reviewReminderHours: 8, editor: "Cursor", autoFetchMinutes: 15, windowMode: .window, tracksAISessions: false, showsWaitingAIInMenuBar: false)
 
         let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings))
 

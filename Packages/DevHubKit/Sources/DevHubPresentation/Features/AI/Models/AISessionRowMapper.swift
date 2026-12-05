@@ -3,8 +3,9 @@ import DevHubDomain
 import DevHubUI
 
 enum AISessionRowMapper {
-    static func model(for item: AISession, isFavorite: Bool) -> AISessionRowModel {
+    static func model(for item: AISession, isFavorite: Bool, activity: AIActivity?) -> AISessionRowModel {
         let name = title(for: item.provider)
+        let isOpen = AIActivityBadgeMapper.isOpen(activity)
         return AISessionRowModel(
             id: item.id,
             title: item.title,
@@ -20,15 +21,14 @@ enum AISessionRowMapper {
             resumeCommand: item.resumeCommand,
             terminalCommand: item.terminalCommand,
             terminalTitle: "Resumed \(name) session",
-            canResume: item.folderExists,
-            resumeHint: item.folderExists
-                ? "Open the terminal in \(item.folderName) and run \(item.provider.executable) --resume"
-                : "The folder of this session no longer exists",
+            canResume: item.folderExists && isOpen == false,
+            resumeHint: resumeHint(for: item, isOpen: isOpen),
             canShowFolder: item.folderExists,
             isFavorite: isFavorite,
             favoriteIcon: isFavorite ? "star.fill" : "star",
             favoriteTint: isFavorite ? .yellow : .secondary,
-            favoriteHint: isFavorite ? "Remove from favorites" : "Add to favorites: the session stays at the top of the list"
+            favoriteHint: isFavorite ? "Remove from favorites" : "Add to favorites: the session stays at the top of the list",
+            activityBadge: AIActivityBadgeMapper.badge(for: activity)
         )
     }
 
@@ -44,6 +44,12 @@ enum AISessionRowMapper {
         case .copilot: "Copilot CLI"
         case .claude: "Claude Code"
         }
+    }
+
+    private static func resumeHint(for item: AISession, isOpen: Bool) -> String {
+        guard item.folderExists else { return "The folder of this session no longer exists" }
+        guard isOpen == false else { return AIActivityBadgeMapper.openHint }
+        return "Open the terminal in \(item.folderName) and run \(item.provider.executable) --resume"
     }
 
     private static func icon(for provider: AIProvider) -> String {

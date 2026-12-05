@@ -109,6 +109,9 @@ struct AISessionRow: View {
     @ViewBuilder
     private var tags: some View {
         FlowLayout(spacing: Space.s) {
+            if let badge = model.activityBadge {
+                AIActivityBadgeView(badge: badge)
+            }
             ModelTag(model: model.providerTag, isPlain: true)
             if let tag = model.branchTag {
                 ModelTag(model: tag, isPlain: true)

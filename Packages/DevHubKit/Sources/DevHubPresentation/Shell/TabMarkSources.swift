@@ -6,4 +6,6 @@ struct TabMarkSources: Equatable {
     var isBuildRunning: Bool
     var isLogStreamRunning: Bool
     var contextChangedFiles: Int = 0
+    var aiWorkingCount: Int = 0
+    var aiWaitingCount: Int = 0
 }

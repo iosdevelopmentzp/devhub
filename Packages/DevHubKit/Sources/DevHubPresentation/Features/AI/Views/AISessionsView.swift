@@ -10,10 +10,11 @@ struct AISessionsView: View {
     private static let dividerInset: CGFloat = 56
 
     var body: some View {
+        let list = sessions.list
         VStack(spacing: 0) {
-            AISessionsToolbar(count: visible.count)
+            AISessionsToolbar(count: list.visibleCount, activityText: list.activityText)
             Divider()
-            content
+            content(list)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Theme.surface)
@@ -22,21 +23,17 @@ struct AISessionsView: View {
         }
     }
 
-    private var visible: [AISession] {
-        sessions.scoped.filter { session.matchesSearch($0.title, $0.cwd, $0.gitBranch ?? "", $0.lastPrompt ?? "", AISessionRowMapper.title(for: $0.provider)) }
-    }
-
-    private var content: some View {
+    private func content(_ list: AIActivitySessionList) -> some View {
         ListState(
             failure: nil,
             isLoading: sessions.hasLoaded == false,
             loadingTitle: "Reading AI sessions…",
-            empty: sessions.scoped.isEmpty ? emptyMessage : nil,
-            noResultsFor: visible.isEmpty ? session.searchText : nil
+            empty: list.scopedCount == 0 ? emptyMessage : nil,
+            noResultsFor: list.visibleCount == 0 ? session.searchText : nil
         ) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(AISessionSectionsMapper.sections(for: visible, favorites: sessions.favoriteIDs)) { section in
+                    ForEach(list.sections) { section in
                         ListSectionHeader(section.title, systemImage: section.systemImage, iconTint: section.iconTint.color, detail: section.detail)
                         ForEach(section.rows) { row in
                             AISessionRow(model: row) {

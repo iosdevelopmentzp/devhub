@@ -3,8 +3,8 @@ import DevHubUI
 @testable import DevHubPresentation
 
 @Suite struct StatusItemStateTests {
-    private func state(building: Bool = false, failure: Bool = false, ciFailed: Bool = false, ciWaiting: Bool = false, awake: Bool = false) -> StatusItemState {
-        StatusItemState.state(isBuilding: building, hasUnseenFailure: failure, isCIFailed: ciFailed, isCIWaiting: ciWaiting, isKeepingAwake: awake)
+    private func state(building: Bool = false, failure: Bool = false, ciFailed: Bool = false, ciWaiting: Bool = false, aiWaiting: Bool = false, awake: Bool = false) -> StatusItemState {
+        StatusItemState.state(isBuilding: building, hasUnseenFailure: failure, isCIFailed: ciFailed, isCIWaiting: ciWaiting, isAIWaiting: aiWaiting, isKeepingAwake: awake)
     }
 
     @Test func aRunningBuildWinsOverAFailure() {
@@ -16,6 +16,16 @@ import DevHubUI
     @Test func failedChecksWinOverAWaitingJobAndKeepAwake() {
         #expect(state(ciFailed: true, ciWaiting: true, awake: true) == .ciFailed)
         #expect(state(ciWaiting: true, awake: true) == .ciWaiting)
+    }
+
+    @Test func aWaitingAISessionHasTheLowestRankOfTheDots() {
+        #expect(state(building: true, aiWaiting: true) == .building)
+        #expect(state(failure: true, aiWaiting: true) == .failed)
+        #expect(state(ciFailed: true, aiWaiting: true) == .ciFailed)
+        #expect(state(ciWaiting: true, aiWaiting: true) == .ciWaiting)
+        #expect(state(aiWaiting: true, awake: true) == .aiWaiting)
+        #expect(StatusItemState.aiWaiting.dotTint == .orange)
+        #expect(StatusItemState.aiWaiting.symbolName == "hammer.fill")
     }
 
     @Test func keepAwakeShowsACupWhenNothingElseIsGoingOn() {

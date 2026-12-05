@@ -8,16 +8,21 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/AI/`, `Features/
 
 ### Session list
 
-1. **The toolbar:** the provider segments (Copilot, Claude, Both), the scope segments (This project, All), the number of sessions, the "New" menu (a new Claude Code or Copilot CLI session in the project folder), a refresh button and the filter field on the right. When this does not fit in one row, the segments and the buttons move to a second row on top, and the count and the filter stay in the row over the list.
-2. **The list.** Favorite sessions come first, in a "Favorites" section with a yellow star and the number of favorites. The other sessions are grouped by day: "Today", "Yesterday", then the weekday and date. The newest session is first.
+1. **The toolbar:** the provider segments (Copilot, Claude, Both), the scope segments (This project, All), the number of sessions with the live counts of the listed sessions ("12 sessions · 2 working · 1 waits"), the "New" menu (a new Claude Code or Copilot CLI session in the project folder), a refresh button and the filter field on the right. When this does not fit in one row, the segments and the buttons move to a second row on top, and the count and the filter stay in the row over the list.
+2. **The list.** An "Active" section comes first while a listed session works or waits for you: the sessions that need you on top, then the working ones. Its icon is an orange hand while one waits, else a blue bolt. A running session that the list did not read yet (a new session before the next read of the list) gets a row from its live state. Favorite sessions come next, in a "Favorites" section with a yellow star and the number of favorites. The other sessions are grouped by day: "Today", "Yesterday", then the weekday and date. The newest session is first.
 
 Each row shows:
 
 1. an icon for the provider (orange when the folder exists, gray when it is missing), with a small yellow star when the session is a favorite;
 2. the title;
 3. the date and time of the last change, and the folder of the session (click to copy);
-4. the provider (`Claude` or `Copilot`) and the git branch (click to copy) as grey facts, and a red `folder missing` tag when the folder no longer exists;
-5. the last prompt, when it differs from the title.
+4. the live state as a badge: "Working" in blue with a pulse and the time of the turn (a SwiftUI timer, no model per second), "Needs permission" and "Asked a question" in orange, "Finished" in green for 10 minutes after the end of a turn; an idle session has no badge. The hint of the badge names the tool; a guess of an old Claude Code version says that the session may wait for a permission;
+5. the provider (`Claude` or `Copilot`) and the git branch (click to copy) as grey facts, and a red `folder missing` tag when the folder no longer exists;
+6. the last prompt, when it differs from the title.
+
+Resume is off while the process of a Claude Code session runs, with the hint "This session is open in a terminal", so a second copy of a live session does not start. Copilot CLI writes no process id, so its Resume stays on (ADR 028, known limits).
+
+The AI tab has a mark in the tab bar: an orange dot while a session needs you, a blue pulse while one works. The hint says how many. The menu bar icon gets an orange dot while a session needs you (Settings → AI usage → "Show a waiting AI session on the menu bar icon").
 
 The search field in the toolbar filters by title, folder, branch, last prompt and provider name.
 
@@ -34,9 +39,9 @@ DevHub keeps the parsed sessions in memory. On the next read it parses only the 
 
 ### Live state of the sessions
 
-DevHub knows what every running Claude Code and Copilot CLI session does now (ADR 028). It reads in the background from the start of the app, also while the panel is closed. The AI tab does not show the state yet (ADR 028, step 2).
+DevHub knows what every running Claude Code and Copilot CLI session does now (ADR 028). It reads in the background from the start of the app, also while the panel is closed. The AI tab shows the state in each row, in the "Active" section, in the toolbar and in the tab mark (ADR 028, step 2).
 
-A macOS notification of the kind "AI sessions" ([Notifications](notifications.md#kinds)) comes when a session needs your permission or asked a question ("Claude Code needs your permission", once per turn), and when a turn of 60 seconds or longer ends ("Claude Code finished · the turn took 4m"). The guess of an old Claude Code version says "may wait for you". Like every kind, it posts only while the panel and the window are closed. A click opens the AI tab. Every such event also goes to the Notifications screen and to Recent on Home. The reader runs while the hidden setting `tracksAISessions` is on (default on); Settings → AI usage gets its switch in step 2.
+A macOS notification of the kind "AI sessions" ([Notifications](notifications.md#kinds)) comes when a session needs your permission or asked a question ("Claude Code needs your permission", once per turn), and when a turn of 60 seconds or longer ends ("Claude Code finished · the turn took 4m"). The guess of an old Claude Code version says "may wait for you". Like every kind, it posts only while the panel and the window are closed. A click opens the AI tab. Every such event also goes to the Notifications screen and to Recent on Home. The reader runs while Settings → AI usage → "Track Claude Code and Copilot CLI sessions" is on (default on).
 
 | State | Claude Code | Copilot CLI |
 |---|---|---|

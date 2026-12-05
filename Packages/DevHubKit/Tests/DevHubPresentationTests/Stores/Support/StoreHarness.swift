@@ -399,7 +399,11 @@ final class StoreHarness {
     lazy var tickets = TicketsStore(repository: ports.tracker, config: config, activity: activity, toaster: toaster, events: events, store: store, now: { Date(timeIntervalSince1970: 1_800_000_000) })
     lazy var messaging = MessagingStore(repository: ports.messaging, session: session, identity: identity, activity: activity, operations: operations, events: events, store: store)
 
-    lazy var aiSessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)
+    lazy var aiSessions: AISessionsStore = {
+        let sessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)
+        sessions.connect(activity: aiActivity)
+        return sessions
+    }()
 
     lazy var aiActivity = AIActivityStore(repository: ports.aiActivity, activity: activity, notifier: notifier, events: events)
 

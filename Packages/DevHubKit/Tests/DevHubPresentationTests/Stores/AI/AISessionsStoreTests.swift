@@ -1,5 +1,6 @@
 import Testing
 import DevHubDomain
+import DevHubUI
 import DevHubTestSupport
 @testable import DevHubMocks
 @testable import DevHubPresentation
@@ -98,5 +99,63 @@ import DevHubTestSupport
 
         #expect(store.favoriteIDs.isEmpty)
         #expect(harness.store.strings(forKey: "ai.favorites") == [])
+    }
+
+    @Test func theLookupGivesBadgesAndTheActiveSection() async throws {
+        harness.spies.aiSessions.sessionsResult = [AISessionSample.root, AISessionSample.nested]
+        await store.refresh()
+        trackActivity()
+
+        harness.spies.aiActivity.emit([AIActivityFixture.activity(id: "nested", state: .needsPermission), AIActivityFixture.activity(id: "root", state: .working)])
+
+        try await waitUntil { store.list.activityText == "1 working · 1 waits" }
+        let active = try #require(store.list.sections.first)
+        #expect(active.title == "Active")
+        #expect(active.rows.map(\.id) == ["nested", "root"])
+        #expect(active.rows.map { $0.activityBadge?.tag.text } == ["Needs permission", "Working"])
+        #expect(active.rows.allSatisfy { $0.canResume == false })
+    }
+
+    @Test func aLiveSessionThatIsNotReadYetIsListed() async throws {
+        store.scope = .all
+        harness.spies.aiSessions.sessionsResult = [AISessionSample.root]
+        await store.refresh()
+        trackActivity()
+
+        harness.spies.aiActivity.emit([AIActivityFixture.activity(id: "new", state: .working)])
+
+        try await waitUntil { store.scoped.count == 2 }
+        #expect(store.list.sections.first?.rows.map(\.id) == ["new"])
+        #expect(store.list.visibleCount == 2)
+    }
+
+    @Test func stoppingTheReaderRemovesTheBadges() async throws {
+        harness.spies.aiSessions.sessionsResult = [AISessionSample.root]
+        await store.refresh()
+        trackActivity()
+        harness.spies.aiActivity.emit([AIActivityFixture.activity(id: "root", state: .working)])
+        try await waitUntil { store.list.activityText != nil }
+
+        harness.aiActivity.setTracking(false)
+
+        #expect(store.list.activityText == nil)
+        #expect(store.list.sections.map(\.title).contains("Active") == false)
+        #expect(store.list.sections.first?.rows.first?.canResume == true)
+    }
+
+    @Test func theListFollowsTheSearch() async {
+        harness.spies.aiSessions.sessionsResult = [AISessionSample.root, AISessionSample.nested]
+        await store.refresh()
+        #expect(store.list.visibleCount == 2)
+
+        harness.session.searchText = "nested"
+
+        #expect(store.list.visibleCount == 1)
+        #expect(store.list.scopedCount == 2)
+        #expect(store.list.sections.flatMap(\.rows).map(\.id) == ["nested"])
+    }
+
+    private func trackActivity() {
+        harness.aiActivity.start()
     }
 }

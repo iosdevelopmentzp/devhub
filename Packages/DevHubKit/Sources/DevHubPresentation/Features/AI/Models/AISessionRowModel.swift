@@ -24,6 +24,7 @@ struct AISessionRowModel: Identifiable, Equatable {
     var favoriteIcon: String
     var favoriteTint: Tint
     var favoriteHint: String
+    var activityBadge: AIActivityBadge?
 
     static let preview = AISessionRowModel(
         id: "5f0c2d8e-1b7a-4c3e-9a51-0e2f6b7d9c41",
@@ -46,6 +47,7 @@ struct AISessionRowModel: Identifiable, Equatable {
         isFavorite: true,
         favoriteIcon: "star.fill",
         favoriteTint: .yellow,
-        favoriteHint: "Remove from favorites"
+        favoriteHint: "Remove from favorites",
+        activityBadge: AIActivityBadge(tag: TagModel("Working", tint: .blue, hint: "Claude Code works on a turn"), isLive: true, turnStartedAt: Date(timeIntervalSince1970: 1_791_620_000))
     )
 }

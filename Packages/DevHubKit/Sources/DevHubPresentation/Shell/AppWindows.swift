@@ -512,6 +512,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
                 hasUnseenFailure: assembly.notifier.hasUnseenFailure,
                 isCIFailed: failedRequests.isEmpty == false,
                 isCIWaiting: onHold.isEmpty == false,
+                isAIWaiting: settings.values.showsWaitingAIInMenuBar && assembly.aiActivity.waitingCount > 0,
                 isKeepingAwake: assembly.keepAwake.isActive
             )
             statusItem.button?.image = StatusItemImage.image(for: state)
