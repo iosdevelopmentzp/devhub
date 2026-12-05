@@ -572,3 +572,4 @@ Given on 2026-12-05 through the orchestrator session.
 | Commit | What it did |
 |---|---|
 | `fbe68e4` | Phase 1a: `AILaunchButton` and its parts in `DevHubUI` (`AILaunchState`, `AILaunchButtonForm`, the pure rule `AILaunchButtonFit`, `AILaunchMark`), `Theme.ai` and `Theme.aiSoft`. No screen uses it yet. |
+| `6e309ff` | Phase 3a: the AI launch core (touchpoints, prompt and attachment policies, `StartAISessionUseCase`, the session folder, `ai.launch`, `ai.prompts`, `ai.json`, `run.ai`, the launch card); the existing Fix with AI buttons use it. Open: the cmux title check and a real run with a prompt. |
