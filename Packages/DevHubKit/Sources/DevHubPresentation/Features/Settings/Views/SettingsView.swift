@@ -127,7 +127,7 @@ struct SettingsView: View {
                     ForEach(["Xcode", "Cursor", "VS Code", "Zed"], id: \.self) { Text($0) }
                 }
                 Picker("Terminal", selection: $settings.values.terminal) {
-                    ForEach(["Terminal", "iTerm2", "Ghostty", "Warp"], id: \.self) { Text($0) }
+                    ForEach(TerminalCommandPolicy.apps, id: \.self) { Text($0) }
                 }
             }
 

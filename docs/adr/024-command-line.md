@@ -51,11 +51,21 @@ Facts checked on this Mac (2026-12-05):
 
 After a command whose text has a part that starts with `git` (`git fetch && git rebase origin/main`, `GIT_TRACE=1 git log`), stopped or not, the store posts `AppEvent.branchesChanged`. The Git tab, the changes, the history and Worktrees refresh on it, as after the other git actions. Other commands post nothing.
 
+### D7. cmux as the terminal
+
+Settings → Tools → Terminal offers cmux next to Terminal, iTerm2, Ghostty and Warp; Terminal stays the default. The list and the `open` arguments of each terminal are in `TerminalCommandPolicy` (Domain), used by `ShellWorkspaceOpener` and the Settings picker. DevHub opens cmux only with `open`; it does not run the `cmux` command line tool, because that is a new executable and the owner chose the way without it.
+
+Checked by a run on 2026-12-05 with cmux 0.65.2:
+
+- `open -a cmux <folder>` exits 0, opens a new cmux workspace in the folder (the title is the folder path) and selects it. Open in Terminal and Terminal here use it.
+- `open -a cmux <script>.command` exits 0, opens a new workspace titled "Terminal" and runs the script. The shell starts in the folder of the script, not in the project, so the script of `runInTerminal` changes to the folder itself (it already did). So cmux uses the same `runInTerminal` path as Terminal, iTerm2 and Warp, and no fallback (open the folder, copy the command) is needed.
+- The Settings picker was not run by hand: `TerminalCommandPolicyTests` checks the list and the arguments.
+
 ## Layers
 
 | Layer | Added |
 |---|---|
-| Domain | `CommandLineRequest`, `CommandLineEvent`, port `CommandLineRunning`, `CommandLinePolicy`; field `Ports.commandLine` |
+| Domain | `CommandLineRequest`, `CommandLineEvent`, port `CommandLineRunning`, `CommandLinePolicy`; field `Ports.commandLine`; `TerminalCommandPolicy` (D7) |
 | Data | `CommandLine/ShellCommandLineRunner`, `CommandLine/OutputChunker`; `ProcessStop.terminateGroup`; `ShellRunner` stdin and `redactsOutput`; the fast path of `LogRedactor` |
 | Mocks, TestSupport | `MockCommandLineRunner`, `MockData.commandLineOutput`; `SpyCommandLineRunner` (`events`, `runError`, `holdsOpen`, `emit(_:)`, `terminationCount`) |
 | UI | `ReadOnlyTextView` |

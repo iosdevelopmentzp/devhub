@@ -13,7 +13,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
     package var globalShortcut = GlobalShortcut.optionCommandD
     package var scriptsFolder = "~/.devhub/scripts"
     package var editor = "Xcode"
-    package var terminal = "Terminal"
+    package var terminal = TerminalCommandPolicy.defaultApp
     package var ticketURLTemplate = ""
     package var autoFetchMinutes = 0
     package var notifyWhenPanelClosed = true
@@ -36,7 +36,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
         globalShortcut: GlobalShortcut = GlobalShortcut.optionCommandD,
         scriptsFolder: String = "~/.devhub/scripts",
         editor: String = "Xcode",
-        terminal: String = "Terminal",
+        terminal: String = TerminalCommandPolicy.defaultApp,
         ticketURLTemplate: String = "",
         autoFetchMinutes: Int = 0,
         notifyWhenPanelClosed: Bool = true,

@@ -6,15 +6,8 @@ struct ShellWorkspaceOpener: WorkspaceOpening {
 
     func openTerminal(_ app: String, at path: String) async -> String? {
         let expanded = (path as NSString).expandingTildeInPath
-        let arguments: [String]
-        switch app {
-        case "Ghostty":
-            arguments = ["-na", "Ghostty", "--args", "--working-directory=\(expanded)"]
-        default:
-            arguments = ["-a", app, expanded]
-        }
         do {
-            let result = try await shell.run("open", arguments, cwd: nil)
+            let result = try await shell.run("open", TerminalCommandPolicy.openFolder(expanded, app: app), cwd: nil)
             guard result.exitCode == 0 else {
                 return result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
             }
@@ -41,15 +34,8 @@ struct ShellWorkspaceOpener: WorkspaceOpening {
         } catch {
             return error.localizedDescription
         }
-        let arguments: [String]
-        switch app {
-        case "Ghostty":
-            arguments = ["-na", "Ghostty", "--args", "--working-directory=\(expanded)", "-e", script.path]
-        default:
-            arguments = ["-a", app, script.path]
-        }
         do {
-            let result = try await shell.run("open", arguments, cwd: nil)
+            let result = try await shell.run("open", TerminalCommandPolicy.runScript(script.path, in: expanded, app: app), cwd: nil)
             return result.exitCode == 0 ? nil : result.failureMessage
         } catch {
             return error.localizedDescription

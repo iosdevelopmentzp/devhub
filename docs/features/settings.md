@@ -135,7 +135,7 @@ Actions, scripts and tabs in this folder appear in every project. An item with t
 | Control | Choices | Used by |
 |---|---|---|
 | Editor | Xcode, Cursor, VS Code, Zed | "Edit" on script rows in Home and custom tabs |
-| Terminal | Terminal, iTerm2, Ghostty, Warp | Resume in the AI tab, "Fix threads with AI", `terminal` actions, and Open Terminal |
+| Terminal | Terminal (default), iTerm2, Ghostty, Warp, cmux | Resume in the AI tab, "Fix threads with AI", `terminal` actions, and Open Terminal |
 
 ### Tickets
 
@@ -220,5 +220,5 @@ The login item state lives in macOS (`SMAppService`), not in these keys. A missi
 2. The notification permission prompt and the menu bar icon state were checked by tests only.
 3. The Doctor looks only in the folders listed above. A tool in another folder of your shell `PATH` shows as missing.
 4. Re-detect reads only the top level of the project folder. A workspace or project in a subfolder is not found; set `xcode.container` instead.
-5. The Editor and Terminal pickers offer a fixed list of apps.
+5. The Editor and Terminal pickers offer a fixed list of apps. The terminal list and the `open` arguments of each terminal are in `TerminalCommandPolicy` (Domain).
 6. Disk: the section only opens Utils → Disk. Its limits are on the Utils page.
