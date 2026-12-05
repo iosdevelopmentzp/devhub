@@ -331,3 +331,4 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 | `a88b1b7` | Phase 4: Worktrees, AI and Notifications on the blocks of phase 1 (one status badge per worktree row, hover buttons as an overlay, the test result panel, AI sessions, notification rows). Bench: not slower than the baseline. |
 | `d5761c4` | Phase 3: the branch status source of ADR 023 step 1. |
 | `8df32f6` | Phase 2: the header with the command field and the usage chip, tabs with marks on a moving plate, the 28 pt footer, the palette with groups and recent commands; decision 99. Bench put off. |
+| `2a82083` | Phase 6: Utils sub-tabs and one tool catalog, Tickets with a details page, Compress Video and Disk rows, Settings as cards with anchor chips; decision 103. Bench put off. |
