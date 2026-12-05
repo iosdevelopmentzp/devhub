@@ -11,6 +11,7 @@ final class NewPullRequestStore {
     @ObservationIgnored private let codeHost: any CodeHostRepository
     @ObservationIgnored private let createPullRequest: CreatePullRequestUseCase
     @ObservationIgnored private let checkout: any CheckoutContext
+    @ObservationIgnored private let branches: any BranchListLookup
     @ObservationIgnored private let remote: any CodeHostLookup
     @ObservationIgnored private let activity: ActivityLog
     @ObservationIgnored private let events: AppEvents
@@ -25,6 +26,7 @@ final class NewPullRequestStore {
         codeHost: any CodeHostRepository,
         createPullRequest: CreatePullRequestUseCase,
         checkout: any CheckoutContext,
+        branches: any BranchListLookup,
         remote: any CodeHostLookup,
         activity: ActivityLog,
         events: AppEvents
@@ -33,6 +35,7 @@ final class NewPullRequestStore {
         self.codeHost = codeHost
         self.createPullRequest = createPullRequest
         self.checkout = checkout
+        self.branches = branches
         self.remote = remote
         self.activity = activity
         self.events = events
@@ -45,8 +48,8 @@ final class NewPullRequestStore {
 
     func open(branch: String, origin: NewPullRequestDraft.Origin) async {
         let settings = checkout.gitSettings.pullRequests
-        let targets = checkout.pullRequestTargets(for: branch)
-        let local = checkout.localBranch(named: branch)
+        let targets = branches.pullRequestTargets(for: branch)
+        let local = branches.localBranch(named: branch)
         let target = targets.first ?? checkout.baseName
         draft = NewPullRequestDraft(
             origin: origin,

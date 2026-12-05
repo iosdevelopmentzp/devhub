@@ -32,10 +32,10 @@ Each row has an icon and three lines:
 
 1. An icon: house (main), branch (in progress), seal (finished), question mark (missing).
 2. Line 1: the branch name, one status badge (`clean`, `N changed` or `folder missing`) and at most two attention tags. The attention tags are `needs bootstrap` (orange) and one of `merged into <base>` or `remote branch deleted` (purple); merged wins when both are true. `needs bootstrap` shows when the bootstrap marker exists in the main checkout but not in this worktree. A click runs the bootstrap script. While it runs, the row shows "Running <script>…" in its place.
-3. Line 2: the path (relative to the main checkout when it is inside it), the short hash, and grey facts: `main`, `build source` (the run bar builds this checkout), `locked`, `not pushed`, `↑N ↓N`, the DerivedData size.
+3. Line 2: the path (relative to the main checkout when it is inside it), the short hash, and grey facts: `active` (blue, the active checkout of the header), `main`, `build source` (the run bar builds this checkout), `locked`, `not pushed`, `↑N ↓N`, the DerivedData size.
 4. Line 3: the time and the subject of the last commit ("2 hr. ago · Add the login screen").
 
-The row of the build source has a highlighted background. The search field in the toolbar filters by name, path and last commit subject.
+The row of the active checkout (ADR 023) has a highlighted background. The search field in the toolbar filters by name, path and last commit subject.
 
 ## Actions
 
@@ -94,6 +94,7 @@ Hover buttons, the same items in the context menu (right-click):
 
 | Action | What it does | Command |
 |---|---|---|
+| Make Active | Makes this checkout the active checkout of the header: Home, Git, scripts and the palette work there. Not shown for the active checkout or a missing folder | — |
 | Build & Run… | Opens the simulator, profile and device ID picker, then builds this worktree | see the Simulators tab |
 | Build & Run on Target Now (menu) | Builds this worktree on the target simulator | see the Simulators tab |
 | Run Tests | Runs the tests of this worktree on the target simulator. See "Run tests" below | `xcodebuild … test` |

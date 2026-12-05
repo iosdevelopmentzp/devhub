@@ -20,23 +20,6 @@ enum CheckoutBadgeMapper {
         )
     }
 
-    static func gitCheckout(path: String, worktree: Worktree?) -> CheckoutBadgeModel {
-        let look: (text: String, icon: String, isMain: Bool) = switch worktree {
-        case let worktree? where worktree.isMain:
-            (mainText(worktree), "house", true)
-        case let worktree?:
-            ("Worktree · \(worktree.displayName)", "rectangle.stack", false)
-        case nil:
-            (path.abbreviatingHome, "folder", false)
-        }
-        return model(
-            text: look.text,
-            icon: look.icon,
-            isMain: look.isMain,
-            hint: "The actions of this tab run in this checkout: \(look.text). Click to choose another checkout."
-        )
-    }
-
     private static func mainText(_ main: Worktree?) -> String {
         guard let main else { return "Main checkout" }
         return "Main checkout · \(main.displayName)"

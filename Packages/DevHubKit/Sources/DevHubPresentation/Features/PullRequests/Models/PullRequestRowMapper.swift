@@ -38,7 +38,7 @@ enum PullRequestRowMapper {
             canCheckOut: isOpen,
             canCreateWorktree: isOpen && (local == .local || local == .none),
             canSwitchBranch: isOpen && local == .local && context.isMainCheckoutClean,
-            worktreePath: worktreePath(local),
+            worktreePath: PullRequestLocalStateMapper.checkoutPath(of: local),
             canFixThreads: isOpen && request.openThreadCount > 0,
             isWatched: isWatched,
             watchTitle: isOpen ? (isWatched ? "Stop Watching" : "Watch") : nil,
@@ -105,11 +105,6 @@ enum PullRequestRowMapper {
             tags.append(threads)
         }
         return tags
-    }
-
-    private static func worktreePath(_ local: PullRequestLocalState) -> String? {
-        guard case .worktree(let path) = local else { return nil }
-        return path
     }
 
     private static func showsDetail(_ detail: MergeReadiness, of request: PullRequestSummary) -> Bool {

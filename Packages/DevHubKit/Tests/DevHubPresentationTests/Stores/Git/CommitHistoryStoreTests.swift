@@ -18,6 +18,7 @@ import DevHubTestSupport
     private func loadBranch() async {
         harness.spies.git.stateResult = .success(GitStateSample.state)
         await harness.git.refresh()
+        await harness.loadActiveCheckout()
     }
 
     @Test func scopeStartsWithAllAndIsRemembered() {

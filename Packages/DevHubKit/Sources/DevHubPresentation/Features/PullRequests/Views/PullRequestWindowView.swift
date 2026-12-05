@@ -14,6 +14,7 @@ struct PullRequestWindowView: View {
     @Environment(CIDiagnosticsStore.self) private var ciDiagnostics
     @Environment(AppActions.self) private var appActions
     @Environment(GitStore.self) private var git
+    @Environment(WorkContext.self) private var workContext
     @Environment(WorktreesStore.self) private var worktrees
     @Environment(SettingsStore.self) private var settings
     @Environment(ConfigActionsStore.self) private var configActions
@@ -79,7 +80,7 @@ struct PullRequestWindowView: View {
                 model: PullRequestRowMapper.model(
                     for: current,
                     context: context,
-                    local: PullRequestLocalStateMapper.state(for: current.sourceBranch, checkout: git, worktrees: worktrees),
+                    local: PullRequestLocalStateMapper.state(for: current.sourceBranch, context: workContext, worktrees: worktrees),
                     isBusy: pullRequests.isBusy(summary.id),
                     isExpanded: true,
                     configActions: []
@@ -136,7 +137,7 @@ struct PullRequestWindowView: View {
             scope: .all,
             seenAt: nil,
             now: .now,
-            isMainCheckoutClean: git.isMainCheckoutClean,
+            isMainCheckoutClean: workContext.isClean == true,
             ticket: git.gitSettings.ticket(fallbackURL: settings.values.ticketURLTemplate),
             words: words,
             staleDays: git.gitSettings.pullRequests.staleDays,

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import DevHubDomain
+import DevHubUI
 import DevHubTestSupport
 @testable import DevHubPresentation
 
@@ -115,6 +116,65 @@ import DevHubTestSupport
         try await finish("branch")
 
         #expect(harness.spies.scripts.calls.first?.environment["DEVHUB_BRANCH"] == WorktreeSample.main.branch)
+    }
+
+    @Test func theCheckoutAndTheBranchComeFromTheContextWithoutTheGitTab() async throws {
+        harness.spies.worktrees.listResult = .success([WorktreeSample.main, WorktreeSample.feature])
+        await harness.worktrees.refresh()
+        harness.workContext.makeActive(WorktreeSample.feature.path)
+        let action = ConfigSample.action("branch")
+        await load([action])
+
+        store.request(action, item: .none, slot: "s")
+        try await finish("branch")
+
+        let request = try #require(harness.spies.scripts.calls.first)
+        #expect(request.environment["DEVHUB_CHECKOUT_PATH"] == WorktreeSample.feature.path)
+        #expect(request.environment["DEVHUB_BRANCH"] == "feature/login")
+        #expect(request.environment["DEVHUB_MAIN_PATH"] == ProjectSample.path)
+        #expect(request.cwd == WorktreeSample.feature.path)
+        #expect(harness.spies.git.calls.contains { if case .state = $0 { true } else { false } } == false)
+    }
+
+    @Test func thePromptSaysWhichCheckoutTheActionRunsIn() async throws {
+        harness.spies.worktrees.listResult = .success([WorktreeSample.main, WorktreeSample.feature])
+        await harness.worktrees.refresh()
+        let action = ConfigSample.action("ask", inputs: [ActionInput(key: "name", title: "Name", type: .text)])
+        await load([action])
+        store.request(action, item: .none, slot: "s")
+
+        let main = store.runsIn(for: try #require(store.pending))
+        harness.workContext.makeActive(WorktreeSample.feature.path)
+        let worktree = store.runsIn(for: try #require(store.pending))
+
+        #expect(main?.sentence == "⌂ dev")
+        #expect(main?.isWorktree == false)
+        #expect(worktree?.sentence == "worktree feature/login")
+        #expect(worktree?.tint == .orange)
+    }
+
+    @Test func aCopyActionHasNoRunsInLine() async throws {
+        let action = ConfigSample.action("copy", run: .copy("hello {name}", open: nil), inputs: [ActionInput(key: "name", title: "Name", type: .text)])
+        await load([action])
+
+        store.request(action, item: .none, slot: "s")
+
+        #expect(store.runsIn(for: try #require(store.pending)) == nil)
+    }
+
+    @Test func theCleanStateOfTheContextDecidesAWhenCondition() async {
+        var dirty = WorktreeSample.feature
+        dirty.changedFiles = 2
+        harness.spies.worktrees.listResult = .success([WorktreeSample.main, dirty])
+        await harness.worktrees.refresh()
+        let action = ConfigSample.action("clean-only", when: ActionCondition(git: "clean"))
+        await load([action])
+
+        let onMain = store.isVisible(.config(action))
+        harness.workContext.makeActive(dirty.path)
+
+        #expect(onMain)
+        #expect(store.isVisible(.config(action)) == false)
     }
 
     @Test func aRowRequestByIDGetsTheRowContext() async throws {

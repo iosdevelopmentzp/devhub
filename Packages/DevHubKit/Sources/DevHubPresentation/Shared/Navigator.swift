@@ -30,6 +30,7 @@ final class Navigator {
 
     var isPaletteOpen = false
     var paletteQuery = ""
+    var requestsNewWorktree = false
 
     @ObservationIgnored var draggedTab: TabID?
     @ObservationIgnored private let store: any KeyValueStore
@@ -114,6 +115,11 @@ final class Navigator {
     func togglePalette() {
         paletteQuery = ""
         isPaletteOpen.toggle()
+    }
+
+    func openPalette(query: String) {
+        paletteQuery = query
+        isPaletteOpen = true
     }
 
     private static func savedUtilsSelection(in store: any KeyValueStore) -> TabID? {

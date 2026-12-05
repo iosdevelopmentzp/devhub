@@ -66,6 +66,7 @@ import Testing
                 derivedDataSize: nil,
                 isBusy: false,
                 isBootstrapping: false,
+                isActive: false,
                 isBuildSource: false,
                 buildIsRunning: false,
                 git: .standard,

@@ -9,7 +9,7 @@ struct CommandPalette: View {
     @Environment(ConfigActionsStore.self) private var configActions
     @Environment(SimulatorsStore.self) private var simulators
     @Environment(BuildStore.self) private var build
-    @Environment(GitStore.self) private var git
+    @Environment(WorkContext.self) private var context
     @Environment(WorktreesStore.self) private var worktrees
     @Environment(PullRequestsStore.self) private var pullRequests
     @Environment(AISessionsStore.self) private var sessions
@@ -117,8 +117,10 @@ struct CommandPalette: View {
                 actions: paletteActions,
                 simulators: simulators.all,
                 targetID: build.target?.id,
-                branches: git.state?.localBranches.map(\.name) ?? [],
-                currentBranch: git.currentBranch,
+                branches: worktrees.localBranches,
+                currentBranch: context.currentBranch,
+                activePath: context.checkoutPath,
+                contextTarget: WorkContextLabelMapper.label(of: context, worktrees: worktrees).target,
                 worktrees: worktrees.worktrees,
                 pullRequests: pullRequests.requests,
                 sessions: sessions.scoped,
@@ -129,7 +131,7 @@ struct CommandPalette: View {
                 selectedProjectID: session.selectedProjectID,
                 requestNumber: words.reference
             ),
-            actionTitle: { QuickActionTileMapper.model(for: $0, scheme: configActions.effective.scheme, branch: git.currentBranch, words: words, isBuildRunning: build.isRunning, isRunning: false).title }
+            actionTitle: { QuickActionTileMapper.model(for: $0, scheme: configActions.effective.scheme, branch: context.currentBranch, words: words, isBuildRunning: build.isRunning, isRunning: false).title }
         )
     }
 
@@ -165,6 +167,8 @@ struct CommandPalette: View {
             appActions.buildAndRun(branch: branch)
         case .createWorktree(let branch):
             appActions.createWorktree(branch: branch)
+        case .makeActive(let path):
+            appActions.makeActive(path: path)
         case .buildWorktree(let id):
             appActions.buildAndRun(worktreeID: id)
         case .openFolder(let path):

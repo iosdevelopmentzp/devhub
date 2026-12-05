@@ -6,6 +6,7 @@ struct FeatureTabButton: View {
     @Environment(OpenPullRequestsStore.self) private var openPullRequests
     @Environment(BuildStore.self) private var build
     @Environment(LogsStore.self) private var logs
+    @Environment(BranchStatusStore.self) private var branchStatus
     @Environment(\.codeHostWords) private var words
 
     let item: TabItem
@@ -76,6 +77,8 @@ struct FeatureTabButton: View {
             TabMarkSources(reviewCount: openPullRequests.reviewCount, isBuildRunning: false, isLogStreamRunning: false)
         case .feature(.simulators):
             TabMarkSources(reviewCount: 0, isBuildRunning: build.isRunning, isLogStreamRunning: false)
+        case .feature(.git):
+            TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, contextChangedFiles: branchStatus.context.local?.changedFiles ?? 0)
         case .feature(.logs):
             TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: logs.streams.contains(where: \.isRunning))
         default:

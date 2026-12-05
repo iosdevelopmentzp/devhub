@@ -28,6 +28,7 @@ struct WorktreeRowModel: Identifiable, Equatable {
     var bootstrapRunningText: String
     var isBusy: Bool
     var isBuildSource: Bool
+    var canMakeActive: Bool
     var canBuildAndRun: Bool
     var canOpen: Bool
     var canUseAsBuildSource: Bool
@@ -77,6 +78,7 @@ struct WorktreeRowModel: Identifiable, Equatable {
         bootstrapRunningText: "Running scripts/bootstrap.sh…",
         isBusy: false,
         isBuildSource: false,
+        canMakeActive: true,
         canBuildAndRun: true,
         canOpen: true,
         canUseAsBuildSource: true,

@@ -49,28 +49,4 @@ import DevHubUI
         #expect(model.tint == .orange)
         #expect(model.isMain == false)
     }
-
-    @Test func theGitCheckoutNamesTheMainCheckoutOrTheWorktree() {
-        let main = CheckoutBadgeMapper.gitCheckout(path: WorktreeFixture.main.path, worktree: WorktreeFixture.main)
-        let linked = CheckoutBadgeMapper.gitCheckout(path: WorktreeFixture.linked.path, worktree: WorktreeFixture.linked)
-
-        #expect(main.text == "Main checkout · dev")
-        #expect(main.icon == "house")
-        #expect(main.isMain)
-        #expect(main.tint == .secondary)
-        #expect(linked.text == "Worktree · feature/login")
-        #expect(linked.icon == "rectangle.stack")
-        #expect(linked.isMain == false)
-        #expect(linked.tint == .orange)
-        #expect(linked.hint == "The actions of this tab run in this checkout: Worktree · feature/login. Click to choose another checkout.")
-    }
-
-    @Test func anUnknownCheckoutShowsItsPathAsNotMain() {
-        let model = CheckoutBadgeMapper.gitCheckout(path: NSHomeDirectory() + "/Projects/ExampleApp", worktree: nil)
-
-        #expect(model.text == "~/Projects/ExampleApp")
-        #expect(model.icon == "folder")
-        #expect(model.isMain == false)
-        #expect(model.tint == .orange)
-    }
 }

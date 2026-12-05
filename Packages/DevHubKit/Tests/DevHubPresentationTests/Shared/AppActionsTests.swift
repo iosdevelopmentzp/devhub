@@ -37,13 +37,60 @@ import Testing
         #expect(assembly.commandLine.focusRequest == before + 1)
     }
 
-    @Test func useCheckoutInGitTabSelectsTheWorktree() {
+    @Test func makeActiveChangesTheContextAndKeepsTheTab() {
         let assembly = PresentationAssembly.preview()
+        let tab = assembly.navigator.selection
 
-        assembly.appActions.useCheckoutInGitTab(path: "/tmp/worktree")
+        assembly.appActions.makeActive(path: "/tmp/worktree")
+
+        #expect(assembly.navigator.selection == tab)
+        #expect(assembly.workContext.checkoutPath == "/tmp/worktree")
+    }
+
+    @Test func switchRunsInTheActiveCheckout() async throws {
+        let (ports, spies) = Ports.spies()
+        let assembly = spyAssembly(ports)
+        spies.worktrees.listResult = .success([WorktreeSample.main, WorktreeSample.feature])
+        await assembly.worktrees.refresh()
+        assembly.workContext.makeActive(WorktreeSample.feature.path)
+
+        assembly.appActions.switchToBranch("feature/other")
+
+        try await waitUntil {
+            spies.git.calls.contains { call in
+                guard case .perform(_, let path) = call else { return false }
+                return path == WorktreeSample.feature.path
+            }
+        }
+        #expect(spies.git.calls.contains { call in
+            guard case .perform(_, let path) = call else { return false }
+            return path == ProjectSample.path
+        } == false)
+    }
+
+    @Test func switchWithLocalChangesOpensTheGitTab() async {
+        let (ports, spies) = Ports.spies()
+        let assembly = spyAssembly(ports)
+        var dirty = WorktreeSample.main
+        dirty.changedFiles = 2
+        spies.worktrees.listResult = .success([dirty])
+        await assembly.worktrees.refresh()
+
+        assembly.appActions.switchToBranch("feature/other")
 
         #expect(assembly.navigator.selection == .feature(.git))
-        #expect(assembly.git.selectedCheckoutPath == "/tmp/worktree")
+        #expect(spies.git.calls.contains { if case .perform = $0 { true } else { false } } == false)
+    }
+
+    @Test func aBranchStepOpensItsPlace() {
+        let assembly = PresentationAssembly.preview()
+
+        assembly.appActions.openBranchStep("changes", of: .preview)
+        #expect(assembly.navigator.selection == .feature(.git))
+        #expect(assembly.git.section == .changes)
+
+        assembly.appActions.openBranchStep("checks", of: .preview)
+        #expect(assembly.navigator.selection == .feature(.pullRequests))
     }
 
     @Test func fixThreadsLaunchesInTheWorktreeThroughASessionFolder() async throws {

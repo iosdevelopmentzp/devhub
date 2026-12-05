@@ -7,7 +7,7 @@ enum PaletteMapper {
 
     static func items(from sources: PaletteSources, actionTitle: (CatalogAction) -> String) -> [PaletteItem] {
         tabItems(sources) + projectItems(sources) + actionItems(sources, title: actionTitle) + simulatorItems(sources) + branchItems(sources)
-            + worktreeItems(sources) + pullRequestItems(sources) + sessionItems(sources) + newSessionItems(sources) + [keepAwakeItem(sources), keepDisplayOnItem(sources), settingsItem]
+            + makeActiveItems(sources) + worktreeItems(sources) + pullRequestItems(sources) + sessionItems(sources) + newSessionItems(sources) + [keepAwakeItem(sources), keepDisplayOnItem(sources), settingsItem]
     }
 
     static func commandLineItem(query: String, folder: String) -> PaletteItem? {
@@ -139,12 +139,29 @@ enum PaletteMapper {
     }
 
     private static func branchItems(_ sources: PaletteSources) -> [PaletteItem] {
-        sources.branches.filter { $0 != sources.currentBranch }.flatMap { branch in
-            [
-                PaletteItem(id: "switch:\(branch)", title: "Switch to \(branch)", subtitle: "Local branch", systemImage: "arrow.triangle.branch", section: "Branches", command: .switchBranch(branch)),
-                PaletteItem(id: "build:\(branch)", title: "Build & Run \(branch)", subtitle: "On the target simulator", systemImage: "play", section: "Branches", command: .buildBranch(branch)),
+        let checkedOut = Set(sources.worktrees.compactMap(\.branch))
+        return sources.branches.filter { $0 != sources.currentBranch }.flatMap { branch -> [PaletteItem] in
+            let build = PaletteItem(id: "build:\(branch)", title: "Build & Run \(branch)", subtitle: "On the target simulator, once", systemImage: "play", section: "Branches", command: .buildBranch(branch))
+            guard checkedOut.contains(branch) == false else { return [build] }
+            return [
+                PaletteItem(id: "switch:\(branch)", title: "Switch \(sources.contextTarget) to \(branch)", subtitle: "git switch in the active checkout", systemImage: "arrow.triangle.branch", section: "Branches", command: .switchBranch(branch)),
+                build,
                 PaletteItem(id: "worktree:\(branch)", title: "Create a worktree for \(branch)", subtitle: "Local branch", systemImage: "plus.square.on.square", section: "Branches", command: .createWorktree(branch)),
             ]
+        }
+    }
+
+    private static func makeActiveItems(_ sources: PaletteSources) -> [PaletteItem] {
+        sources.worktrees.filter { $0.path != sources.activePath && $0.isMissing == false }.map { worktree in
+            let name = worktree.isMain ? "main checkout" : "worktree \(worktree.displayName)"
+            return PaletteItem(
+                id: "active:\(worktree.id)",
+                title: "Make \(name) active",
+                subtitle: "Home, Git, scripts and the palette work in \(ProjectPath(worktree.path).abbreviated)",
+                systemImage: "scope",
+                section: "Worktrees",
+                command: .makeActive(worktree.path)
+            )
         }
     }
 
@@ -190,15 +207,15 @@ enum PaletteMapper {
     }
 
     private static func newSessionItems(_ sources: PaletteSources) -> [PaletteItem] {
-        guard let project = sources.projects.first(where: { $0.id == sources.selectedProjectID }) else { return [] }
+        guard sources.projects.contains(where: { $0.id == sources.selectedProjectID }) else { return [] }
         return AIProvider.allCases.map { provider in
             PaletteItem(
                 id: "newsession:\(provider.rawValue)",
-                title: "Start \(AISessionRowMapper.toolTitle(for: provider)) in \(project.name)",
-                subtitle: "A new session in \(project.path.abbreviatingHome)",
+                title: "Start \(AISessionRowMapper.toolTitle(for: provider)) in the \(sources.contextTarget)",
+                subtitle: "A new session in \(sources.activePath.abbreviatingHome)",
                 systemImage: "plus.bubble",
                 section: "AI sessions",
-                command: .startSession(provider: provider, folder: project.path)
+                command: .startSession(provider: provider, folder: sources.activePath)
             )
         }
     }

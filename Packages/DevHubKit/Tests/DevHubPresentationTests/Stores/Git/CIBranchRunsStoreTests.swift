@@ -33,6 +33,7 @@ import DevHubTestSupport
         if withBranch {
             harness.spies.git.stateResult = .success(GitStateSample.state)
             await harness.git.refresh()
+            await harness.loadActiveCheckout()
         }
         _ = try? await harness.codeHostRemote.codeHost()
     }

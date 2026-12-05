@@ -4,6 +4,7 @@ import DevHubUI
 
 struct HeaderView: View {
     @Environment(Navigator.self) private var navigator
+    @Environment(ProjectSession.self) private var session
     @Environment(AppActions.self) private var appActions
     @Environment(ActivityLog.self) private var activity
     @Environment(InboxStore.self) private var inbox
@@ -15,10 +16,17 @@ struct HeaderView: View {
     var body: some View {
         HStack(spacing: Space.s) {
             ProjectMenu()
-            Spacer(minLength: Space.s)
+            if session.hasProject {
+                Image(systemName: "chevron.compact.right")
+                    .font(Typo.meta)
+                    .foregroundStyle(.tertiary)
+                ContextChip()
+                    .layoutPriority(2)
+            }
+            Spacer(minLength: 0)
             commandSlot
                 .layoutPriority(1)
-            Spacer(minLength: Space.s)
+            Spacer(minLength: 0)
             UsageChip()
             HStack(spacing: Space.xs / 2) {
                 bellButton

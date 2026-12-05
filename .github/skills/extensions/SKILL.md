@@ -75,7 +75,7 @@ Steps for a new field or placement:
 
 ## Picker inputs
 
-`branch`, `worktree` and `simulator` inputs are searchable pickers over live data (`GitStore.localBranchNames`, `WorktreesStore.worktrees`, `SimulatorsStore.all` with booted simulators first), `choice` and `scheme` use `SearchablePicker` over the options or the schemes. The picker falls back to a text field while its list is empty. `branch` with `default: "current"` starts with the branch of the checkout chosen in the Git tab; `cwd: checkout` and `DEVHUB_CHECKOUT_PATH` follow the same checkout. `simulator` with `default: "target"` starts with the target simulator. The code is `Features/ConfigActions/Views/ConfigActionInputField.swift` and `DevHubDomain/Policies/ActionContextPolicy.swift`.
+`branch`, `worktree` and `simulator` inputs are searchable pickers over live data (`GitStore.localBranchNames`, `WorktreesStore.worktrees`, `SimulatorsStore.all` with booted simulators first), `choice` and `scheme` use `SearchablePicker` over the options or the schemes. The picker falls back to a text field while its list is empty. `branch` with `default: "current"` starts with the branch of the active checkout of the header (`WorkContext`, ADR 023); `cwd: checkout` and `DEVHUB_CHECKOUT_PATH` follow the same checkout, also when the Git tab was never opened. The prompt shows "Runs in: …" from `ConfigActionsStore.runsIn(for:)`. `simulator` with `default: "target"` starts with the target simulator. The code is `Features/ConfigActions/Views/ConfigActionInputField.swift` and `DevHubDomain/Policies/ActionContextPolicy.swift`.
 
 ## Context variables
 

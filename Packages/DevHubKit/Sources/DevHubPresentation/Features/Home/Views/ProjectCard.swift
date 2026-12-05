@@ -18,6 +18,9 @@ struct ProjectCard: View {
                         Text(model.name)
                             .font(.title3.weight(.semibold))
                         HStack(spacing: 4) {
+                            if let worktreeTag = model.worktreeTag {
+                                ModelTag(model: worktreeTag)
+                            }
                             Text(model.path)
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
@@ -48,10 +51,10 @@ struct ProjectCard: View {
 
                 HStack(spacing: 6) {
                     Button("Finder", systemImage: "folder") {
-                        appActions.openInFinder(path: model.mainCheckoutPath)
+                        appActions.openInFinder(path: model.path)
                     }
                     Button("Xcode", systemImage: "hammer") {
-                        appActions.openInXcode(path: model.mainCheckoutPath)
+                        appActions.openInXcode(path: model.path)
                     }
                     Button("Terminal", systemImage: "terminal") {
                         appActions.openTerminal(at: model.path)

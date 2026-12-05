@@ -27,10 +27,6 @@ enum GitHeaderMapper {
         )
     }
 
-    static func checkoutTitle(_ worktree: Worktree) -> String {
-        worktree.isMain ? "\(worktree.displayName) · main checkout" : worktree.displayName
-    }
-
     static func fetchedText(_ date: Date) -> String {
         "fetched \(date.relativeDescription)"
     }

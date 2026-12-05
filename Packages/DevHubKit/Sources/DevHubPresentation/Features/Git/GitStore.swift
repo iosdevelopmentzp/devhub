@@ -5,7 +5,7 @@ import DevHubUI
 
 @MainActor
 @Observable
-final class GitStore: CheckoutContext {
+final class GitStore {
     enum Section: String, CaseIterable {
         case local = "Local"
         case remote = "Remote"
@@ -25,7 +25,6 @@ final class GitStore: CheckoutContext {
     }
     private(set) var error: String?
     private(set) var isLoading = false
-    private(set) var selectedCheckoutPath: String?
     private(set) var bulkDelete: BulkProgress?
     var isMergedCollapsed: Bool {
         didSet {
@@ -42,6 +41,7 @@ final class GitStore: CheckoutContext {
     @ObservationIgnored private let switchBranch: SwitchBranchUseCase
     @ObservationIgnored private let pushCurrentBranch: PushCurrentBranchUseCase
     @ObservationIgnored private let worktrees: any WorktreeLookup
+    @ObservationIgnored private let context: any CheckoutContext
     @ObservationIgnored private let runner: ActionRunner
     @ObservationIgnored private let activity: ActivityLog
     @ObservationIgnored private let events: AppEvents
@@ -62,6 +62,7 @@ final class GitStore: CheckoutContext {
         switchBranch: SwitchBranchUseCase,
         pushCurrentBranch: PushCurrentBranchUseCase,
         worktrees: any WorktreeLookup,
+        context: any CheckoutContext,
         activity: ActivityLog,
         operations: OperationLog,
         events: AppEvents,
@@ -75,6 +76,7 @@ final class GitStore: CheckoutContext {
         self.switchBranch = switchBranch
         self.pushCurrentBranch = pushCurrentBranch
         self.worktrees = worktrees
+        self.context = context
         self.events = events
         self.store = store
         runner = ActionRunner(activity: activity, operations: operations, origin: .git)
@@ -86,7 +88,9 @@ final class GitStore: CheckoutContext {
             switch event {
             case .projectChanged:
                 state = nil
-                selectedCheckoutPath = nil
+            case .checkoutChanged:
+                state = nil
+                Task { await self.refresh() }
             case .worktreesChanged:
                 guard state != nil, isBusy == false else { return }
                 Task { await self.refresh() }
@@ -107,7 +111,7 @@ final class GitStore: CheckoutContext {
     }
 
     var checkoutPath: String {
-        selectedCheckoutPath ?? worktrees.mainCheckoutPath
+        context.checkoutPath
     }
 
     var snapshot: GitSnapshot? {
@@ -154,10 +158,6 @@ final class GitStore: CheckoutContext {
         (snapshot?.changedFiles ?? 0) > 0
     }
 
-    var isMainCheckoutClean: Bool {
-        selectedCheckoutPath == nil && snapshot?.changedFiles == 0
-    }
-
     func worktree(atPath path: String?) -> Worktree? {
         guard let path else { return nil }
         return worktrees.worktree(atPath: path)
@@ -190,12 +190,6 @@ final class GitStore: CheckoutContext {
                 self.error = error.localizedDescription
             }
         }
-    }
-
-    func selectCheckout(_ path: String?) {
-        selectedCheckoutPath = path == worktrees.mainCheckoutPath ? nil : path
-        state = nil
-        Task { await refresh() }
     }
 
     // MARK: Remote

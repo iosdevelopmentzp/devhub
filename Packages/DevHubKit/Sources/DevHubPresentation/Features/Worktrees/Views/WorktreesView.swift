@@ -9,6 +9,8 @@ struct WorktreesView: View {
     @Environment(TestRunsStore.self) private var testRuns
     @Environment(ConfigActionsStore.self) private var configActions
     @Environment(AppActions.self) private var appActions
+    @Environment(WorkContext.self) private var context
+    @Environment(Navigator.self) private var navigator
 
     @State private var confirmingDeleteID: Worktree.ID?
     @State private var launchID: Worktree.ID?
@@ -38,6 +40,11 @@ struct WorktreesView: View {
         .animation(Motion.fold, value: isConfirmingClean)
         .animation(Motion.fold, value: isCreating)
         .animation(Motion.fold, value: testRuns.runs.count)
+        .task(id: navigator.requestsNewWorktree) {
+            guard navigator.requestsNewWorktree else { return }
+            navigator.requestsNewWorktree = false
+            isCreating = true
+        }
     }
 
     private var content: some View {
@@ -111,6 +118,7 @@ struct WorktreesView: View {
             derivedDataSize: worktrees.derivedDataSizes[worktree.id],
             isBusy: worktrees.busyIDs.contains(worktree.id),
             isBootstrapping: worktrees.bootstrappingIDs.contains(worktree.id),
+            isActive: worktree.path == context.checkoutPath,
             isBuildSource: build.sourceWorktreeID == worktree.id,
             buildIsRunning: build.isRunning,
             git: worktrees.gitSettings,

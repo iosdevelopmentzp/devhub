@@ -37,7 +37,7 @@ private extension PresentationAssembly {
         case "update": git.localBranch(named: argument).map(git.update)
         case "delete-branch": git.localBranch(named: argument).map { git.delete($0, force: false) }
         case "checkout-remote": git.state?.remoteBranches.first { $0.name == argument }.map(git.checkOut)
-        case "select": git.selectCheckout(argument == "main" ? nil : argument)
+        case "select": argument == "main" ? workContext.makeMainActive() : workContext.makeActive(argument)
         case "stage": change(argument).map(changes.stage)
         case "unstage": change(argument).map(changes.unstage)
         case "discard": change(argument).map(changes.discard)

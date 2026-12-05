@@ -2,6 +2,7 @@ import Foundation
 
 package protocol WorktreeRepository: Sendable {
     func list(projectPath: String, settings: GitSettings) async throws -> [Worktree]
+    func listing(projectPath: String, settings: GitSettings) async throws -> WorktreeListing
     func status(of checkoutPath: String, settings: GitSettings) async throws -> CheckoutStatus
     func baseBranch(projectPath: String, remote: String) async -> String
     func fetch(projectPath: String, remote: String) async throws

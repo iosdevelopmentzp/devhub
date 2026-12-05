@@ -44,7 +44,7 @@ final class BranchStatusStore {
             switch event {
             case .projectChanged:
                 reset()
-            case .worktreesChanged:
+            case .worktreesChanged, .checkoutChanged:
                 Task { await self.refreshIfStale() }
             case .pullRequestsChanged:
                 rowsReadAt = now()

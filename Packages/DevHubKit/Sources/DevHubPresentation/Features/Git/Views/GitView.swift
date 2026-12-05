@@ -273,7 +273,7 @@ struct GitView: View {
             },
             onCancelSwitch: { confirmingSwitchName = nil },
             onUpdate: { update(model.id) },
-            onSelectCheckout: { git.selectCheckout($0) },
+            onSelectCheckout: { appActions.makeActive(path: $0) },
             onRequestDelete: {
                 pullRequestBranchName = nil
                 launchBranchName = nil

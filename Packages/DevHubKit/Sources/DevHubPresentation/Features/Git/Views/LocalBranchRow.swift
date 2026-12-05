@@ -220,7 +220,8 @@ struct LocalBranchRow: View {
             .disabled(model.canBuild == false)
         if let path = model.worktreePath {
             Button("Open Worktree in Terminal", systemImage: "terminal") { appActions.openTerminal(at: path) }
-            Button("Use This Checkout in Git Tab", systemImage: "folder") { onSelectCheckout(path) }
+            Button("Make Active", systemImage: "scope") { onSelectCheckout(path) }
+                .disabled(model.canMakeActive == false)
         } else {
             Button("Create Worktree", systemImage: "plus.rectangle.on.folder") { appActions.createWorktree(branch: model.name) }
         }

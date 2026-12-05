@@ -147,8 +147,14 @@ Packages/DevHubKit/
 - A store receives in `init`: ports, use cases, shared objects (`ProjectSession`, `ActivityLog`, `AppEvents`,
   `KeyValueStore`) and lookup protocols for state owned by another feature.
 - A store never holds another feature's concrete store. Reads go through a lookup protocol in `Shared/`
-  (`WorktreeLookup`, `SimulatorLookup`, `IdentityLookup`, `CheckoutContext`, `AIActivityLookup`). Changes go through a use case; the
+  (`WorktreeLookup`, `SimulatorLookup`, `IdentityLookup`, `CheckoutContext`, `BranchListLookup`, `AIActivityLookup`). Changes go through a use case; the
   owning store refreshes on an `AppEvent`.
+- The active checkout of a project belongs to `WorkContext` (`Shared/`, ADR 023): it implements `CheckoutContext`
+  (path, branch, upstream, base, settings, clean state) for every store that works in "the current checkout",
+  saves the choice per project and posts `.checkoutChanged`. It reads the branch and the clean state from the
+  worktree list (`WorktreeLookup`), not from the Git tab. The branch lists of the Git tab (`localBranchNames`,
+  `localBranch(named:)`, `pullRequestTargets(for:)`) are `BranchListLookup`, which `GitStore` implements. Only
+  `WorkContext.makeActive(_:)` changes the active checkout; rows and the header chip call it through `AppActions`.
 - A store never holds raw command arguments, never reads `UserDefaults`, never calls a static service, never
   imports SwiftUI. Text for the activity log is allowed; text for a row is not.
 - `ActionRunner` for "busy title, run, log, refresh, post" sequences; `RefreshTask` for refreshes (latest wins). No

@@ -12,6 +12,7 @@ enum WorktreeRowMapper {
         derivedDataSize: Int64?,
         isBusy: Bool,
         isBootstrapping: Bool,
+        isActive: Bool,
         isBuildSource: Bool,
         buildIsRunning: Bool,
         git: GitSettings,
@@ -33,10 +34,10 @@ enum WorktreeRowMapper {
             icon: icon(for: worktree),
             iconHint: iconHint(for: worktree),
             iconTint: iconTint(for: worktree),
-            isHighlighted: isBuildSource,
+            isHighlighted: isActive,
             status: status(for: worktree),
             attentionTags: attentionTags(for: worktree, baseBranch: baseBranch, remote: git.remote, hasBootstrapTag: bootstrapTag != nil),
-            facts: facts(for: worktree, isBuildSource: isBuildSource, derivedDataSize: derivedDataSize),
+            facts: facts(for: worktree, isActive: isActive, isBuildSource: isBuildSource, derivedDataSize: derivedDataSize),
             isBootstrapping: isBootstrapping,
             bootstrapTag: bootstrapTag,
             canRunBootstrap: git.worktrees.bootstrap != nil && worktree.isMain == false && worktree.isMissing == false,
@@ -44,6 +45,7 @@ enum WorktreeRowMapper {
             bootstrapRunningText: "Running \(git.worktrees.bootstrap ?? "bootstrap")…",
             isBusy: isBusy,
             isBuildSource: isBuildSource,
+            canMakeActive: isActive == false && worktree.isMissing == false,
             canBuildAndRun: worktree.isMissing == false && buildIsRunning == false,
             canOpen: worktree.isMissing == false,
             canUseAsBuildSource: worktree.isMissing == false,
@@ -130,8 +132,11 @@ enum WorktreeRowMapper {
         return nil
     }
 
-    private static func facts(for worktree: Worktree, isBuildSource: Bool, derivedDataSize: Int64?) -> [TagModel] {
+    private static func facts(for worktree: Worktree, isActive: Bool, isBuildSource: Bool, derivedDataSize: Int64?) -> [TagModel] {
         var facts: [TagModel] = []
+        if isActive {
+            facts.append(TagModel("active", tint: .blue, systemImage: "scope", hint: "The active checkout: Home, Git, scripts and the palette work here"))
+        }
         if worktree.isMain {
             facts.append(TagModel("main", tint: .indigo, hint: "The main checkout of the project"))
         }

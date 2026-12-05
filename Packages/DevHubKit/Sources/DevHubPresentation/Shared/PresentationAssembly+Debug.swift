@@ -123,8 +123,7 @@ package extension PresentationAssembly {
     }
 
     func debugOpenPalette(query: String) {
-        navigator.paletteQuery = query
-        navigator.isPaletteOpen = true
+        navigator.openPalette(query: query)
     }
 
     func debugShowOutput() {

@@ -62,7 +62,7 @@ final class StoreHarness {
         scripts: ports.scripts,
         tools: ports.tools,
         session: session,
-        checkout: git,
+        checkout: workContext,
         worktrees: worktrees,
         codeHosts: codeHostRemote,
         build: build,
@@ -113,11 +113,14 @@ final class StoreHarness {
         switchBranch: useCases.switchBranch,
         pushCurrentBranch: useCases.pushCurrentBranch,
         worktrees: worktrees,
+        context: workContext,
         activity: activity,
         operations: operations,
         events: events,
         store: store
     )
+
+    lazy var workContext = WorkContext(session: session, worktrees: worktrees, remote: codeHostRemote, activity: activity, events: events, store: store)
 
     lazy var operations = OperationLog()
 
@@ -129,7 +132,7 @@ final class StoreHarness {
         git: ports.git,
         discardChange: useCases.discardChange,
         commitChanges: useCases.commit,
-        checkout: git,
+        checkout: workContext,
         activity: activity,
         operations: operations,
         events: events
@@ -139,13 +142,13 @@ final class StoreHarness {
         repository: ports.changes,
         git: ports.git,
         trackHiddenFile: useCases.trackHiddenFile,
-        checkout: git,
+        checkout: workContext,
         activity: activity,
         operations: operations,
         events: events
     )
 
-    lazy var history = CommitHistoryStore(repository: ports.changes, checkout: git, activity: activity, events: events, store: store)
+    lazy var history = CommitHistoryStore(repository: ports.changes, checkout: workContext, activity: activity, events: events, store: store)
 
     lazy var codeHostRemote = CodeHostRemote(git: ports.git, worktrees: worktrees, events: events)
 
@@ -154,7 +157,7 @@ final class StoreHarness {
     lazy var flakyTests = FlakyTestLedger(session: session, events: events, store: store)
     lazy var ciHistory = CIWorkflowHistory(session: session, ledger: flakyTests, events: events, store: store)
 
-    lazy var ciBranchRuns = CIBranchRunsStore(ci: ports.ci, projects: ciProjects, checkout: git, activity: activity, operations: operations, notifier: notifier, events: events, basePollInterval: .milliseconds(5))
+    lazy var ciBranchRuns = CIBranchRunsStore(ci: ports.ci, projects: ciProjects, checkout: workContext, activity: activity, operations: operations, notifier: notifier, events: events, basePollInterval: .milliseconds(5))
 
     var clock = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -163,7 +166,7 @@ final class StoreHarness {
         remote: codeHostRemote,
         worktrees: worktrees,
         openRequests: openPullRequests,
-        checkout: git,
+        checkout: workContext,
         ciRuns: ciBranchRuns,
         events: events,
         now: { [weak self] in
@@ -188,14 +191,14 @@ final class StoreHarness {
         store: store
     )
 
-    lazy var pullRequests = PullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, openRequests: openPullRequests, checkout: git, activity: activity, operations: operations, events: events, store: store)
+    lazy var pullRequests = PullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, openRequests: openPullRequests, checkout: workContext, activity: activity, operations: operations, events: events, store: store)
     lazy var pullRequestPeople = PullRequestPeopleStore(repository: ports.codeHost, remote: codeHostRemote, activity: activity, operations: operations, events: events)
     lazy var pullRequestSubscriptions = PullRequestSubscriptionsStore(repository: ports.codeHost, remote: codeHostRemote, openRequests: openPullRequests, session: session, store: store, activity: activity, events: events)
     lazy var aiText = AITextStore(
         repository: ports.aiText,
         changes: ports.changes,
         git: ports.git,
-        checkout: git,
+        checkout: workContext,
         remote: codeHostRemote,
         settings: settings,
         operations: operations,
@@ -203,7 +206,7 @@ final class StoreHarness {
         events: events
     )
 
-    lazy var openPullRequests = OpenPullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, session: session, checkout: git, settings: settings, activity: activity, notifier: notifier, events: events, store: store, now: { .now })
+    lazy var openPullRequests = OpenPullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, session: session, checkout: workContext, settings: settings, activity: activity, notifier: notifier, events: events, store: store, now: { .now })
 
     lazy var ciWatch = CIWatchStore(
         repository: ports.codeHost,
@@ -228,7 +231,7 @@ final class StoreHarness {
         commandLog: commandLog,
         config: config,
         projects: ciProjects,
-        checkout: git,
+        checkout: workContext,
         openRequests: openPullRequests,
         activity: activity,
         toaster: toaster,
@@ -264,7 +267,8 @@ final class StoreHarness {
         git: ports.git,
         codeHost: ports.codeHost,
         createPullRequest: useCases.createPullRequest,
-        checkout: git,
+        checkout: workContext,
+        branches: git,
         remote: codeHostRemote,
         activity: activity,
         events: events
@@ -327,7 +331,7 @@ final class StoreHarness {
         words: ports.redactionWords,
         files: ports.textFiles,
         commandLog: commandLog,
-        checkout: git,
+        checkout: workContext,
         openRequests: openPullRequests,
         activity: activity,
         toaster: toaster,
@@ -422,7 +426,7 @@ final class StoreHarness {
         environment: CommandLineEnvironment(
             config: config,
             session: session,
-            checkout: git,
+            checkout: workContext,
             worktrees: worktrees,
             build: build,
             codeHosts: codeHostRemote,
@@ -438,6 +442,17 @@ final class StoreHarness {
 
     lazy var updates = UpdateStore(repository: ports.updates, toaster: toaster, activity: activity, checkInterval: .seconds(3600), statusInterval: .milliseconds(5), now: { Date(timeIntervalSince1970: 1_800_000_000) })
 
+
+    // MARK: Context
+
+    func loadActiveCheckout(branch: String = GitStateSample.current.name, base: String = "origin/dev") async {
+        var main = WorktreeSample.main
+        main.branch = branch
+        main.upstream = "origin/\(branch)"
+        spies.worktrees.listResult = .success([main])
+        spies.worktrees.baseBranchResult = base
+        await worktrees.refresh()
+    }
 
     // MARK: Observations
 

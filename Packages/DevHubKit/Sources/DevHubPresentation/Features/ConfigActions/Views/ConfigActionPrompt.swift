@@ -9,6 +9,19 @@ struct ConfigActionPrompt: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let runsIn = store.runsIn(for: pending) {
+                Label {
+                    Text("Runs in: \(runsIn.sentence)")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                } icon: {
+                    Image(systemName: runsIn.icon)
+                        .foregroundStyle(runsIn.tint.color)
+                }
+                .font(Typo.meta)
+                .foregroundStyle(.secondary)
+                .hint(runsIn.hint)
+            }
             ForEach(pending.action.config.inputs ?? []) { input in
                 ConfigActionInputField(input: input, value: binding(for: input), recent: recent(for: input))
             }

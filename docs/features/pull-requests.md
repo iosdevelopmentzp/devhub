@@ -26,7 +26,7 @@ In the commands below, `<repo>` is `example/app` on `github.com` and `<host>/exa
 | Filter menu | Target branch, Labels (several at once; a request must carry every chosen label), Author, Assignee, Reviewer (a requested reviewer), "Only with conflicts", "Only ready to merge", Clear Filters. The lists hold the values of the loaded rows. Active filters show as chips under the toolbar; the ✕ on a chip removes that one filter. A click on a label tag in a row adds or removes that label in the filter |
 | Subscription menu (speaker icon) | "Unsubscribe from All by Others (N)" unsubscribes you on the host from every open request by other people that you are subscribed to, in the loaded open list. "Subscribe Again (N)" subscribes you again to the ones DevHub unsubscribed (saved per project). Your own requests are never changed. The icon is blue while DevHub keeps unsubscribed requests. One request: its row menu |
 | View menu | Detailed (every fact as a coloured tag), Calm (the same facts as grey text, colour only for what needs you), Compact (one line per request) |
-| New… | Opens the new request form for the current branch of the Git tab |
+| New from `<branch>`… | Opens the new request form for the branch of the active checkout of the header. Disabled when that checkout has no branch |
 | Count and refresh | The number of requests in the list and a button that reads them again |
 
 On a narrow panel the toolbar wraps into two lines.
@@ -39,6 +39,7 @@ Each row shows:
 - the number and the title;
 - the author, the age, the source and target branches, the line and file counts;
 - tags: ticket chip, checks or pipeline status, `draft`, `needs your review` (who counts follows `git.pullRequests.reviewQueue`: `open` takes every open request by someone else that you have not approved, `assigned` only those that name you or ask one of your GitHub teams), `auto-merge`, `stale`, conflicts, approvals, open threads, and the labels.
+- on an open request, one tag of the source branch on this Mac: `active` (blue: the branch of the active checkout of the header; the hint says whether that is the main checkout or which worktree), `main checkout` (checked out in the main checkout while a worktree is active), `worktree` (it has a worktree) or `local` (a local branch without a checkout).
 
 A click on a row opens the details under it. When the panel is 960 points wide or more, the list and the details show side by side. A handle between them changes the width of the list.
 
@@ -76,7 +77,7 @@ Settings → Pull Requests → "Remember what I reviewed" (on by default) lets D
 
 ### Other places that use the same data
 
-- The Git tab header shows the request of the current branch (the request line).
+- The Git tab header shows the request of the branch of the active checkout (the request line).
 - Local and remote branch rows show the open request of the branch.
 - The tab bar shows a badge with the number of requests that wait for your review.
 - When that number grows while the panel is closed, DevHub posts a macOS notification ("2 pull requests wait for your review") and a Recent row; a click on either opens the "To review" scope.
@@ -114,7 +115,7 @@ After each action DevHub logs the result in Recent and reads the list again.
 | Build & Run on Target Now (menu) | Builds the source branch on the target simulator | see the Simulators tab |
 | Create Worktree | For a source branch without a worktree | see the Worktrees page |
 | Open Worktree in Terminal | For a source branch with a worktree | `open -a <terminal> <path>` |
-| Use This Checkout in Git Tab (menu) | Shows the Git tab on that worktree | — |
+| Make Active (menu) | Makes the checkout of the source branch (a worktree, or the main checkout while a worktree is active) the active checkout of the header | — |
 | Switch to Branch (menu) | Only when the branch exists locally and the main checkout is clean | `git switch <branch>` |
 | Watch, Stop Watching (menu) | Watches a request by someone else: DevHub reads the list every minute and reports an approval, a request for changes, failed checks, a new comment and the merge or close as a "Watched" event and a notification. The row shows a "watching" tag. The watch ends when the request is merged or closed | — |
 | Unsubscribe on GitHub, Subscribe on GitHub (menu) | Only for an open request by someone else whose state the host sent. Changes your subscription on the host, so the host stops or starts its notifications on the web, by e-mail, on the phone and in the Inbox. GitHub still notifies you when you are mentioned or take part. GitHub: `gh api graphql` `updateSubscription` (needs the `notifications` scope: `gh auth refresh --hostname github.com --scopes notifications`). GitLab: `glab api -X POST projects/<project>/merge_requests/<n>/unsubscribe` or `subscribe` | see the left column |

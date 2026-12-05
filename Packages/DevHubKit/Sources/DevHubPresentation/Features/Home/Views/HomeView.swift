@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(ProjectSession.self) private var session
     @Environment(ActivityLog.self) private var activity
     @Environment(WorktreesStore.self) private var worktrees
+    @Environment(WorkContext.self) private var context
     @Environment(KeepAwakeStore.self) private var keepAwake
     @Environment(OpenPullRequestsStore.self) private var openPullRequests
     @Environment(CIWatchStore.self) private var ciWatch
@@ -84,8 +85,9 @@ struct HomeView: View {
     private var projectCard: ProjectCardModel {
         ProjectCardMapper.model(
             for: session.selectedProject,
-            main: worktrees.mainWorktree,
-            mainCheckoutPath: worktrees.mainCheckoutPath
+            checkout: context.worktree,
+            checkoutPath: context.checkoutPath,
+            label: WorkContextLabelMapper.label(of: context, worktrees: worktrees)
         )
     }
 

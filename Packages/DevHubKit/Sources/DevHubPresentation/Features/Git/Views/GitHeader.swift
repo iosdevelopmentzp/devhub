@@ -4,7 +4,6 @@ import DevHubUI
 
 struct GitHeader: View {
     @Environment(GitStore.self) private var git
-    @Environment(WorktreesStore.self) private var worktrees
     @Environment(BranchStatusStore.self) private var branchStatus
     @Environment(CIBranchRunsStore.self) private var ciRuns
     @Environment(OpenPullRequestsStore.self) private var openPullRequests
@@ -56,19 +55,6 @@ struct GitHeader: View {
 
     private var topLine: some View {
         HStack(spacing: 8) {
-            Menu {
-                ForEach(worktrees.availableCheckouts) { worktree in
-                    Button(GitHeaderMapper.checkoutTitle(worktree)) {
-                        git.selectCheckout(worktree.path)
-                    }
-                }
-            } label: {
-                CheckoutBadge(model: checkoutBadge)
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .hint(checkoutBadge.hint)
             Spacer()
             if let busy = git.busyTitle {
                 ProgressView()
@@ -87,11 +73,6 @@ struct GitHeader: View {
             .disabled(git.isLoading)
         }
         .controlSize(.small)
-    }
-
-    private var checkoutBadge: CheckoutBadgeModel {
-        let path = git.checkoutPath
-        return CheckoutBadgeMapper.gitCheckout(path: path, worktree: worktrees.worktree(atPath: path))
     }
 
     private var pullRequestLine: some View {

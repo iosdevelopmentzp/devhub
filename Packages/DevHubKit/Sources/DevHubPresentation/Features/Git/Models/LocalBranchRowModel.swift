@@ -21,6 +21,7 @@ struct LocalBranchRowModel: Identifiable, Equatable {
     var dateText: String?
     var subject: String
     var worktreePath: String?
+    var canMakeActive: Bool
     var switchHint: String
     var canSwitch: Bool
     var switchConfirmation: String?
@@ -60,6 +61,7 @@ struct LocalBranchRowModel: Identifiable, Equatable {
         dateText: "visited 2 hr. ago · committed 3 days ago by kim",
         subject: "ABC-2324: Paid call payment",
         worktreePath: nil,
+        canMakeActive: false,
         switchHint: "Switch to this branch",
         canSwitch: true,
         switchConfirmation: nil,

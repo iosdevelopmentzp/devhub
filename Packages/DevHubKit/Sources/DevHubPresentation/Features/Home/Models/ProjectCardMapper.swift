@@ -4,21 +4,20 @@ import DevHubUI
 
 enum ProjectCardMapper {
 
-    static func model(for project: Project, main: Worktree?, mainCheckoutPath: String) -> ProjectCardModel {
-        let branch = main?.displayName ?? "—"
-        return ProjectCardModel(
+    static func model(for project: Project, checkout: Worktree?, checkoutPath: String, label: WorkContextLabel) -> ProjectCardModel {
+        ProjectCardModel(
             name: project.name,
-            path: project.path,
-            mainCheckoutPath: mainCheckoutPath,
-            branchTag: TagModel(branch, tint: .blue, systemImage: "arrow.triangle.branch"),
-            statusTags: statusTags(for: main)
+            path: checkoutPath,
+            worktreeTag: label.isWorktree ? TagModel("worktree", tint: .orange, systemImage: label.icon, hint: "\(label.hint). Finder, Xcode, Terminal and the scripts open this worktree.") : nil,
+            branchTag: TagModel(checkout?.displayName ?? "—", tint: .blue, systemImage: "arrow.triangle.branch"),
+            statusTags: statusTags(for: checkout)
         )
     }
 
-    private static func statusTags(for main: Worktree?) -> [TagModel] {
-        let changedFiles = main?.changedFiles ?? 0
-        let ahead = main?.ahead ?? 0
-        let behind = main?.behind ?? 0
+    private static func statusTags(for checkout: Worktree?) -> [TagModel] {
+        let changedFiles = checkout?.changedFiles ?? 0
+        let ahead = checkout?.ahead ?? 0
+        let behind = checkout?.behind ?? 0
         var tags: [TagModel] = []
         if changedFiles == 0 {
             tags.append(TagModel("clean", tint: .green, systemImage: "checkmark"))

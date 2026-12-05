@@ -18,7 +18,7 @@ struct PullRequestMenuItems: View {
         }
         if let path = model.worktreePath {
             Button("Open Worktree in Terminal", systemImage: "terminal") { appActions.openTerminal(at: path) }
-            Button("Use This Checkout in Git Tab", systemImage: "arrow.triangle.branch") { appActions.useCheckoutInGitTab(path: path) }
+            Button("Make Active", systemImage: "scope") { appActions.makeActive(path: path) }
         }
         ForEach(actions) { action in
             Button(action.title, systemImage: action.systemImage) { onPerform(action.id) }

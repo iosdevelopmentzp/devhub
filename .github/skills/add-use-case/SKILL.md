@@ -110,7 +110,10 @@ extension SimulatorsStore: SimulatorLookup {}
 
 `BuildStore` takes `simulators: any SimulatorLookup`; `PresentationAssembly` passes the real store. Observation tracking
 works through the existential. Existing lookups: `WorktreeLookup`, `SimulatorLookup`, `IdentityLookup`,
-`CheckoutContext`, `OpenRequestsLookup`, `CIBranchRunsLookup`, `CodeHostLookup`.
+`CheckoutContext` (implemented by `WorkContext`: the active checkout of the header), `BranchListLookup` (the branch
+lists of `GitStore`), `OpenRequestsLookup`, `CIBranchRunsLookup`, `CodeHostLookup`. A store that works in "the current
+checkout" takes `checkout: any CheckoutContext` and gets `WorkContext` from `PresentationAssembly` and `StoreHarness`;
+it reacts to `.checkoutChanged` when it keeps data of the old checkout.
 
 ## Changes in another feature: an event
 

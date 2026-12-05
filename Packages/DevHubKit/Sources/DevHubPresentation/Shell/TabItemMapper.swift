@@ -44,6 +44,9 @@ enum TabItemMapper {
                 tint: .blue,
                 hint: "\(CountText.count(sources.reviewCount, words.request)) \(sources.reviewCount == 1 ? "waits" : "wait") for your review"
             )
+        case .feature(.git):
+            guard sources.contextChangedFiles > 0 else { return nil }
+            return TabMark(kind: .dot, tint: .blue, hint: "\(CountText.count(sources.contextChangedFiles, "changed file")) in the active checkout")
         case .feature(.simulators):
             guard sources.isBuildRunning else { return nil }
             return TabMark(kind: .pulse, tint: .blue, hint: "A build runs")

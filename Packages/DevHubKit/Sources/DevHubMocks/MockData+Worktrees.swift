@@ -2,6 +2,10 @@ import Foundation
 import DevHubDomain
 
 extension MockData {
+    package static var localBranches: [String] {
+        Set(worktrees.compactMap(\.branch) + ["dev"]).sorted()
+    }
+
     package static let worktrees: [Worktree] = [
         worktree(
             "~/Documents/Projects/example-app",

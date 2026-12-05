@@ -11,8 +11,5 @@ protocol CheckoutContext: AnyObject {
     var baseRef: String { get }
     var gitSettings: GitSettings { get }
     var webURL: URL? { get }
-    var localBranchNames: Set<String> { get }
-    var isMainCheckoutClean: Bool { get }
-    func localBranch(named name: String) -> GitBranch?
-    func pullRequestTargets(for branch: String) -> [String]
+    var isClean: Bool? { get }
 }

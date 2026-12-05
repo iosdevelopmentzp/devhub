@@ -13,6 +13,10 @@ struct ShellWorktreeRepository: WorktreeRepository {
     }
 
     func list(projectPath: String, settings: GitSettings) async throws -> [Worktree] {
+        try await listing(projectPath: projectPath, settings: settings).worktrees
+    }
+
+    func listing(projectPath: String, settings: GitSettings) async throws -> WorktreeListing {
         let root = (projectPath as NSString).expandingTildeInPath
         let listing = try await git.run(["worktree", "list", "--porcelain"], in: root)
         let entries = WorktreePorcelainParser.parse(listing)
@@ -23,7 +27,7 @@ struct ShellWorktreeRepository: WorktreeRepository {
         async let tracking = trackingInfo(in: root, base: base)
         let (mergedSet, trackingMap) = await (merged, tracking)
 
-        return await withTaskGroup(of: (Int, Worktree).self) { group in
+        let worktrees = await withTaskGroup(of: (Int, Worktree).self) { group in
             for (index, entry) in entries.enumerated() {
                 group.addTask {
                     (index, await details(for: entry, index: index, mainPath: mainPath, merged: mergedSet, tracking: trackingMap, settings: settings.worktrees, remote: settings.remote))
@@ -35,6 +39,7 @@ struct ShellWorktreeRepository: WorktreeRepository {
             }
             return result.sorted { $0.0 < $1.0 }.map(\.1)
         }
+        return WorktreeListing(worktrees: worktrees, localBranches: trackingMap.keys.sorted())
     }
 
     func status(of checkoutPath: String, settings: GitSettings) async throws -> CheckoutStatus {

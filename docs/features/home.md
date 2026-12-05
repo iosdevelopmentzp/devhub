@@ -10,10 +10,10 @@ The tab has seven parts, from top to bottom.
 
 When DevHub crashed since the last look (macOS writes `~/Library/Logs/DiagnosticReports/DevHub-<date>.ips`; DevHub reads its own process name and bundle id, crashes of the last 3 days at the first launch), a red bar over the cards says "DevHub crashed 10 min. ago: <exception> · <top frame>" and a red Recent row says "DevHub crashed". **Copy for a Bug Report** copies the report (process, date, exception, messages, 40 frames) with the home folder and user name replaced; × hides it and saves its date (`app.crashSeenAt`), so only a newer crash shows again.
 
-1. **Project card.**
-   - The project name and the project path. A click on the path copies it.
-   - A blue tag with the branch of the main checkout. A click copies the branch name.
-   - Status tags of the main checkout: `clean` or `N changed`, `↑N` (commits to push), `↓N` (commits to pull).
+1. **Project card.** It shows the active checkout of the header (ADR 023), the main checkout or a worktree.
+   - The project name and the path of the active checkout. A worktree has an orange "worktree" mark in front of the path. A click on the path copies it.
+   - A blue tag with the branch of the active checkout. A click copies the branch name.
+   - Status tags of the active checkout: `clean` or `N changed`, `↑N` (commits to push), `↓N` (commits to pull).
    - Four buttons: Finder, Xcode, Terminal and the code host (for example "GitHub").
 2. **Today.** One line per thing that needs you, in this order, each a button that opens the place: requests that wait for your review (opens the Pull Requests tab in the "To review" scope), your open requests with failed checks (one request opens its details, several open the "Mine" scope), your requests with a CircleCI approval job on hold ("approve-release of #12 waits for your approval"; one opens the request, several open the "Mine" scope), the base branch whose latest CircleCI run failed ("CI of dev failed: build-and-test", opens the Git tab), finished worktrees that are safe to clean (opens Worktrees), booted simulators (opens Simulators). With nothing to show, the card says "Nothing waits for you". The request lines use the open requests that DevHub reads every 5 minutes.
 3. **Keep Mac awake.** A switch. While it is on, DevHub holds a `PreventUserIdleSystemSleep` power assertion, so the Mac does not go to sleep when idle. The display can still turn off. Turning the switch off or quitting DevHub releases the assertion. The menu bar icon shows a cup while the switch is on.
@@ -37,9 +37,9 @@ An action below shows an operation card in the tray at the bottom of the tab: th
 | Button | What it does | Command |
 |---|---|---|
 | Copy path (icon) | Copies the project path | — |
-| Finder | Opens the main checkout in Finder | `NSWorkspace.open` on the folder |
-| Xcode | Opens `xcode.container` of the main checkout, else its first `.xcworkspace`, else its first `.xcodeproj` | `open -a Xcode <container>` |
-| Terminal | Opens the terminal app from Settings in the project folder | `open -a <terminal> <path>` (Ghostty: `open -na Ghostty --args --working-directory=<path>`) |
+| Finder | Opens the active checkout in Finder | `NSWorkspace.open` on the folder |
+| Xcode | Opens `xcode.container` of the active checkout, else its first `.xcworkspace`, else its first `.xcodeproj` | `open -a Xcode <container>` |
+| Terminal | Opens the terminal app from Settings in the active checkout | `open -a <terminal> <path>` (Ghostty: `open -na Ghostty --args --working-directory=<path>`) |
 | Code host button | Opens the web page of the repository | reads `git remote get-url <remote>` and opens the web URL |
 
 ### Built-in quick actions
@@ -48,12 +48,12 @@ An action below shows an operation card in the tray at the bottom of the tab: th
 |---|---|---|
 | Build & Run | Shows the Simulators tab and starts Build & Run with the run bar options | see the Simulators tab |
 | Build & Attach | Shows the Simulators tab, builds, launches and attaches Xcode. The id is `builtin.runAttach` | see the Simulators tab |
-| Open in Xcode | Same as the Xcode button, for the main checkout | `open -a Xcode <container>` |
-| Open folder | Opens the main checkout in Finder | `NSWorkspace.open` |
-| Terminal here | Opens the terminal app in the main checkout | `open -a <terminal> <path>` |
-| Copy branch | Copies the branch of the main checkout. Disabled when there is no branch | — |
+| Open in Xcode | Same as the Xcode button, for the active checkout | `open -a Xcode <container>` |
+| Open folder | Opens the active checkout in Finder | `NSWorkspace.open` |
+| Terminal here | Opens the terminal app in the active checkout | `open -a <terminal> <path>` |
+| Copy branch | Copies the branch of the active checkout. Disabled when there is no branch | — |
 | Repository | Opens the web page of the repository | `git remote get-url <remote>` |
-| New Pull Request | Opens the web page that creates a request from the branch of the main checkout into the base branch. It does not open the form inside DevHub | GitHub: `<web>/compare/<base>...<branch>?expand=1`; GitLab: `<web>/-/merge_requests/new?merge_request[source_branch]=<branch>&merge_request[target_branch]=<base>` |
+| New Pull Request | Opens the web page that creates a request from the branch of the active checkout into the base branch. It does not open the form inside DevHub | GitHub: `<web>/compare/<base>...<branch>?expand=1`; GitLab: `<web>/-/merge_requests/new?merge_request[source_branch]=<branch>&merge_request[target_branch]=<base>` |
 | Pull Requests | Shows the Pull Requests tab. Only when it is listed in `home.quickActions` | — |
 | Build | Shows the Simulators tab and builds with the run bar options, without an install or a launch. Only when it is listed in `home.quickActions` | see the Simulators tab |
 | Run Last Build | Shows the Simulators tab, installs the last build and launches it, without a build. Only when `builtin.runLastBuild` is listed in `home.quickActions` | see the Simulators tab |
@@ -65,7 +65,7 @@ Build & Run, Build & Attach, Build, Run Last Build and Attach Last Build are dis
 
 A config action runs in the same way on every placement:
 
-1. When the action has `inputs` or `confirm`, a prompt opens under the tile grid or under the script row. Run starts the action, Cancel closes the prompt.
+1. When the action has `inputs` or `confirm`, a prompt opens under the tile grid or under the script row. Its first line says where the action runs ("Runs in: ⌂ feature/ABC-123" for the main checkout, "Runs in: worktree feature/ABC-456" for a worktree, else the folder of `cwd`). Run starts the action, Cancel closes the prompt. Without `cwd` an action runs in the active checkout of the header.
 2. `run.script` starts the file with the context variables. A file without the executable bit runs through the interpreter of its `#!` line, or through `/bin/zsh` when it has none. Output lines go to the Output panel. `@devhub` lines are directives.
 3. `run.command` starts the argument array after placeholder expansion.
 4. `run.terminal` opens the terminal app from Settings and runs the text there.
@@ -122,6 +122,7 @@ The three config layers and their merge rules are in [Where files live](../exten
 | `scripts.order.<project id>` | The order of the script rows |
 | `scripts.favorites.<project id>` | The favorite scripts, in their order |
 | `keepAwake.keepsDisplayOn` | Whether Keep Mac awake also keeps the display on |
+| `context.checkout.<project id>` | The active checkout of the header, when it is a worktree. No value means the main checkout |
 
 The events are saved under `app.recentEvents` and come back after a restart (30 days, 500 events at most).
 

@@ -178,15 +178,6 @@ import DevHubTestSupport
         #expect(model.canContinueOperation == false)
     }
 
-    @Test func checkoutTitle() {
-        var detached = WorktreeFixture.linked
-        detached.branch = nil
-
-        #expect(GitHeaderMapper.checkoutTitle(WorktreeFixture.main) == "dev · main checkout")
-        #expect(GitHeaderMapper.checkoutTitle(WorktreeFixture.linked) == "feature/login")
-        #expect(GitHeaderMapper.checkoutTitle(detached) == "detached @ b2c3d4e")
-    }
-
     @Test func fetchedText() {
         #expect(GitHeaderMapper.fetchedText(Date(timeIntervalSinceNow: -60)).hasPrefix("fetched "))
     }

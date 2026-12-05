@@ -1,6 +1,6 @@
 # Git
 
-The Git tab (⌘2) shows one checkout of the project: its branch, the local and remote branches, the history, the reflog, the uncommitted changes and the stash. Every action runs `git` through `ShellRunner`, so each command appears in the Output panel.
+The Git tab (⌘2) shows the active checkout of the project (the context chip in the header, ADR 023): its branch, the local and remote branches, the history, the reflog, the uncommitted changes and the stash. Every action runs `git` through `ShellRunner`, so each command appears in the Output panel.
 
 Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Git/`, `DevHubDomain/Models/GitCommand.swift`, `DevHubDomain/UseCases/`, `DevHubData/Git/`.
 
@@ -10,7 +10,7 @@ In the commands below, `<remote>` is `git.remote` (default `origin`), `<base>` i
 
 ### Header
 
-1. **Checkout badge.** A gray badge "Main checkout · <branch>" for the main checkout, an orange badge "Worktree · <name>" for a worktree, so a checkout that is not the main one stands out. A click opens the menu of the checkouts. The actions of the tab run in the checkout you choose here.
+1. **Checkout.** The tab has no checkout badge of its own. The context chip in the header shows the active checkout (a grey house for the main checkout, an orange stack for a worktree), and its menu changes it. The actions of the tab run in that checkout. A change of the active checkout reads the repository again.
 2. **Last fetch time** ("fetched 5 min ago"), or the title of the running command. A refresh button reads the repository again.
 3. **Branch line.** The branch name (click to copy), the short hash (click to copy) and tags:
    - ticket chip (when the branch name matches the ticket pattern);
@@ -85,7 +85,7 @@ Hover buttons, the same items in the context menu (right-click):
 | Build & Run on Target Now (menu) | Builds the branch on the target simulator | see the Simulators tab |
 | Create Worktree | Creates a worktree for the branch (see the Worktrees page) | `git worktree add …` |
 | Open Worktree in Terminal (menu) | For a branch in a worktree | `open -a <terminal> <path>` |
-| Use This Checkout in Git Tab (menu) | Selects the worktree of the branch in the checkout menu | — |
+| Make Active (menu) | Makes the worktree of the branch the active checkout of the header. Disabled for the branch of the active checkout | — |
 | New request / Show request | Without an open request: opens the new request form under the row. Disabled when the branch is not on the remote. With an open request: shows its number and a button that opens it in the browser | — |
 | Copy Name, Open on Web, Open request, Copy Link with Title (menu) | Copy and browser actions | — |
 | Config actions (menu) | Actions with the `git.branchRow` placement. Inputs open under the row | see [Placements](../extensions.md#33-placements) |
@@ -187,9 +187,9 @@ One store, `BranchStatusStore`, holds the status of a branch for every screen: t
 
 | When | What is read |
 |---|---|
-| App start, after the config is read | the checkout list; the request of the branch of the checkout of this tab (`gh` or `glab`, one call); its CircleCI run when the project uses CircleCI |
+| App start, after the config is read | the checkout list; the request of the branch of the active checkout (`gh` or `glab`, one call); its CircleCI run when the project uses CircleCI |
 | The window becomes active (the panel opens from another app, or the main window comes to the front) | the checkout list (the panel reads it when it opens); the request when the last answer is older than 90 seconds |
-| The checkout list changed | the request of the new branch, when it has no answer from the last 90 seconds |
+| The checkout list changed, or another checkout became active | the request of the new branch, when it has no answer from the last 90 seconds |
 | A request changed (`pullRequestsChanged`) | nothing new from the host: the open request list wins over an answer that is older than the change; the request when the answer is older than 90 seconds |
 | Refresh of the request line | the request, always |
 
@@ -197,7 +197,8 @@ One store, `BranchStatusStore`, holds the status of a branch for every screen: t
 - The store keeps the answers of at most three branches. "Not read yet" and "none" are different states: a branch with no answer and no row in the open request list is unknown, not "no request".
 - The checks of a branch come from the pipeline of its open request, else the pipeline of the branch from the answer, else its latest CircleCI run.
 - `WorktreeRepository.status(of:settings:)` reads one checkout with two commands: `git status --porcelain=v2 --branch` and `git rev-list --left-right --count HEAD...<base>` (without `git.baseBranch`: `<remote>/HEAD`, else `<remote>/main`). Later phases use it when `HEAD` changes.
-- `BranchPathView` shows the status as a step diagram in three styles: full (Changes, Push, request, checks, Review, Merge), compact (Local, Remote, request, CI) and marks. One state has one colour and one word in all three styles; a step that is not read yet is grey with "…". No screen shows it yet: later phases place it.
+- `BranchPathView` shows the status as a step diagram in three styles: full (Changes, Push, request, checks, Review, Merge), compact (Local, Remote, request, CI) and marks. One state has one colour and one word in all three styles; a step that is not read yet is grey with "…". The header chip shows the marks of the active checkout. A click on a step goes through one route (`AppActions.openBranchStep`): Changes opens the Changes section, Push the Git tab, the request, checks, review and merge steps the request (the list when the branch has none).
+- The Git tab has a dot when the active checkout has local changes. It comes from the checkout list, so it shows before the tab was opened.
 
 ## Config
 
@@ -224,7 +225,7 @@ One store, `BranchStatusStore`, holds the status of a branch for every screen: t
 | `git.historyScope` | "This branch" or "All" in History | All |
 | `app.settings` | `autoFetchMinutes`, `ticketURLTemplate` (the fallback ticket link), `editor`, `terminal` | — |
 
-The selected checkout is not saved. After a restart the tab shows the main checkout.
+The active checkout is saved for each project (`context.checkout.<project id>`, see `docs/features/home.md`) and comes back after a restart.
 
 ## Limits
 

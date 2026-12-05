@@ -5,6 +5,7 @@ import DevHubUI
 enum AppEvent {
     case projectChanged
     case branchesChanged
+    case checkoutChanged
     case worktreesChanged
     case simulatorsChanged
     case commandFailed

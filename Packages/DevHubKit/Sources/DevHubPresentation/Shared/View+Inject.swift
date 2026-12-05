@@ -38,6 +38,7 @@ extension View {
             .environment(assembly.usage)
             .environment(assembly.worktrees)
             .environment(assembly.git)
+            .environment(assembly.workContext)
             .environment(assembly.branchMarks)
             .environment(assembly.scriptList)
             .environment(assembly.changes)

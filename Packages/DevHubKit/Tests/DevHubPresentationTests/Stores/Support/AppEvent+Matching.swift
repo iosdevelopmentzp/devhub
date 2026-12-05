@@ -8,6 +8,8 @@ extension AppEvent {
             "projectChanged"
         case .branchesChanged:
             "branchesChanged"
+        case .checkoutChanged:
+            "checkoutChanged"
         case .worktreesChanged:
             "worktreesChanged"
         case .simulatorsChanged:

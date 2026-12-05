@@ -29,6 +29,7 @@ import DevHubTestSupport
     private func loadBranch() async {
         harness.spies.git.stateResult = .success(GitStateSample.state)
         await harness.git.refresh()
+        await harness.loadActiveCheckout()
     }
 
     private func finish(_ action: () -> Void) async throws {
@@ -304,7 +305,7 @@ import DevHubTestSupport
             git: harness.ports.git,
             discardChange: harness.useCases.discardChange,
             commitChanges: CommitUseCase(git: PushRejectingGitRepository()),
-            checkout: harness.git,
+            checkout: harness.workContext,
             activity: harness.activity,
             operations: harness.operations,
             events: harness.events

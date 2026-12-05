@@ -27,6 +27,16 @@ import DevHubTestSupport
 
     // MARK: Refresh
 
+    @Test func refreshKeepsTheLocalBranchesOfTheListing() async {
+        harness.spies.worktrees.listResult = .success([WorktreeSample.main])
+        harness.spies.worktrees.localBranchesResult = ["dev", "feature/a", "feature/b"]
+
+        await harness.worktrees.refresh()
+
+        #expect(harness.worktrees.localBranches == ["dev", "feature/a", "feature/b"])
+        #expect(harness.spies.git.calls.isEmpty)
+    }
+
     @Test func refreshUsesTheGitSettingsOfTheConfig() async {
         await useConfig(GitConfig(remote: "upstream", baseBranch: "upstream/develop", worktrees: WorktreesConfig(folder: ".worktrees")))
         harness.spies.worktrees.baseBranchResult = "upstream/main"

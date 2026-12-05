@@ -4,11 +4,13 @@ import DevHubUI
 
 struct PullRequestsToolbar: View {
     @Environment(PullRequestsStore.self) private var pullRequests
-    @Environment(GitStore.self) private var git
+    @Environment(WorkContext.self) private var context
     @Environment(AppActions.self) private var appActions
     @Environment(\.codeHostWords) private var words
 
     let count: Int
+
+    private static let newButtonMaxWidth: CGFloat = 220
 
     var body: some View {
         ToolbarBar(controlSize: .regular) {
@@ -75,13 +77,21 @@ struct PullRequestsToolbar: View {
         }
         .fixedSize()
         .hint("How the list looks. \(PullRequestListStyle.allCases.map { "\($0.title): \($0.hint)." }.joined(separator: " "))")
-        Button("New…", systemImage: "plus") {
-            guard let branch = git.currentBranch else { return }
+        Button {
+            guard let branch = context.currentBranch else { return }
             appActions.startPullRequest(branch: branch, origin: .pullRequests)
+        } label: {
+            Label {
+                Text(context.currentBranch.map { "New from \($0)…" } ?? "New…")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            } icon: {
+                Image(systemName: "plus")
+            }
+            .frame(maxWidth: Self.newButtonMaxWidth)
         }
-        .fixedSize()
-        .disabled(git.currentBranch == nil)
-        .hint("New \(words.request) from the current branch\(git.currentBranch.map { " \($0)" } ?? "")")
+        .disabled(context.currentBranch == nil)
+        .hint("New \(words.request) from the branch of the active checkout\(context.currentBranch.map { ": \($0)" } ?? "")")
     }
 
     @ViewBuilder

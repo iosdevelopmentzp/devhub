@@ -152,6 +152,11 @@ struct WorktreeRow: View {
 
     private func hoverActions(isVisible: Bool) -> some View {
         HStack(spacing: Self.actionSpacing) {
+            if model.canMakeActive {
+                IconButton(systemImage: "scope", help: "Make Active: Home, Git, scripts and the palette work in this checkout") {
+                    appActions.makeActive(path: model.path)
+                }
+            }
             IconButton(systemImage: "play.fill", help: "Build & Run this worktree: choose the simulator, environment and device ID first", tint: model.buildAndRunTint.color) {
                 onRequestLaunch()
             }
@@ -209,6 +214,11 @@ struct WorktreeRow: View {
 
     @ViewBuilder
     private var contextMenu: some View {
+        Button("Make Active", systemImage: "scope") {
+            appActions.makeActive(path: model.path)
+        }
+        .disabled(model.canMakeActive == false)
+        Divider()
         Button("Build & Run…", systemImage: "play.fill") { onRequestLaunch() }
             .disabled(model.canBuildAndRun == false)
         Button("Build & Run on Target Now", systemImage: "play.fill") {

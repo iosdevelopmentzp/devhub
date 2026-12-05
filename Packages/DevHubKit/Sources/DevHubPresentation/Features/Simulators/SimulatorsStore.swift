@@ -43,7 +43,7 @@ final class SimulatorsStore: SimulatorLookup {
             switch event {
             case .buildFinished, .appLaunched, .refreshRequested(.simulators):
                 Task { await self.refresh() }
-            case .projectChanged, .branchesChanged, .worktreesChanged, .simulatorsChanged, .commandFailed, .buildStarted, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .configChanged, .appStateReported, .refreshRequested, .aiActivityChanged:
+            case .projectChanged, .branchesChanged, .worktreesChanged, .simulatorsChanged, .commandFailed, .buildStarted, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .configChanged, .appStateReported, .refreshRequested, .aiActivityChanged, .checkoutChanged:
                 break
             }
         }

@@ -94,7 +94,11 @@ file (see `PushRejectingGitRepository` in `GitChangesStoreTests.swift`).
 `useCases`, `InMemoryKeyValueStore`, `AppEvents`, `ActivityLog`, `ProjectSession`, and one `lazy var` per store. A
 `Toaster` writes into `copied`. It records every posted event: `postedLabels`, `postCount(_:)`, `clearPosted()`.
 `activityTitles` and `lastActivity` read the activity log. `appIdentity` is a fixed `AppIdentity` (bundle `com.example.app`, home `/Users/alex`), so a redaction test knows which values must disappear. `clock` is the fixed time that `BranchStatusStore` reads; move it with `harness.clock += 91` to pass a cache. `settle()` yields a hundred times; use it only to show
-that something did **not** happen.
+that something did **not** happen. `workContext` is the `WorkContext` that every store gets as its checkout; it builds
+no store, so touch a store (`_ = harness.git`) before `workContext.makeActive(_:)` when the test needs its reaction.
+`loadActiveCheckout(branch:base:)` loads a main worktree with that branch and base, for a store that reads the branch,
+the upstream or the base of the active checkout. `SpyWorktreeRepository.localBranchesResult` sets the branch names of
+`listing(projectPath:settings:)` (by default the branches of `listResult`); `listing` records `.list(projectPath:)`.
 
 ```swift
 @Suite struct WorktreesStoreTests {

@@ -23,6 +23,7 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
     private var _scripts: [String] = []
     private var _listResult: Result<[Worktree], any Error> = .success([])
     private var _nextListResults: [Result<[Worktree], any Error>] = []
+    private var _localBranchesResult: [String]? = nil
     private var _statusResult: Result<CheckoutStatus, any Error> = .success(CheckoutStatus(branch: nil, local: BranchStatus.Local(head: "", upstream: nil, isUpstreamGone: false, ahead: 0, behind: 0, changedFiles: 0)))
     private var _baseBranchResult: String = "main"
     private var _fetchError: (any Error)? = nil
@@ -57,6 +58,11 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
     package var listResult: Result<[Worktree], any Error> {
         get { lock.withLock { _listResult } }
         set { lock.withLock { _listResult = newValue } }
+    }
+
+    package var localBranchesResult: [String]? {
+        get { lock.withLock { _localBranchesResult } }
+        set { lock.withLock { _localBranchesResult = newValue } }
     }
 
     package var nextListResults: [Result<[Worktree], any Error>] {
@@ -129,6 +135,15 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
             _settings.append(settings)
             let result = _nextListResults.isEmpty ? _listResult : _nextListResults.removeFirst()
             return try result.get()
+        }
+    }
+
+    package func listing(projectPath: String, settings: GitSettings) async throws -> WorktreeListing {
+        try record(.list(projectPath: projectPath)) {
+            _settings.append(settings)
+            let result = _nextListResults.isEmpty ? _listResult : _nextListResults.removeFirst()
+            let worktrees = try result.get()
+            return WorktreeListing(worktrees: worktrees, localBranches: _localBranchesResult ?? worktrees.compactMap(\.branch).sorted())
         }
     }
 

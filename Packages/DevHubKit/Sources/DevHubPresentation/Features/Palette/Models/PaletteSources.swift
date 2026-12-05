@@ -9,6 +9,8 @@ struct PaletteSources {
     var targetID: Simulator.ID?
     var branches: [String]
     var currentBranch: String?
+    var activePath: String
+    var contextTarget: String
     var worktrees: [Worktree]
     var pullRequests: [PullRequestSummary]
     var sessions: [AISession]

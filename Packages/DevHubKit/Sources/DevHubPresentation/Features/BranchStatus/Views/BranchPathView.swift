@@ -3,6 +3,7 @@ import DevHubDomain
 import DevHubUI
 
 struct BranchPathView: View {
+    @Environment(AppActions.self) private var appActions
     @Environment(\.codeHostWords) private var words
 
     let status: BranchStatus
@@ -22,11 +23,12 @@ struct BranchPathView: View {
     }
 
     var body: some View {
-        let steps = BranchPathMapper.steps(for: status, style: style, words: words)
-        if let onSelect {
-            FlowSteps(steps: steps, style: style.flowStyle, onSelect: onSelect)
-        } else {
-            FlowSteps(steps: steps, style: style.flowStyle)
+        FlowSteps(steps: BranchPathMapper.steps(for: status, style: style, words: words), style: style.flowStyle) { step in
+            guard let onSelect else {
+                appActions.openBranchStep(step, of: status)
+                return
+            }
+            onSelect(step)
         }
     }
 }
@@ -41,4 +43,5 @@ struct BranchPathView: View {
     .padding(Space.l)
     .frame(width: 640)
     .background(Theme.surface)
+    .previewEnvironment()
 }

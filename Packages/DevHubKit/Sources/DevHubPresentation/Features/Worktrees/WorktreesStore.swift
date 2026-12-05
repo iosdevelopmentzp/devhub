@@ -7,6 +7,7 @@ import DevHubUI
 @Observable
 final class WorktreesStore: WorktreeLookup {
     var worktrees: [Worktree] = []
+    private(set) var localBranches: [String] = []
     var derivedDataSizes: [Worktree.ID: Int64] = [:]
     private(set) var isLoading = false
     private(set) var error: String?
@@ -58,6 +59,7 @@ final class WorktreesStore: WorktreeLookup {
             switch event {
             case .projectChanged:
                 worktrees = []
+                localBranches = []
                 Task { await self.refresh() }
             case .branchesChanged, .worktreeCheckoutPrepared, .refreshRequested(.worktrees):
                 Task { await self.refresh() }
@@ -70,7 +72,7 @@ final class WorktreesStore: WorktreeLookup {
             case .configChanged:
                 guard gitSettings != loadedSettings else { return }
                 Task { await self.refresh() }
-            case .worktreesChanged, .simulatorsChanged, .commandFailed, .buildStarted, .buildFinished, .appLaunched, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .appStateReported, .refreshRequested, .aiActivityChanged:
+            case .worktreesChanged, .simulatorsChanged, .commandFailed, .buildStarted, .buildFinished, .appLaunched, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .appStateReported, .refreshRequested, .aiActivityChanged, .checkoutChanged:
                 break
             }
         }
@@ -135,15 +137,18 @@ final class WorktreesStore: WorktreeLookup {
             let settings = gitSettings
             loadedSettings = settings
             do {
-                async let list = repository.list(projectPath: projectPath, settings: settings)
+                async let list = repository.listing(projectPath: projectPath, settings: settings)
                 async let base = repository.baseBranch(projectPath: projectPath, remote: settings.remote)
                 async let place = repository.location(projectPath: projectPath, settings: settings)
                 let (loaded, detected, found) = try await (list, base, place)
                 try Task.checkCancellation()
                 location = found
                 let baseName = settings.baseBranch ?? detected
-                let changed = loaded != worktrees || baseName != baseBranch
-                worktrees = loaded
+                let changed = loaded.worktrees != worktrees || baseName != baseBranch
+                worktrees = loaded.worktrees
+                if loaded.localBranches != localBranches {
+                    localBranches = loaded.localBranches
+                }
                 baseBranch = baseName
                 error = nil
                 if changed {
@@ -153,6 +158,7 @@ final class WorktreesStore: WorktreeLookup {
                 try Task.checkCancellation()
                 let changed = worktrees.isEmpty == false
                 worktrees = []
+                localBranches = []
                 self.error = error.localizedDescription
                 if changed {
                     events.post(.worktreesChanged)

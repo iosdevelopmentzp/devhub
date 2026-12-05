@@ -30,10 +30,10 @@ The items come in this order. With an empty query the palette shows the first 60
 | Actions | "Keep Mac awake" or "Let the Mac sleep" (after the AI sessions, before Settings) | The state of the switch |
 | Actions | Every built-in action, then every config action whose file is executable and whose `when` condition matches | The subtitle of the action, else its file name, or "Built-in action" |
 | Simulators | "Build & Run on <simulator>" for each simulator, and "Make <simulator> the target" for each one that is not the target | booted or shut down |
-| Branches | For each local branch except the current one: "Switch to <branch>", "Build & Run <branch>", "Create a worktree for <branch>" | — |
-| Worktrees | For each linked worktree: "Open worktree <name>", "Build & Run worktree <name>" | The path |
+| Branches | For each local branch except the branch of the active checkout: "Build & Run <branch>"; for a branch without a checkout also "Switch main checkout to <branch>" (or "Switch worktree <name> to <branch>" when a worktree is active) and "Create a worktree for <branch>". The branches come from the worktree list, so they are there after a cold start without a Git read | "git switch in the active checkout", "On the target simulator, once" |
+| Worktrees | "Make main checkout active" or "Make worktree <name> active" for each checkout that is not active and whose folder exists. For each linked worktree: "Open worktree <name>", "Build & Run worktree <name>" | The path |
 | Pull requests | The requests that the Pull Requests tab has loaded: `#12 <title>` or `!12 <title>` | `<source> → <target> · <author>` |
-| AI sessions | "Resume <session>" for up to 20 sessions in the current scope of the AI tab whose folder still exists. Favorite sessions come first, with a star. Then "Start Claude Code in <project>" and "Start Copilot CLI in <project>" | "Favorite" for a favorite, the provider and the folder; "A new session in <path>" |
+| AI sessions | "Resume <session>" for up to 20 sessions in the current scope of the AI tab whose folder still exists. Favorite sessions come first, with a star. Then "Start Claude Code in the main checkout" and "Start Copilot CLI in the main checkout" (or "in the worktree <name>") | "Favorite" for a favorite, the provider and the folder; "A new session in <path>" |
 
 ### Command line
 
@@ -70,14 +70,15 @@ A query that starts with `>` shows one item instead of the list: "Run <command>"
 | A config action | Runs the action. When it has inputs or `confirm`, the prompt opens in the palette, and the palette stays open until you run or cancel | the `run` of the action |
 | Build & Run on `<simulator>` | Builds and runs on that simulator | see the Simulators tab |
 | Make `<simulator>` the target | Makes it the target of the run bar | — |
-| Switch to `<branch>` | Switches the checkout of the Git tab. When the checkout has local changes, DevHub does not switch: it shows the Git tab and a toast that asks you to use Switch or Stash & Switch in the branch row | `git switch <branch>` |
+| Switch main checkout (or worktree `<name>`) to `<branch>` | Switches the active checkout of the header. When it has local changes, DevHub does not switch: it shows the Git tab and a toast that asks you to use Switch or Stash & Switch in the branch row | `git switch <branch>` |
 | Build & Run `<branch>` | Builds the branch on the target simulator (uses or creates a worktree) | see the Simulators tab |
 | Create a worktree for `<branch>` | Creates a worktree and runs the bootstrap when needed | see the Worktrees page |
 | Open worktree `<name>` | Opens the folder in Finder | `NSWorkspace.open` |
 | Build & Run worktree `<name>` | Builds that worktree on the target simulator | see the Simulators tab |
 | A request | Shows the Pull Requests tab and opens the request | — |
 | Resume `<session>` | Opens the terminal app from Settings in the session folder and runs the resume command of the session | the `copilot` or `claude` resume command |
-| Start Claude Code in `<project>`, Start Copilot CLI in `<project>` | Opens the terminal app from Settings in the project folder and starts a new session | `claude` or `copilot` |
+| Make `<checkout>` active | Makes that checkout the active checkout of the header | — |
+| Start Claude Code in the main checkout, Start Copilot CLI in the main checkout | Opens the terminal app from Settings in the active checkout and starts a new session | `claude` or `copilot` |
 
 After a run the palette closes, except for a config action that waits for its prompt.
 

@@ -238,13 +238,13 @@ import DevHubTestSupport
     @Test func localStateAddsATealTagAndChoosesTheActions() {
         let request = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, author: "me")
 
-        let current = map(request, local: .current)
+        let current = map(request, local: .active(path: "/repo", isMain: true))
         let worktree = map(request, local: .worktree(path: "/wt/x"))
         let local = map(request, local: .local)
         let dirty = map(request, local: .local, isMainCheckoutClean: false)
         let none = map(request, local: .none)
 
-        #expect(current.tags.map(\.text) == ["current"])
+        #expect(current.tags.map(\.text) == ["active"])
         #expect(current.canCreateWorktree == false)
         #expect(current.canSwitchBranch == false)
         #expect(worktree.tags.map(\.text) == ["worktree"])

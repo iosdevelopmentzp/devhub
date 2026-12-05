@@ -40,6 +40,7 @@ enum LocalBranchRowMapper {
             dateText: dateText(branch),
             subject: branch.subject,
             worktreePath: branch.worktreePath,
+            canMakeActive: isInOtherCheckout,
             switchHint: isInOtherCheckout ? "Checked out in another worktree" : "Switch to this branch",
             canSwitch: isCurrent == false && isInOtherCheckout == false,
             switchConfirmation: SwitchBranchUseCase.plan(changedFiles: changedFiles) == .stashSwitchPop

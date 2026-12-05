@@ -16,6 +16,7 @@ import DevHubTestSupport
         harness.spies.tools.existingFiles = [CIPolicy.circleCIConfigPath(checkoutPath: harness.worktrees.mainCheckoutPath)]
         harness.spies.git.stateResult = .success(GitStateSample.state)
         await harness.git.refresh()
+        await harness.loadActiveCheckout()
         harness.spies.codeHost.openRequestsResult = .success(PullRequestList(username: "alex", requests: [PullRequestSummaryFixture.request(iid: 7, source: "feature/mine", state: .opened, author: "sam")], totalCount: 1))
         await harness.openPullRequests.refresh()
         harness.spies.ci.toolStateResult = .success(CIToolState(isInstalled: true, version: "1.14.0", isLoggedIn: true))

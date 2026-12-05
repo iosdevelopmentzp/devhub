@@ -86,6 +86,7 @@ import Testing
             derivedDataSize: nil,
             isBusy: false,
             isBootstrapping: false,
+            isActive: false,
             isBuildSource: false,
             buildIsRunning: false,
             git: .standard,
@@ -171,6 +172,7 @@ import Testing
             derivedDataSize: 1_000,
             isBusy: false,
             isBootstrapping: false,
+            isActive: false,
             isBuildSource: true,
             buildIsRunning: false,
             git: .withBootstrap,
@@ -271,6 +273,7 @@ import Testing
             derivedDataSize: nil,
             isBusy: false,
             isBootstrapping: false,
+            isActive: false,
             isBuildSource: false,
             buildIsRunning: false,
             git: .withBootstrap,
@@ -293,6 +296,7 @@ import Testing
             derivedDataSize: nil,
             isBusy: false,
             isBootstrapping: true,
+            isActive: false,
             isBuildSource: false,
             buildIsRunning: false,
             git: .withBootstrap,
@@ -318,13 +322,14 @@ import Testing
             derivedDataSize: 1_200_000_000,
             isBusy: true,
             isBootstrapping: false,
+            isActive: false,
             isBuildSource: true,
             buildIsRunning: true,
             git: .withBootstrap,
             configActions: []
         )
 
-        #expect(model.isHighlighted)
+        #expect(model.isHighlighted == false)
         #expect(model.isBuildSource)
         #expect(model.isBusy)
         #expect(model.canBuildAndRun == false)
@@ -343,6 +348,35 @@ import Testing
         #expect(model.canDeleteDerivedData)
     }
 
+    @Test func theActiveCheckoutStandsOutAndHasTheActiveTag() {
+        let model = WorktreeRowMapper.model(
+            for: WorktreeFixture.linked,
+            baseBranch: "origin/dev",
+            mainCheckoutPath: WorktreeFixture.mainPath,
+            derivedDataSize: nil,
+            isBusy: false,
+            isBootstrapping: false,
+            isActive: true,
+            isBuildSource: false,
+            buildIsRunning: false,
+            git: .withBootstrap,
+            configActions: []
+        )
+
+        #expect(model.isHighlighted)
+        #expect(model.facts.first?.text == "active")
+        #expect(model.facts.first?.tint == .blue)
+        #expect(model.canMakeActive == false)
+    }
+
+    @Test func anotherCheckoutCanBeMadeActiveUnlessItsFolderIsMissing() {
+        #expect(row(WorktreeFixture.linked).canMakeActive)
+        #expect(row(WorktreeFixture.linked).facts.contains { $0.text == "active" } == false)
+        var missing = WorktreeFixture.linked
+        missing.isMissing = true
+        #expect(row(missing).canMakeActive == false)
+    }
+
     @Test func pathOutsideTheMainCheckoutIsAbbreviated() {
         let model = WorktreeRowMapper.model(
             for: WorktreeFixture.nested,
@@ -351,6 +385,7 @@ import Testing
             derivedDataSize: nil,
             isBusy: false,
             isBootstrapping: false,
+            isActive: false,
             isBuildSource: false,
             buildIsRunning: false,
             git: .withBootstrap,
@@ -368,6 +403,7 @@ import Testing
             derivedDataSize: nil,
             isBusy: false,
             isBootstrapping: false,
+            isActive: false,
             isBuildSource: false,
             buildIsRunning: false,
             git: .withBootstrap,

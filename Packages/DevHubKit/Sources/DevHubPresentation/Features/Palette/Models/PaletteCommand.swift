@@ -10,6 +10,7 @@ enum PaletteCommand: Hashable {
     case switchBranch(String)
     case buildBranch(String)
     case createWorktree(String)
+    case makeActive(String)
     case buildWorktree(Worktree.ID)
     case openFolder(String)
     case showPullRequest(Int)

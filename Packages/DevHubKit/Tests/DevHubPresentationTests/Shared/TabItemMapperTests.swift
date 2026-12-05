@@ -75,6 +75,19 @@ import Testing
         #expect(TabItemMapper.mark(for: .feature(.simulators), sources: sources, words: .gitHub) == nil)
     }
 
+    @Test func changesInTheActiveCheckoutPutADotOnGit() {
+        let sources = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false, contextChangedFiles: 3)
+
+        #expect(TabItemMapper.mark(for: .feature(.git), sources: sources, words: .gitHub) == TabMark(kind: .dot, tint: .blue, hint: "3 changed files in the active checkout"))
+        #expect(TabItemMapper.mark(for: .feature(.home), sources: sources, words: .gitHub) == nil)
+    }
+
+    @Test func aCleanOrUnreadCheckoutHasNoGitDot() {
+        let clean = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false)
+
+        #expect(TabItemMapper.mark(for: .feature(.git), sources: clean, words: .gitHub) == nil)
+    }
+
     @Test func nothingRunsNoMark() {
         let idle = TabMarkSources(reviewCount: 0, isBuildRunning: false, isLogStreamRunning: false)
         let busy = TabMarkSources(reviewCount: 2, isBuildRunning: true, isLogStreamRunning: true)

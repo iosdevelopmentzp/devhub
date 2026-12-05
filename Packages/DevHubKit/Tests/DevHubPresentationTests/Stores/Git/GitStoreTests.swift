@@ -142,22 +142,38 @@ import DevHubTestSupport
         #expect(store.state == GitStateSample.state)
     }
 
-    @Test func selectCheckoutResetsTheStateAndRefreshesThatCheckout() async throws {
+    @Test func checkoutChangedResetsTheStateAndReadsTheActiveCheckoutOnce() async throws {
         await load(GitStateSample.state)
 
-        store.selectCheckout(WorktreeSample.feature.path)
+        harness.workContext.makeActive(WorktreeSample.feature.path)
 
         #expect(store.state == nil)
         #expect(store.checkoutPath == WorktreeSample.feature.path)
         try await waitUntil { store.state != nil }
         #expect(harness.spies.git.calls.last == .state(checkoutPath: WorktreeSample.feature.path, mainPath: path))
+        #expect(stateCalls == 2)
     }
 
-    @Test func selectingTheMainCheckoutClearsTheSelection() {
-        store.selectCheckout(path)
+    @Test func oneContextChangeReadsGitOnceForEveryFollower() async throws {
+        _ = (store, harness.changes, harness.hiddenFiles, harness.history, harness.branchStatus, harness.configActions, harness.ciBranchRuns)
+        harness.spies.git.stateResult = .success(GitStateSample.state)
 
-        #expect(store.selectedCheckoutPath == nil)
-        #expect(store.checkoutPath == path)
+        harness.workContext.makeActive(WorktreeSample.feature.path)
+
+        try await waitUntil { store.state != nil }
+        await harness.settle()
+        #expect(stateCalls == 1)
+        #expect(harness.spies.changes.calls.isEmpty)
+        #expect(harness.spies.worktrees.calls.isEmpty)
+    }
+
+    @Test func checkoutChangedReadsBeforeTheGitTabWasOpened() async throws {
+        _ = store
+
+        harness.workContext.makeActive(WorktreeSample.feature.path)
+
+        try await waitUntil { stateCalls == 1 }
+        #expect(harness.spies.git.calls == [.state(checkoutPath: WorktreeSample.feature.path, mainPath: path)])
     }
 
     // MARK: Events
@@ -197,14 +213,12 @@ import DevHubTestSupport
         try await waitUntil { stateCalls == 2 }
     }
 
-    @Test func projectChangedClearsTheStateAndTheSelection() async {
+    @Test func projectChangedClearsTheState() async {
         await load(GitStateSample.state)
-        store.selectCheckout(WorktreeSample.feature.path)
 
         harness.events.post(.projectChanged)
 
         #expect(store.state == nil)
-        #expect(store.selectedCheckoutPath == nil)
     }
 
     // MARK: Runner
@@ -522,8 +536,9 @@ import DevHubTestSupport
         #expect(harness.lastActivity?.title == "Force delete dev")
     }
 
-    @Test func commandsRunInTheSelectedCheckout() async throws {
-        store.selectCheckout(WorktreeSample.feature.path)
+    @Test func commandsRunInTheActiveCheckout() async throws {
+        _ = store
+        harness.workContext.makeActive(WorktreeSample.feature.path)
         try await waitUntil { store.state != nil }
 
         try await finish { store.fetch() }

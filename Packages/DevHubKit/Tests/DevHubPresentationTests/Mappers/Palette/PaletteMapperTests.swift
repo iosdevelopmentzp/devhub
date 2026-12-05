@@ -13,6 +13,8 @@ import Testing
             targetID: nil,
             branches: ["main", "feature/ABC-123-login"],
             currentBranch: "main",
+            activePath: WorktreeFixture.mainPath,
+            contextTarget: "main checkout",
             worktrees: [WorktreeFixture.main, WorktreeFixture.linked],
             pullRequests: [PullRequestSummaryFixture.open],
             sessions: [AISessionFixture.session],
@@ -44,15 +46,16 @@ import Testing
         #expect(commands.contains(.openFolder(WorktreeFixture.linked.path)))
         #expect(commands.contains(.showPullRequest(PullRequestSummaryFixture.open.iid)))
         #expect(commands.contains(.resumeSession(command: AISessionFixture.session.terminalCommand, folder: AISessionFixture.session.cwd, title: "Resumed Claude session")))
-        #expect(commands.contains(.startSession(provider: .claude, folder: ProjectSample.app.path)))
-        #expect(commands.contains(.startSession(provider: .copilot, folder: ProjectSample.app.path)))
+        #expect(commands.contains(.startSession(provider: .claude, folder: WorktreeFixture.mainPath)))
+        #expect(commands.contains(.startSession(provider: .copilot, folder: WorktreeFixture.mainPath)))
+        #expect(commands.contains(.makeActive(WorktreeFixture.linked.path)))
         #expect(commands.last == .openSettings)
     }
 
-    @Test func aNewSessionItemNamesTheToolAndTheProject() throws {
-        let item = try #require(items.first { $0.command == .startSession(provider: .claude, folder: ProjectSample.app.path) })
+    @Test func aNewSessionItemNamesTheToolAndTheActiveCheckout() throws {
+        let item = try #require(items.first { $0.command == .startSession(provider: .claude, folder: WorktreeFixture.mainPath) })
 
-        #expect(item.title == "Start Claude Code in \(ProjectSample.app.name)")
+        #expect(item.title == "Start Claude Code in the main checkout")
         #expect(item.section == "AI sessions")
         #expect(item.systemImage == "plus.bubble")
     }
@@ -65,6 +68,33 @@ import Testing
         #expect(commands.contains(.switchBranch("main")) == false)
         #expect(commands.contains(.openFolder(WorktreeFixture.main.path)) == false)
         #expect(commands.contains(.selectTarget(SimulatorFixture.iPhone.id)) == false)
+    }
+
+    @Test func branchCommandsNameTheActiveCheckout() throws {
+        var inWorktree = sources
+        inWorktree.activePath = WorktreeFixture.linked.path
+        inWorktree.contextTarget = "worktree feature/login"
+        inWorktree.currentBranch = "feature/login"
+        let found = PaletteMapper.items(from: inWorktree) { $0.id }
+
+        let main = try #require(items.first { $0.command == .switchBranch("feature/ABC-123-login") })
+        let worktree = try #require(found.first { $0.command == .switchBranch("feature/ABC-123-login") })
+
+        #expect(main.title == "Switch main checkout to feature/ABC-123-login")
+        #expect(worktree.title == "Switch worktree feature/login to feature/ABC-123-login")
+        #expect(found.first { $0.command == .makeActive(WorktreeFixture.mainPath) }?.title == "Make main checkout active")
+        #expect(found.contains { $0.command == .makeActive(WorktreeFixture.linked.path) } == false)
+    }
+
+    @Test func aBranchWithAWorktreeIsMadeActiveNotSwitched() {
+        var withWorktreeBranch = sources
+        withWorktreeBranch.branches = ["main", "feature/login"]
+        let commands = PaletteMapper.items(from: withWorktreeBranch) { $0.id }.map(\.command)
+
+        #expect(commands.contains(.switchBranch("feature/login")) == false)
+        #expect(commands.contains(.createWorktree("feature/login")) == false)
+        #expect(commands.contains(.buildBranch("feature/login")))
+        #expect(commands.contains(.makeActive(WorktreeFixture.linked.path)))
     }
 
     @Test func aRequestTitleUsesTheHostReference() {

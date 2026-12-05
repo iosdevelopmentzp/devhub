@@ -122,7 +122,7 @@ The Command Line tab runs one command at a time, as you, in the current checkout
 | Part | What it shows or does |
 |---|---|
 | Header | The two tabs; while a command runs a spinner and "Running…", then "Exit code 0 · 1.2 s" (green check), "Exit code 128 · 0.3 s" (red cross), "Stopped · 4.0 s" (orange) or "Could not start: <reason>"; buttons Open in Terminal, Copy (the command and its output), Clear and Hide |
-| Folder line | The folder (click to copy) and a branch tag. The folder is the checkout of the Git tab, the same one scripts get as `DEVHUB_CHECKOUT_PATH`; without a checkout the project folder; without a project the home folder |
+| Folder line | The folder (click to copy) and a branch tag. The folder is the active checkout of the header, the same one scripts get as `DEVHUB_CHECKOUT_PATH`; without a checkout the project folder; without a project the home folder |
 | Field | `$` and a text field. Return or Run starts the command. While it runs the field is off and Stop (⌘.) shows instead of Run. ↑ shows the previous command of the history, ↓ the next one and at the end the text you typed before |
 | Hint line | "No keyboard input here: interactive commands (git rebase -i, an editor, a password prompt) do not work. Use Open in Terminal for them." It turns orange with a warning for a command that will most likely wait for input (`git rebase -i`, `git add -p`, `git commit` without a message, `vim`, `less`, `ssh`, `sudo`, a bare `python3`). Open in Terminal opens the folder in the terminal app from Settings |
 | Output | `$ <command>`, then stdout and stderr together in a monospaced, selectable text. The view follows new lines while it is scrolled to the end; scroll up to stop that |

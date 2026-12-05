@@ -86,7 +86,7 @@ final class ConfigActionsStore {
     }
 
     var currentBranch: String? {
-        checkout.currentBranch ?? worktrees.worktree(atPath: checkout.checkoutPath)?.branch ?? worktrees.mainWorktree?.branch
+        checkout.currentBranch
     }
 
     func isVisible(_ action: CatalogAction) -> Bool {
@@ -123,6 +123,17 @@ final class ConfigActionsStore {
             return
         }
         pending = PendingConfigAction(action: action, slot: slot, item: item, inputs: inputs)
+    }
+
+    func runsIn(for pending: PendingConfigAction) -> WorkContextLabel? {
+        guard pending.action.config.run.copyTemplate == nil else { return nil }
+        let context = ActionContextPolicy.make(contextInputs(pending.action, item: pending.item, inputs: pending.inputs))
+        let folder = ActionContextPolicy.workingFolder(pending.action.config.cwd, context: context, home: home)
+        return WorkContextLabelMapper.label(
+            path: folder,
+            worktree: worktrees.worktrees.first { ProjectPath($0.path).expanded == folder },
+            mainCheckoutPath: ProjectPath(worktrees.mainCheckoutPath).expanded
+        )
     }
 
     func confirmation(for pending: PendingConfigAction) -> String? {
@@ -334,7 +345,7 @@ final class ConfigActionsStore {
 
     private var facts: ActionConditionFacts {
         ActionConditionFacts(
-            isGitClean: checkout.currentBranch == nil ? worktrees.mainWorktree.map { $0.changedFiles == 0 } : checkout.isMainCheckoutClean,
+            isGitClean: checkout.isClean,
             isTargetBooted: build.target?.state == .booted,
             installedTools: Set(config.resolved.actions.compactMap(\.config.when?.tool).filter(tools.isInstalled)),
             kind: effective.kind,

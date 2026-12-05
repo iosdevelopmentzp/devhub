@@ -10,6 +10,7 @@ final class AppActions {
     @ObservationIgnored private let build: BuildStore
     @ObservationIgnored private let testRuns: TestRunsStore
     @ObservationIgnored private let git: GitStore
+    @ObservationIgnored private let context: WorkContext
     @ObservationIgnored private let pullRequests: PullRequestsStore
     @ObservationIgnored private let openPullRequests: OpenPullRequestsStore
     @ObservationIgnored private let pullRequestSubscriptions: PullRequestSubscriptionsStore
@@ -34,6 +35,7 @@ final class AppActions {
         build: BuildStore,
         testRuns: TestRunsStore,
         git: GitStore,
+        context: WorkContext,
         pullRequests: PullRequestsStore,
         openPullRequests: OpenPullRequestsStore,
         pullRequestSubscriptions: PullRequestSubscriptionsStore,
@@ -57,6 +59,7 @@ final class AppActions {
         self.build = build
         self.testRuns = testRuns
         self.git = git
+        self.context = context
         self.pullRequests = pullRequests
         self.openPullRequests = openPullRequests
         self.pullRequestSubscriptions = pullRequestSubscriptions
@@ -80,8 +83,8 @@ final class AppActions {
     // MARK: Built-in actions
 
     func perform(_ builtin: BuiltinAction) {
-        let path = worktrees.mainCheckoutPath
-        let branch = worktrees.mainWorktree?.branch
+        let path = context.checkoutPath
+        let branch = context.currentBranch
         switch builtin {
         case .buildRun:
             buildAndRun()
@@ -228,17 +231,39 @@ final class AppActions {
     }
 
     func switchToBranch(_ branch: String) {
-        guard git.hasLocalChanges else {
+        guard context.isClean == false else {
             git.switchTo(branch, plan: .switchOnly)
             return
         }
         navigator.show(.git)
-        toaster.show("The checkout has local changes. Use Switch or Stash & Switch in the row of \(branch).")
+        toaster.show("The active checkout has local changes. Use Switch or Stash & Switch in the row of \(branch).")
     }
 
-    func useCheckoutInGitTab(path: String) {
-        navigator.show(.git)
-        git.selectCheckout(path)
+    func makeActive(path: String) {
+        context.makeActive(path)
+    }
+
+    func openSwitchBranch() {
+        navigator.openPalette(query: "Switch \(WorkContextLabelMapper.label(of: context, worktrees: worktrees).target) to ")
+    }
+
+    func showNewWorktree() {
+        navigator.show(.worktrees)
+        navigator.requestsNewWorktree = true
+    }
+
+    func openBranchStep(_ step: FlowStep.ID, of status: BranchStatus) {
+        switch BranchPathDestinationMapper.destination(for: step, status: status) {
+        case .gitChanges:
+            git.section = .changes
+            navigator.show(.git)
+        case .git:
+            navigator.show(.git)
+        case .pullRequest(let iid):
+            showPullRequest(iid: iid)
+        case .pullRequests:
+            navigator.show(.pullRequests)
+        }
     }
 
     func createWorktree(branch: String) {

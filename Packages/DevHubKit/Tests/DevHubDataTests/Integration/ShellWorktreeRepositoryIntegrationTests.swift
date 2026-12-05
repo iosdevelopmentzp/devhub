@@ -24,6 +24,18 @@ import Testing
         #expect(worktrees.allSatisfy { $0.upstream == nil && $0.isMerged == false && $0.needsBootstrap == false })
     }
 
+    @Test func theListingNamesEveryLocalBranchWithTheSameNumberOfCommands() async throws {
+        let before = repo.recorder.events.count
+        _ = try await repository.list(projectPath: repo.path, settings: .standard)
+        let listCommands = repo.recorder.events.count - before
+
+        let listing = try await repository.listing(projectPath: repo.path, settings: .standard)
+
+        #expect(listing.localBranches == ["feature", "linked", "main", "merged-branch"])
+        #expect(listing.worktrees.map(\.branch) == ["main", "linked"])
+        #expect(repo.recorder.events.count - before == listCommands * 2)
+    }
+
     @Test func countsChangedFilesPerWorktree() async throws {
         try repo.write("dirty\n", at: (repo.linkedPath as NSString).appendingPathComponent("dirty.txt"))
 

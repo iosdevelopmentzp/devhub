@@ -25,6 +25,7 @@ package final class PresentationAssembly {
     let usageAlerts: UsageAlertStore
     let worktrees: WorktreesStore
     let git: GitStore
+    let workContext: WorkContext
     let branchMarks: BranchMarksStore
     let scriptList: ScriptListStore
     let changes: GitChangesStore
@@ -121,6 +122,8 @@ package final class PresentationAssembly {
             operations: operations,
             events: events
         )
+        codeHostRemote = CodeHostRemote(git: ports.git, worktrees: worktrees, events: events)
+        workContext = WorkContext(session: session, worktrees: worktrees, remote: codeHostRemote, activity: activity, events: events, store: store)
         git = GitStore(
             repository: ports.git,
             updateBranch: useCases.updateBranch,
@@ -130,6 +133,7 @@ package final class PresentationAssembly {
             switchBranch: useCases.switchBranch,
             pushCurrentBranch: useCases.pushCurrentBranch,
             worktrees: worktrees,
+            context: workContext,
             activity: activity,
             operations: operations,
             events: events,
@@ -142,7 +146,7 @@ package final class PresentationAssembly {
             git: ports.git,
             discardChange: useCases.discardChange,
             commitChanges: useCases.commit,
-            checkout: git,
+            checkout: workContext,
             activity: activity,
             operations: operations,
             events: events
@@ -151,28 +155,27 @@ package final class PresentationAssembly {
             repository: ports.changes,
             git: ports.git,
             trackHiddenFile: useCases.trackHiddenFile,
-            checkout: git,
+            checkout: workContext,
             activity: activity,
             operations: operations,
             events: events
         )
-        history = CommitHistoryStore(repository: ports.changes, checkout: git, activity: activity, events: events, store: store)
-        codeHostRemote = CodeHostRemote(git: ports.git, worktrees: worktrees, events: events)
+        history = CommitHistoryStore(repository: ports.changes, checkout: workContext, activity: activity, events: events, store: store)
         doctor = DoctorStore(checkTools: useCases.checkTools, attacher: ports.attacher, repository: ports.codeHost, remote: codeHostRemote)
         ciProjects = CIProjectResolver(config: config, worktrees: worktrees, remote: codeHostRemote, tools: ports.tools, events: events)
         flakyTests = FlakyTestLedger(session: session, events: events, store: store)
         ciHistory = CIWorkflowHistory(session: session, ledger: flakyTests, events: events, store: store)
-        ciBranchRuns = CIBranchRunsStore(ci: ports.ci, projects: ciProjects, checkout: git, activity: activity, operations: operations, notifier: notifier, events: events, basePollInterval: .seconds(300))
+        ciBranchRuns = CIBranchRunsStore(ci: ports.ci, projects: ciProjects, checkout: workContext, activity: activity, operations: operations, notifier: notifier, events: events, basePollInterval: .seconds(300))
         pullRequestHiddenFiles = PullRequestHiddenFiles(session: session, events: events, store: store)
         pullRequestReviews = PullRequestReviewMemory(session: session, settings: settings, events: events, store: store, now: { .now })
-        openPullRequests = OpenPullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, session: session, checkout: git, settings: settings, activity: activity, notifier: notifier, events: events, store: store, now: { .now })
-        pullRequests = PullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, openRequests: openPullRequests, checkout: git, activity: activity, operations: operations, events: events, store: store)
+        openPullRequests = OpenPullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, session: session, checkout: workContext, settings: settings, activity: activity, notifier: notifier, events: events, store: store, now: { .now })
+        pullRequests = PullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, openRequests: openPullRequests, checkout: workContext, activity: activity, operations: operations, events: events, store: store)
         branchStatus = BranchStatusStore(
             repository: ports.codeHost,
             remote: codeHostRemote,
             worktrees: worktrees,
             openRequests: openPullRequests,
-            checkout: git,
+            checkout: workContext,
             ciRuns: ciBranchRuns,
             events: events,
             now: { .now }
@@ -183,7 +186,7 @@ package final class PresentationAssembly {
             repository: ports.aiText,
             changes: ports.changes,
             git: ports.git,
-            checkout: git,
+            checkout: workContext,
             remote: codeHostRemote,
             settings: settings,
             operations: operations,
@@ -210,7 +213,7 @@ package final class PresentationAssembly {
             commandLog: commandLog,
             config: config,
             projects: ciProjects,
-            checkout: git,
+            checkout: workContext,
             openRequests: openPullRequests,
             activity: activity,
             toaster: toaster,
@@ -237,7 +240,7 @@ package final class PresentationAssembly {
             words: ports.redactionWords,
             files: ports.textFiles,
             commandLog: commandLog,
-            checkout: git,
+            checkout: workContext,
             openRequests: openPullRequests,
             activity: activity,
             toaster: toaster,
@@ -278,7 +281,8 @@ package final class PresentationAssembly {
             git: ports.git,
             codeHost: ports.codeHost,
             createPullRequest: useCases.createPullRequest,
-            checkout: git,
+            checkout: workContext,
+            branches: git,
             remote: codeHostRemote,
             activity: activity,
             events: events
@@ -332,7 +336,7 @@ package final class PresentationAssembly {
             scripts: ports.scripts,
             tools: ports.tools,
             session: session,
-            checkout: git,
+            checkout: workContext,
             worktrees: worktrees,
             codeHosts: codeHostRemote,
             build: build,
@@ -417,7 +421,7 @@ package final class PresentationAssembly {
             environment: CommandLineEnvironment(
                 config: config,
                 session: session,
-                checkout: git,
+                checkout: workContext,
                 worktrees: worktrees,
                 build: build,
                 codeHosts: codeHostRemote,
@@ -435,6 +439,7 @@ package final class PresentationAssembly {
             build: build,
             testRuns: testRuns,
             git: git,
+            context: workContext,
             pullRequests: pullRequests,
             openPullRequests: openPullRequests,
             pullRequestSubscriptions: pullRequestSubscriptions,

@@ -18,6 +18,7 @@ struct PullRequestsView: View {
     @Environment(\.openPullRequestWindow) private var openPullRequestWindow
     @Environment(AppActions.self) private var appActions
     @Environment(GitStore.self) private var git
+    @Environment(WorkContext.self) private var workContext
     @Environment(WorktreesStore.self) private var worktrees
     @Environment(SettingsStore.self) private var settings
     @Environment(NewPullRequestStore.self) private var newPullRequest
@@ -89,7 +90,7 @@ struct PullRequestsView: View {
             scope: pullRequests.scope,
             seenAt: pullRequests.seenAt,
             now: .now,
-            isMainCheckoutClean: git.isMainCheckoutClean,
+            isMainCheckoutClean: workContext.isClean == true,
             ticket: git.gitSettings.ticket(fallbackURL: settings.values.ticketURLTemplate),
             words: words,
             staleDays: git.gitSettings.pullRequests.staleDays,
@@ -110,7 +111,7 @@ struct PullRequestsView: View {
     }
 
     private func localState(_ branch: String) -> PullRequestLocalState {
-        PullRequestLocalStateMapper.state(for: branch, checkout: git, worktrees: worktrees)
+        PullRequestLocalStateMapper.state(for: branch, context: workContext, worktrees: worktrees)
     }
 
     private var content: some View {
