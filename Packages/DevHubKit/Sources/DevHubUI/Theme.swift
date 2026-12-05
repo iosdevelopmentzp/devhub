@@ -9,6 +9,8 @@ package enum Theme {
     package static let subtle = Color.primary.opacity(0.04)
     package static let accentSoft = Color.accentColor.opacity(0.10)
     package static let divider = Color.primary.opacity(0.08)
+    package static let ai = Tint.indigo.color
+    package static let aiSoft = Tint.indigo.color.opacity(0.10)
 
     package static let syntaxKeyword = Color(red: 0.68, green: 0.24, blue: 0.64)
     package static let syntaxType = Color(red: 0.04, green: 0.31, blue: 0.47)

@@ -19,4 +19,9 @@ import Testing
         #expect(Theme.accentSoft == Color.accentColor.opacity(0.10))
         #expect(Theme.divider == Color.primary.opacity(0.08))
     }
+
+    @Test func theAITokensAreTheIndigoOfTintAndItsSoftPlate() {
+        #expect(Theme.ai == Tint.indigo.color)
+        #expect(Theme.aiSoft == Tint.indigo.color.opacity(0.10))
+    }
 }
