@@ -45,7 +45,7 @@ Each section is explained under "Actions".
 | Control | What it does |
 |---|---|
 | Notify while the panel is closed | The main switch, on by default. Off: no notification of the kinds below, except the script ones. Every event still goes to the Notifications screen (the bell) and to Recent on Home |
-| Emoji in titles | On by default. A sign before the title of each notification shows the result: ✅ built or tests passed, 🚀 launched, ❌ build, tests or video failed, ⚠️ tests did not run, 👍 approved, ✏️ changes requested, 🟢 checks passed, 🔴 checks failed (also the base branch), 🎉 merged, 🚫 closed without a merge, 💬 comments, 👀 new review request, ⏰ review reminder, ✋ a CI job waits for your approval, 🔁 auto re-run, 🛑 auto re-run stopped, 📥 Inbox, 💥 crash, 🎬 video compressed, 🙋 an AI session needs you, ✅ an AI turn finished, 🤖 more AI sessions changed. A script notification has no sign. Off: plain titles |
+| Emoji in titles | On by default. A sign before the title of each notification shows the result: ✅ built or tests passed, 🚀 launched, ❌ build, tests or video failed, ⚠️ tests did not run, 👍 approved, ✏️ changes requested, 🟢 checks passed, 🔴 checks failed (also the base branch), 🎉 merged, 🚫 closed without a merge, 💬 comments, 👀 new review request, ⏰ review reminder, ✋ a CI job waits for your approval, 🔁 auto re-run, 🛑 auto re-run stopped, 📥 Inbox, 💥 crash, 🎬 video compressed, 🙋 an AI session needs you, ✅ an AI turn finished, 🤖 more AI sessions changed, ⏳ an AI limit reached 80 % or 95 %, 🔋 an AI limit refreshed. A script notification has no sign. Off: plain titles |
 | Builds | A build or a launch finished, or the build failed. A click on the notification opens the run bar in the Simulators tab |
 | Test runs | The tests of a worktree finished or did not run. A click opens the Worktrees tab |
 | Pull Requests waiting for your review | The number of requests that wait for your review went up. A click opens that list |
@@ -60,6 +60,7 @@ Each section is explained under "Actions".
 | Watched pull requests | A request you watch got an approval, a request for changes, failed checks, a new comment, or was merged or closed. A click opens the request. |
 | Inbox: mentions and requests on GitHub | Someone mentioned you, asked for your review or approval, assigned you, or commented where you take part, on GitHub. A click opens the request or the Inbox. |
 | AI sessions | A Claude Code or Copilot CLI session needs your permission or asked a question, or a turn of one minute or longer finished. A click opens the AI tab |
+| AI limits | A Claude or Copilot plan limit reached 80 % or 95 %, or such a limit has refreshed. Needs "Show usage for" in AI usage. A click opens the AI tab |
 | Script notifications | A script printed a `notify` line. It shows even while the panel is open and when the main switch is off |
 | Permission | Shows "Not asked yet", "Allowed" or "Denied". **Allow Notifications** asks macOS for permission. When denied, allow DevHub in System Settings → Notifications |
 

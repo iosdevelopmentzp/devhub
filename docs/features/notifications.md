@@ -34,6 +34,7 @@ Every event that DevHub can also send as a macOS notification carries a kind. Ev
 | Script notifications | a script printed a `notify` line | nothing |
 | Utils: compressed videos | a video in Utils → Compress Video finished or failed | the Utils tab |
 | AI sessions | a Claude Code or Copilot CLI session needs your permission or asked a question (once per turn), or a turn of 60 seconds or longer finished. Nothing for what was already so when DevHub started; at most three from one read, then "N more AI sessions changed" ([AI](ai.md#live-state-of-the-sessions)) | the AI tab |
+| AI limits | a Claude or Copilot plan limit reached 80 % or 95 % ("Claude session limit: 85% used"), or a limit with such an alert has refreshed. One alert per step and per window of a limit ([AI](ai.md#limit-alerts)) | the AI tab |
 
 The words follow the host: "merge request" and "Pipeline" on GitLab.
 

@@ -131,4 +131,36 @@ import DevHubTestSupport
 
         try await waitUntil { harness.spies.usage.calls == [.fetch] }
     }
+
+    // MARK: Reads
+
+    @Test func everyReadIsHandedOnPerProvider() async {
+        let copilot = CopilotUsage(plan: "Business", limits: [UsageFixture.week], updatedAt: UsageFixture.now)
+        let reads = UsageReadRecorder()
+        store.onRead = { reads.claude.append($0); reads.copilot.append($1) }
+        harness.spies.usage.fetchResult = .success(fresh)
+        harness.spies.copilotUsage.fetchResult = .success(copilot)
+
+        await store.refresh()
+
+        #expect(reads.claude.compactMap(\.self) == [fresh])
+        #expect(reads.copilot.compactMap(\.self) == [copilot])
+        #expect(reads.claude.count == 2)
+    }
+
+    @Test func aFailedReadIsNotHandedOn() async {
+        let reads = UsageReadRecorder()
+        store.onRead = { reads.claude.append($0); reads.copilot.append($1) }
+        harness.spies.usage.fetchResult = .failure(TestError.scripted("boom"))
+        harness.spies.copilotUsage.fetchResult = .failure(CopilotUsageError.rejected)
+
+        await store.refresh()
+
+        #expect(reads.claude.isEmpty)
+    }
+}
+
+private final class UsageReadRecorder {
+    var claude: [ClaudeUsage?] = []
+    var copilot: [CopilotUsage?] = []
 }

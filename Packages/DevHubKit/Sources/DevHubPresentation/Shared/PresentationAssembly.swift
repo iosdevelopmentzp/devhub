@@ -22,6 +22,7 @@ package final class PresentationAssembly {
     package let settings: SettingsStore
     let workspace: WorkspaceActions
     let usage: UsageStore
+    let usageAlerts: UsageAlertStore
     let worktrees: WorktreesStore
     let git: GitStore
     let branchMarks: BranchMarksStore
@@ -104,6 +105,8 @@ package final class PresentationAssembly {
         usage = UsageStore(repository: ports.usage, copilotRepository: ports.copilotUsage)
         usage.providers = initialSettings.usageProviders
         settings.onUsageProvidersChange = { [usage] in usage.providers = $0 }
+        usageAlerts = UsageAlertStore(store: store, activity: activity, deliver: { [notifier] in notifier.notify($0) }, now: { .now })
+        usage.onRead = { [usageAlerts] in usageAlerts.check(claude: $0, copilot: $1) }
         worktrees = WorktreesStore(
             repository: ports.worktrees,
             derivedData: ports.derivedData,

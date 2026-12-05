@@ -28,6 +28,13 @@ import Testing
         #expect(NotificationKind.aiSessions.showsWhilePanelIsOpen == false)
     }
 
+    @Test func theUsageLimitsKindNamesTheAITab() {
+        #expect(NotificationKindText.title(for: .usageLimits, words: .gitHub) == "AI limits")
+        #expect(NotificationKindText.shortTitle(for: .usageLimits, words: .gitHub) == "Limits")
+        #expect(NotificationKindText.description(for: .usageLimits, words: .gitHub).hasSuffix("A click opens the AI tab."))
+        #expect(NotificationKind.usageLimits.showsWhilePanelIsOpen == false)
+    }
+
     @Test func filterTitlesReadAsASentencePart() {
         #expect(NotificationKindText.filterTitle(for: .all, words: .gitHub) == "all events")
         #expect(NotificationKindText.filterTitle(for: .kind(.build), words: .gitHub) == "builds")

@@ -18,6 +18,7 @@ package enum NotificationKind: String, CaseIterable, Hashable, Codable, Sendable
     case scripts
     case utilities
     case aiSessions
+    case usageLimits
 
     package var showsWhilePanelIsOpen: Bool {
         self == .scripts

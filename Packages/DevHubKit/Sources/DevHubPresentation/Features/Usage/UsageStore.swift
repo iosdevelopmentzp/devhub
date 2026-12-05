@@ -21,6 +21,7 @@ final class UsageStore {
     @ObservationIgnored private let repository: ClaudeUsageRepository
     @ObservationIgnored private let copilotRepository: CopilotUsageRepository
     @ObservationIgnored private var pollingTask: Task<Void, Never>?
+    @ObservationIgnored var onRead: ((ClaudeUsage?, CopilotUsage?) -> Void)?
 
     init(repository: ClaudeUsageRepository, copilotRepository: CopilotUsageRepository) {
         self.repository = repository
@@ -63,6 +64,7 @@ final class UsageStore {
         do {
             usage = try await repository.fetch()
             error = nil
+            onRead?(usage, nil)
         } catch {
             self.error = error.localizedDescription
         }
@@ -73,6 +75,7 @@ final class UsageStore {
         do {
             copilot = try await copilotRepository.fetch()
             copilotError = nil
+            onRead?(nil, copilot)
         } catch {
             copilotError = error.localizedDescription
         }

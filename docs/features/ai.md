@@ -64,6 +64,24 @@ The usage chip sits in the panel header, on every tab (redesign phase 2; before,
 
 The Claude line is always there. The Copilot line appears only when DevHub found a Copilot token or got an error.
 
+### Limit alerts
+
+A macOS notification of the kind "AI limits" ([Notifications](notifications.md#kinds)) comes when a Claude or Copilot plan limit reaches 80 % and again at 95 % (ADR 029). It uses the usage that DevHub reads every 5 minutes; there is no other read.
+
+| Notification | When |
+|---|---|
+| ⏳ Claude session limit: 85% used · Resets in 2h 15m. | a limit reached 80 % or 95 % in this window. A jump from 50 % to 97 % gives one alert |
+| ⏳ Claude week limit (Opus): 96% used | the same for a limit of one model |
+| ⏳ Copilot premium limit: 80% used | a Copilot limit; no reset line when the limit has no reset time |
+| 🔋 Claude session limit refreshed · Now 0% used. | a new window of a limit started, and the window that ended had an alert |
+
+1. One alert per step and per window of a limit. A window is known by the limit and its reset time; a reset time that moves by less than 10 minutes is the same window.
+2. A limit without a reset time gets alerts, but no "refreshed". Its step is cleared when the use drops below 80 %.
+3. Claude and Copilot are counted apart. A provider that is off, or whose read failed, is not checked.
+4. The state is saved under `usage.alerts`, so a restart does not repeat an alert.
+5. With "Show usage for: Off" DevHub reads no usage, so no alert comes. The switch "AI limits" in Settings → Notifications turns only the notification off; the event still goes to the Notifications screen and to Recent on Home.
+6. Like every kind, it posts only while the panel and the window are closed. A click opens the AI tab.
+
 ## Actions
 
 ### Session rows
@@ -146,6 +164,7 @@ The terminal app comes from Settings → Tools → Terminal ([Settings](settings
 | `ai.launch.defaults` | The tool of a plain click, Remote Control, "Check the prompt before each launch" | `AILaunchStore` |
 | `app.settings` → `showUsageStrip` | Shows the usage chip in the header | `SettingsStore` |
 | `app.settings` → `showUsageInMenuBar` | Shows the session usage next to the menu bar icon | `SettingsStore` |
+| `usage.alerts` | The highest alert step sent in the current window of each limit | `UsageAlertStore` |
 
 ## Limits
 
@@ -154,9 +173,10 @@ The terminal app comes from Settings → Tools → Terminal ([Settings](settings
 3. The session list is read-only. DevHub does not delete, rename or start sessions.
 4. The scope "This project" compares folders by path. It knows only the worktrees that exist now. A session in a worktree that was removed appears only under All.
 5. The usage chip needs a Claude Code login on this Mac. An expired token shows an error until Claude Code refreshes it.
-6. macOS can ask to allow `/usr/bin/security` to read the `copilot-cli` keychain item.
-7. Resume was checked by tests only: a headless snapshot cannot click a button.
-8. A Copilot CLI launch has no session ID, so its button has no "Session exists" state.
-9. The Settings section of the AI launch (the default tool, Remote Control, "Check the prompt before each launch", the prompt list, the session files) comes in phase 16a. Until then "Use as Default" in the launch card sets the tool.
-10. The live state comes from files that Claude Code and Copilot CLI do not document. A new version can change them; DevHub then shows the state unknown and sends no notification.
-11. Copilot CLI writes no process id. A Copilot session that crashed stays listed as idle until its log is 60 minutes old.
+6. A limit alert can come up to 5 minutes late. A window that started and ended between two reads is not seen. The steps 80 % and 95 % are fixed.
+7. macOS can ask to allow `/usr/bin/security` to read the `copilot-cli` keychain item.
+8. Resume was checked by tests only: a headless snapshot cannot click a button.
+9. A Copilot CLI launch has no session ID, so its button has no "Session exists" state.
+10. The Settings section of the AI launch (the default tool, Remote Control, "Check the prompt before each launch", the prompt list, the session files) comes in phase 16a. Until then "Use as Default" in the launch card sets the tool.
+11. The live state comes from files that Claude Code and Copilot CLI do not document. A new version can change them; DevHub then shows the state unknown and sends no notification.
+12. Copilot CLI writes no process id. A Copilot session that crashed stays listed as idle until its log is 60 minutes old.

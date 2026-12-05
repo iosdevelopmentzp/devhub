@@ -37,6 +37,7 @@ enum NotificationEventRowMapper {
         case .scripts: return "terminal"
         case .utilities: return "film"
         case .aiSessions: return "sparkles"
+        case .usageLimits: return "gauge.with.dots.needle.67percent"
         }
     }
 

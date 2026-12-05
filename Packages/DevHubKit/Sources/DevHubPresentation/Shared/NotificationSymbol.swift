@@ -22,6 +22,8 @@ enum NotificationSymbol: String, CaseIterable {
     case video = "🎬"
     case needsYou = "🙋"
     case aiSession = "🤖"
+    case usageLimit = "⏳"
+    case usageRefreshed = "🔋"
 
     static func title(_ title: String, symbol: NotificationSymbol?, showsEmoji: Bool) -> String {
         guard showsEmoji, let symbol else { return title }

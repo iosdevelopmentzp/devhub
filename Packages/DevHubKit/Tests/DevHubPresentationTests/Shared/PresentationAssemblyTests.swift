@@ -1,4 +1,5 @@
 import DevHubDomain
+import Foundation
 import DevHubMocks
 import Testing
 @testable import DevHubPresentation
@@ -57,6 +58,17 @@ import Testing
 
         assembly.settings.values.tracksAISessions = false
         #expect(assembly.aiActivity.isTracking == false)
+    }
+
+    @Test func aUsageReadReachesTheAlertStore() {
+        let assembly = PresentationAssembly.preview()
+        let limit = UsageLimit(id: "five_hour", title: "Session", usedFraction: 0.85, resetsAt: .now.addingTimeInterval(7_200))
+
+        assembly.usage.onRead?(ClaudeUsage(plan: "Max", limits: [limit], updatedAt: .now), nil)
+
+        #expect(assembly.activity.events.first?.title == "Claude session limit: 85% used")
+        #expect(assembly.activity.events.first?.kind == .usageLimits)
+        #expect(assembly.activity.events.first?.target == .aiSessions)
     }
 
     @Test func runsOnMainActor() {

@@ -7,6 +7,6 @@ import Testing
     }
 
     @Test func rawValuesAreStable() {
-        #expect(NotificationKind.allCases.map(\.rawValue) == ["build", "tests", "reviewRequests", "reviewReminders", "requestReviews", "requestChecks", "requestChecksPassed", "requestApprovals", "baseBranchChecks", "requestComments", "requestClosed", "watched", "inbox", "crashes", "scripts", "utilities", "aiSessions"])
+        #expect(NotificationKind.allCases.map(\.rawValue) == ["build", "tests", "reviewRequests", "reviewReminders", "requestReviews", "requestChecks", "requestChecksPassed", "requestApprovals", "baseBranchChecks", "requestComments", "requestClosed", "watched", "inbox", "crashes", "scripts", "utilities", "aiSessions", "usageLimits"])
     }
 }

@@ -88,6 +88,8 @@ final class StoreHarness {
 
     lazy var usage = UsageStore(repository: ports.usage, copilotRepository: ports.copilotUsage)
 
+    lazy var usageAlerts = UsageAlertStore(store: store, activity: activity, deliver: { [notifier] in notifier.notify($0) }, now: { .now })
+
     lazy var worktrees = WorktreesStore(
         repository: ports.worktrees,
         derivedData: ports.derivedData,
