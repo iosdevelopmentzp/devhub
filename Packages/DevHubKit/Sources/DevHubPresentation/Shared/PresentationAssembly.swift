@@ -36,8 +36,8 @@ package final class PresentationAssembly {
     let ciAutoRerun: CIAutoRerunStore
     let pullRequestHiddenFiles: PullRequestHiddenFiles
     let pullRequestReviews: PullRequestReviewMemory
-    let branchPullRequest: BranchPullRequestStore
     let ciBranchRuns: CIBranchRunsStore
+    let branchStatus: BranchStatusStore
     let pullRequests: PullRequestsStore
     let openPullRequests: OpenPullRequestsStore
     let ciWatch: CIWatchStore
@@ -150,7 +150,6 @@ package final class PresentationAssembly {
             events: events
         )
         history = CommitHistoryStore(repository: ports.changes, checkout: git, activity: activity, events: events, store: store)
-        branchPullRequest = BranchPullRequestStore(repository: ports.codeHost, checkout: git, events: events)
         codeHostRemote = CodeHostRemote(git: ports.git, worktrees: worktrees, events: events)
         doctor = DoctorStore(checkTools: useCases.checkTools, attacher: ports.attacher, repository: ports.codeHost, remote: codeHostRemote)
         ciProjects = CIProjectResolver(config: config, worktrees: worktrees, remote: codeHostRemote, tools: ports.tools, events: events)
@@ -161,6 +160,16 @@ package final class PresentationAssembly {
         pullRequestReviews = PullRequestReviewMemory(session: session, settings: settings, events: events, store: store, now: { .now })
         openPullRequests = OpenPullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, session: session, checkout: git, settings: settings, activity: activity, notifier: notifier, events: events, store: store, now: { .now })
         pullRequests = PullRequestsStore(repository: ports.codeHost, remote: codeHostRemote, openRequests: openPullRequests, checkout: git, activity: activity, operations: operations, events: events, store: store)
+        branchStatus = BranchStatusStore(
+            repository: ports.codeHost,
+            remote: codeHostRemote,
+            worktrees: worktrees,
+            openRequests: openPullRequests,
+            checkout: git,
+            ciRuns: ciBranchRuns,
+            events: events,
+            now: { .now }
+        )
         pullRequestPeople = PullRequestPeopleStore(repository: ports.codeHost, remote: codeHostRemote, activity: activity, operations: operations, events: events)
         pullRequestSubscriptions = PullRequestSubscriptionsStore(repository: ports.codeHost, remote: codeHostRemote, openRequests: openPullRequests, session: session, store: store, activity: activity, events: events)
         aiText = AITextStore(

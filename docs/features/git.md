@@ -19,8 +19,8 @@ In the commands below, `<remote>` is `git.remote` (default `origin`), `<base>` i
    - `↑N to push`, `↓N to pull`, or `not pushed` when the branch has no upstream;
    - `N behind <base>` and `N ahead of <base>`;
    - `N stashed` (click to show the Stash section).
-4. **Request line.** Shown when the remote has a web URL and HEAD is on a branch. It shows the pull request (GitHub) or merge request (GitLab) of the branch: `#12 open` or `!12 open`, draft, merged or closed, conflicts, merge status, approvals, open threads and the checks or pipeline of the branch. When `gh` or `glab` is not logged in, it shows the login command and a Terminal button.
-4a. **CircleCI line.** Shown when the project uses CircleCI (`ci.kind` or `.circleci/config.yml`). It shows the latest CircleCI run of the current branch (`circleci run list --branch <branch> --limit 1 --json`, then `circleci workflow list <run> --json`): one tag per workflow with its state, a re-run button on a failed or cancelled workflow (`circleci workflow rerun --from-failed`), a stop button on a running one (`circleci workflow cancel`), the commit subject and the age of the run, a globe that opens the pipelines of the branch in CircleCI (when the request line gave the pipeline link, which carries the web base), and a refresh button. The line is read again after 90 seconds, after a CI action here or in a request, and on a branch change. The same store reads the base branch every 5 minutes: when its latest run turns failed, Recent gets "CI of dev failed: <workflows>", a notification of the kind "CI of the base branch" opens this tab, and the Today card shows the line while the run stays failed. A tool that is not installed or not logged in shows the error in the line and stops the base watch until the project changes.
+4. **Request line.** Shown when the remote has a web URL and HEAD is on a branch. It shows the pull request (GitHub) or merge request (GitLab) of the branch: `#12 open` or `!12 open`, draft, merged or closed, conflicts, merge status, approvals, open threads and the checks or pipeline of the branch. When `gh` or `glab` is not logged in, it shows the login command and a Terminal button. The line comes from the branch status (see Reads), so it is ready when the tab opens.
+4a. **CircleCI line.** Shown when the project uses CircleCI (`ci.kind` or `.circleci/config.yml`). It shows the latest CircleCI run of the current branch (`circleci run list --branch <branch> --limit 1 --json`, then `circleci workflow list <run> --json`): one tag per workflow with its state, a re-run button on a failed or cancelled workflow (`circleci workflow rerun --from-failed`), a stop button on a running one (`circleci workflow cancel`), the commit subject and the age of the run, a globe that opens the pipelines of the branch in CircleCI (when the request line gave the pipeline link, which carries the web base), and a refresh button. The line is read at app start and when the window becomes active (for the branch of the checkout of this tab), again after 90 seconds, after a CI action here or in a request, and on a branch change. The same store reads the base branch every 5 minutes: when its latest run turns failed, Recent gets "CI of dev failed: <workflows>", a notification of the kind "CI of the base branch" opens this tab, and the Today card shows the line while the run stays failed. A tool that is not installed or not logged in shows the error in the line and stops the base watch until the project changes.
 5. **Operation banner.** Shown during a rebase, merge or cherry-pick: "Rebase in progress…" with Terminal, Continue (rebase only) and Abort.
 6. **Action bar** (see Actions), then the results of `git.pills` config actions.
 
@@ -180,6 +180,24 @@ Each refresh reads the checkout with these commands:
 - `git ls-files -v -s -z` and `git hash-object -- <paths>` for the Hidden section
 
 When the panel opens on the Git tab, DevHub reads the repository. When "Auto fetch" in Settings is above 0 minutes and the last fetch is older, it also runs Fetch.
+
+#### Branch status
+
+One store, `BranchStatusStore`, holds the status of a branch for every screen: the local facts, the request and the checks (ADR 023, D3 and D4). It does not wait for the Git tab.
+
+| When | What is read |
+|---|---|
+| App start, after the config is read | the checkout list; the request of the branch of the checkout of this tab (`gh` or `glab`, one call); its CircleCI run when the project uses CircleCI |
+| The window becomes active (the panel opens from another app, or the main window comes to the front) | the checkout list (the panel reads it when it opens); the request when the last answer is older than 90 seconds |
+| The checkout list changed | the request of the new branch, when it has no answer from the last 90 seconds |
+| A request changed (`pullRequestsChanged`) | nothing new from the host: the open request list wins over an answer that is older than the change; the request when the answer is older than 90 seconds |
+| Refresh of the request line | the request, always |
+
+- Local facts come from the checkout list of the Worktrees tab: changed files, upstream, ahead and behind, the distance to the base branch, and a rebase, merge or cherry-pick in progress. The list reads the distance with the same `git for-each-ref` call that reads the upstream (`%(ahead-behind:<base>)`, git 2.41 or newer; with an older git or without the base branch ref the distance is unknown and the call runs again without it). The operation comes from the marker files in the git folder of the checkout, with no command.
+- The store keeps the answers of at most three branches. "Not read yet" and "none" are different states: a branch with no answer and no row in the open request list is unknown, not "no request".
+- The checks of a branch come from the pipeline of its open request, else the pipeline of the branch from the answer, else its latest CircleCI run.
+- `WorktreeRepository.status(of:settings:)` reads one checkout with two commands: `git status --porcelain=v2 --branch` and `git rev-list --left-right --count HEAD...<base>` (without `git.baseBranch`: `<remote>/HEAD`, else `<remote>/main`). Later phases use it when `HEAD` changes.
+- `BranchPathView` shows the status as a step diagram in three styles: full (Changes, Push, request, checks, Review, Merge), compact (Local, Remote, request, CI) and marks. One state has one colour and one word in all three styles; a step that is not read yet is grey with "…". No screen shows it yet: later phases place it.
 
 ## Config
 

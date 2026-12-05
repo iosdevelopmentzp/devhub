@@ -40,7 +40,7 @@ extension View {
             .environment(assembly.changes)
             .environment(assembly.hiddenFiles)
             .environment(assembly.history)
-            .environment(assembly.branchPullRequest)
+            .environment(assembly.branchStatus)
             .environment(assembly.ciBranchRuns)
             .environment(assembly.pullRequests)
             .environment(assembly.openPullRequests)

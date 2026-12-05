@@ -41,7 +41,7 @@ import Testing
             assembly.commandLog, assembly.events, assembly.session, assembly.config, assembly.configActions, assembly.navigator, assembly.activity,
             assembly.toaster, assembly.hints, assembly.output, assembly.layout, assembly.settings,
             assembly.workspace, assembly.usage, assembly.worktrees, assembly.git, assembly.changes,
-            assembly.branchPullRequest, assembly.simulators, assembly.identity, assembly.build,
+            assembly.branchStatus, assembly.simulators, assembly.identity, assembly.build,
             assembly.logs, assembly.messaging, assembly.aiSessions, assembly.appActions
         ]
 

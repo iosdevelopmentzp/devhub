@@ -19,7 +19,9 @@ DevHubData/
     CommandLine/    ShellCommandLineRunner(shell:chunkInterval:) (`zsh -c "<command>"` of the command line, output through
                     LogRedactor, lines in chunks through OutputChunker, Stop ends the process group; ADR 024)
     Git/            ShellGitRepository, ShellWorktreeRepository, ShellGitChangesRepository, GitCommandRunner,
-                    GitCommandEncoder, GitLogQuery, GitStatusParser, WorktreePorcelainParser, TrackingInfoParser,
+                    GitCommandEncoder, GitLogQuery, GitStatusParser (`parse` for porcelain v1 -z, `checkout` for
+                    porcelain v2 --branch), GitOperationReader (rebase, merge or cherry-pick from the marker files of
+                    the git folder, `.git` file of a worktree followed), WorktreePorcelainParser, TrackingInfoParser,
                     MergedBranchesQuery; GitLab: GlabPullRequestRepository, GlabClient, Glab*Parser,
                     GlabGraphQLQueries, CodeHostErrorMapper
     Git/Parsers/    GitBranchHeaderParser, GitLogParser, GitCommitFilesParser, GitDiffOutputParser,
@@ -219,7 +221,8 @@ action form the steps of its operation card (`OperationLog`, `OperationCardMappe
 | `GhClient(shell:)`, `GlabClient(shell:)` | `gh api` and `glab api` calls (REST and GraphQL) for the code host repositories; see `code-host` |
 | `PlistReader.dictionary(at:)` | plist file to `[String: Any]?` |
 | `ISO8601.date(from:)` | fractional seconds first, then plain |
-| `TrackingInfoParser`, `MergedBranchesQuery` | upstream, ahead and behind from `for-each-ref`; the set of branches merged into the base; both git repositories use them with `MergedBranchPolicy` |
+| `TrackingInfoParser`, `MergedBranchesQuery` | upstream, ahead and behind from `for-each-ref`, and the distance to the base branch from a fourth field `%(ahead-behind:<base>)` (git 2.41 or newer; `ShellWorktreeRepository` runs the call again without it when it fails); the set of branches merged into the base; both git repositories use them with `MergedBranchPolicy` |
+| `GitStatusParser.checkout`, `GitOperationReader` | the branch, head, upstream, ahead and behind, gone upstream (an upstream line without `branch.ab`) and the changed file count of `git status --porcelain=v2 --branch`; the operation in progress without a command. `WorktreeRepository.status(of:settings:)` uses both, plus `git rev-list --left-right --count HEAD...<base>`; the worktree list uses them in place of `git status --porcelain`, so the number of commands does not grow |
 
 ## Parsers and DTOs
 

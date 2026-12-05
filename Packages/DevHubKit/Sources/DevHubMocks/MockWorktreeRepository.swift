@@ -7,6 +7,11 @@ struct MockWorktreeRepository: WorktreeRepository {
         MockData.worktrees
     }
 
+    func status(of checkoutPath: String, settings: GitSettings) async throws -> CheckoutStatus {
+        guard let worktree = MockData.worktrees.first(where: { $0.path == checkoutPath }) else { throw WorktreeError.notARepository(checkoutPath) }
+        return CheckoutStatus(branch: worktree.branch, local: BranchStatusPolicy.local(of: worktree))
+    }
+
     func baseBranch(projectPath: String, remote: String) async -> String {
         "\(remote)/main"
     }

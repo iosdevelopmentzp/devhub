@@ -5,7 +5,7 @@ import DevHubUI
 struct GitHeader: View {
     @Environment(GitStore.self) private var git
     @Environment(WorktreesStore.self) private var worktrees
-    @Environment(BranchPullRequestStore.self) private var branchPullRequest
+    @Environment(BranchStatusStore.self) private var branchStatus
     @Environment(CIBranchRunsStore.self) private var ciRuns
     @Environment(OpenPullRequestsStore.self) private var openPullRequests
     @Environment(AppActions.self) private var appActions
@@ -95,20 +95,21 @@ struct GitHeader: View {
     }
 
     private var pullRequestLine: some View {
-        PullRequestLine(
+        let read = branchStatus.read(forBranch: git.currentBranch)
+        return PullRequestLine(
             model: PullRequestLineMapper.model(
-                status: branchPullRequest.status,
-                error: branchPullRequest.error,
-                isLoading: branchPullRequest.isLoading,
+                status: read?.status,
+                error: read?.failure,
+                isLoading: read?.isLoading ?? false,
                 openRequest: git.currentBranch.flatMap(openPullRequests.request(forBranch:)),
                 username: openPullRequests.username,
                 words: words
             ),
             terminalPath: git.checkoutPath,
-            onRefresh: { Task { await branchPullRequest.refresh() } }
+            onRefresh: { Task { await branchStatus.refresh(branch: git.currentBranch) } }
         )
         .task(id: git.snapshot?.branch) {
-            await branchPullRequest.refreshIfStale()
+            await branchStatus.refreshIfStale(branch: git.currentBranch)
         }
     }
 
@@ -123,15 +124,23 @@ struct GitHeader: View {
                 branch: git.currentBranch,
                 busy: ciRuns.busyWorkflows,
                 slug: ciRuns.slug,
-                base: CIWorkflowLink.base(of: branchPullRequest.status?.pipeline?.webURL?.absoluteString),
+                base: CIWorkflowLink.base(of: branchStatus.read(forBranch: git.currentBranch)?.status?.pipeline?.webURL?.absoluteString),
                 words: words
             ),
-            onRefresh: { Task { await ciRuns.refresh() } },
+            onRefresh: refreshCI,
             onRerun: { ciRuns.rerun($0, named: $1) },
             onCancel: { ciRuns.cancel($0, named: $1) }
         )
         .task(id: git.snapshot?.branch) {
-            await ciRuns.refreshIfStale()
+            guard let branch = git.currentBranch else { return }
+            await ciRuns.refreshIfStale(branch: branch)
+        }
+    }
+
+    private func refreshCI() {
+        guard let branch = git.currentBranch else { return }
+        Task {
+            await ciRuns.refresh(branch: branch)
         }
     }
 

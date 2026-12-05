@@ -4,6 +4,7 @@ import Foundation
 package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendable {
     package enum Call: Hashable {
         case list(projectPath: String)
+        case status(checkoutPath: String)
         case baseBranch(projectPath: String)
         case fetch(projectPath: String)
         case remove(Worktree, projectPath: String)
@@ -22,6 +23,7 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
     private var _scripts: [String] = []
     private var _listResult: Result<[Worktree], any Error> = .success([])
     private var _nextListResults: [Result<[Worktree], any Error>] = []
+    private var _statusResult: Result<CheckoutStatus, any Error> = .success(CheckoutStatus(branch: nil, local: BranchStatus.Local(head: "", upstream: nil, isUpstreamGone: false, ahead: 0, behind: 0, changedFiles: 0)))
     private var _baseBranchResult: String = "main"
     private var _fetchError: (any Error)? = nil
     private var _removeError: (any Error)? = nil
@@ -60,6 +62,11 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
     package var nextListResults: [Result<[Worktree], any Error>] {
         get { lock.withLock { _nextListResults } }
         set { lock.withLock { _nextListResults = newValue } }
+    }
+
+    package var statusResult: Result<CheckoutStatus, any Error> {
+        get { lock.withLock { _statusResult } }
+        set { lock.withLock { _statusResult = newValue } }
     }
 
     package var baseBranchResult: String {
@@ -122,6 +129,13 @@ package final class SpyWorktreeRepository: WorktreeRepository, @unchecked Sendab
             _settings.append(settings)
             let result = _nextListResults.isEmpty ? _listResult : _nextListResults.removeFirst()
             return try result.get()
+        }
+    }
+
+    package func status(of checkoutPath: String, settings: GitSettings) async throws -> CheckoutStatus {
+        try record(.status(checkoutPath: checkoutPath)) {
+            _settings.append(settings)
+            return try _statusResult.get()
         }
     }
 

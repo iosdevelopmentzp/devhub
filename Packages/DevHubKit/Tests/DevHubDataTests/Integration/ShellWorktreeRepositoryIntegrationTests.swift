@@ -32,6 +32,95 @@ import Testing
         #expect(worktrees.map(\.changedFiles) == [0, 1])
     }
 
+    @Test func listReadsTheDistanceToAConfiguredBaseBranchWithTheSameNumberOfCommands() async throws {
+        var settings = GitSettings.standard
+        settings.baseBranch = "feature"
+        let before = repo.recorder.events.count
+
+        let worktrees = try await repository.list(projectPath: repo.path, settings: settings)
+
+        #expect(worktrees.map(\.aheadOfBase) == [0, 0])
+        #expect(worktrees.map(\.behindBase) == [1, 1])
+        #expect(worktrees.map(\.operation) == [nil, nil])
+        let commands = startedCommands(after: before)
+        #expect(commands.count == 7)
+        #expect(commands.filter { $0.hasPrefix("git status") }.allSatisfy { $0 == "git status --porcelain=v2" })
+    }
+
+    @Test func listWithoutABaseBranchRefLeavesTheDistanceUnknown() async throws {
+        let worktrees = try await repository.list(projectPath: repo.path, settings: .standard)
+
+        #expect(worktrees.map(\.aheadOfBase) == [nil, nil])
+        #expect(worktrees.map(\.upstream) == [nil, nil])
+    }
+
+    @Test func listNamesAnOperationInProgress() async throws {
+        try await startConflictingMerge()
+
+        let worktrees = try await repository.list(projectPath: repo.path, settings: .standard)
+
+        #expect(worktrees.map(\.operation) == [.merge, nil])
+        #expect(worktrees.first?.changedFiles == 1)
+    }
+
+    @Test func statusReadsOneCheckoutWithTwoCommands() async throws {
+        try repo.write("dirty\n", at: (repo.linkedPath as NSString).appendingPathComponent("dirty.txt"))
+        var settings = GitSettings.standard
+        settings.baseBranch = "feature"
+        let before = repo.recorder.events.count
+
+        let status = try await repository.status(of: repo.linkedPath, settings: settings)
+
+        #expect(status.branch == "linked")
+        #expect(status.local.head.count == 9)
+        #expect(status.local.upstream == nil)
+        #expect(status.local.changedFiles == 1)
+        #expect(status.local.aheadOfBase == 0)
+        #expect(status.local.behindBase == 1)
+        #expect(status.local.operation == nil)
+        #expect(startedCommands(after: before) == ["git status --porcelain=v2 --branch", "git rev-list --left-right --count HEAD...feature"])
+    }
+
+    @Test func statusWithoutABaseBranchRefTriesTheRemoteDefaults() async throws {
+        let before = repo.recorder.events.count
+
+        let status = try await repository.status(of: repo.path, settings: .standard)
+
+        #expect(status.branch == "main")
+        #expect(status.local.aheadOfBase == nil)
+        #expect(startedCommands(after: before).filter { $0.hasPrefix("git rev-list") } == [
+            "git rev-list --left-right --count HEAD...origin/HEAD",
+            "git rev-list --left-right --count HEAD...origin/main",
+        ])
+    }
+
+    @Test func statusSeesAnUpstreamAndAMerge() async throws {
+        let remote = (repo.root as NSString).appendingPathComponent("upstream.git")
+        try await repo.git("init", "-q", "--bare", remote)
+        try await repo.git("remote", "add", "origin", remote)
+        try await repo.git("push", "-q", "-u", "origin", "main")
+        try await repo.git("remote", "set-head", "origin", "main")
+        try await startConflictingMerge()
+
+        let status = try await repository.status(of: repo.path, settings: .standard)
+
+        #expect(status.local.upstream == "origin/main")
+        #expect(status.local.ahead == 1)
+        #expect(status.local.behind == 0)
+        #expect(status.local.aheadOfBase == 1)
+        #expect(status.local.behindBase == 0)
+        #expect(status.local.operation == .merge)
+    }
+
+    @Test func statusOutsideARepositoryThrows() async throws {
+        let outside = (repo.root as NSString).appendingPathComponent("outside")
+        try FileManager.default.createDirectory(atPath: outside, withIntermediateDirectories: true)
+
+        await #expect(throws: WorktreeError.self) {
+            try await repository.status(of: outside, settings: .standard)
+        }
+    }
+
     @Test func listOutsideARepositoryThrows() async throws {
         let outside = (repo.root as NSString).appendingPathComponent("outside")
         try FileManager.default.createDirectory(atPath: outside, withIntermediateDirectories: true)
@@ -220,6 +309,24 @@ import Testing
             return
         }
         #expect(message == "setup.sh exited with code 3.")
+    }
+
+    private func startedCommands(after index: Int) -> [String] {
+        repo.recorder.events.dropFirst(index).compactMap { event in
+            guard case .started(let command, _, _, _) = event.payload else { return nil }
+            return command
+        }
+    }
+
+    private func startConflictingMerge() async throws {
+        try await repo.git("switch", "-q", "-c", "clash")
+        try repo.write("clash\n", to: "README.md")
+        try await repo.commitAll("Clash")
+        try await repo.git("switch", "-q", "main")
+        try repo.write("main side\n", to: "README.md")
+        try await repo.commitAll("Main side")
+        let merge = try await repo.shell.run("git", ["merge", "clash"], cwd: repo.path, environment: [:])
+        #expect(merge.exitCode != 0)
     }
 }
 

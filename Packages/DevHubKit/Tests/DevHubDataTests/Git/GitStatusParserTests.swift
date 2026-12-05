@@ -37,4 +37,74 @@ import Testing
             GitFileChange(path: "a", originalPath: nil, area: .untracked, kind: .untracked),
         ])
     }
+
+    // MARK: Checkout status
+
+    @Test func readsTheBranchUpstreamAndDistance() {
+        let status = GitStatusParser.checkout(GitStatusFixture.branchV2)
+
+        #expect(status.branch == "feature/ABC-1")
+        #expect(status.local.head == "012345678")
+        #expect(status.local.upstream == "origin/feature/ABC-1")
+        #expect(status.local.isUpstreamGone == false)
+        #expect(status.local.ahead == 2)
+        #expect(status.local.behind == 3)
+    }
+
+    @Test func countsChangedRenamedConflictedAndUntrackedFilesOncePerPath() {
+        #expect(GitStatusParser.checkout(GitStatusFixture.branchV2).local.changedFiles == 6)
+    }
+
+    @Test func aBranchInSyncHasNoDistanceAndNoChanges() {
+        let status = GitStatusParser.checkout(GitStatusFixture.inSyncV2)
+
+        #expect(status.branch == "main")
+        #expect(status.local.ahead == 0)
+        #expect(status.local.behind == 0)
+        #expect(status.local.changedFiles == 0)
+        #expect(status.local.isUpstreamGone == false)
+    }
+
+    @Test func aDetachedHeadHasNoBranch() {
+        let status = GitStatusParser.checkout(GitStatusFixture.detachedHeaderV2)
+
+        #expect(status.branch == nil)
+        #expect(status.local.head == "fedcba987")
+        #expect(status.local.upstream == nil)
+        #expect(status.local.changedFiles == 0)
+    }
+
+    @Test func aBranchWithoutAnUpstreamIsNotGone() {
+        let status = GitStatusParser.checkout(GitStatusFixture.noUpstreamV2)
+
+        #expect(status.branch == "topic/local")
+        #expect(status.local.upstream == nil)
+        #expect(status.local.isUpstreamGone == false)
+        #expect(status.local.changedFiles == 1)
+    }
+
+    @Test func anUpstreamWithoutCountsIsGone() {
+        let status = GitStatusParser.checkout(GitStatusFixture.goneUpstreamV2)
+
+        #expect(status.local.upstream == "origin/feature/old")
+        #expect(status.local.isUpstreamGone)
+        #expect(status.local.ahead == 0)
+        #expect(status.local.behind == 0)
+    }
+
+    @Test func aRepositoryWithoutCommitsHasNoHead() {
+        let status = GitStatusParser.checkout(GitStatusFixture.initialV2)
+
+        #expect(status.branch == "main")
+        #expect(status.local.head == "")
+    }
+
+    @Test func emptyOutputIsAnEmptyStatus() {
+        let status = GitStatusParser.checkout("")
+
+        #expect(status.branch == nil)
+        #expect(status.local.changedFiles == 0)
+        #expect(status.local.aheadOfBase == nil)
+        #expect(status.local.operation == nil)
+    }
 }

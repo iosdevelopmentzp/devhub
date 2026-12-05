@@ -5,10 +5,13 @@ extension MockData {
     package static let worktrees: [Worktree] = [
         worktree(
             "~/Documents/Projects/example-app",
-            branch: "ABC-2489-leaderboardFollowStatusReset",
+            branch: "feature/ABC-2324-paid-call",
             kind: .main,
+            changedFiles: 4,
             ahead: 1,
-            lastCommit: "Reset a Leaderboard follow status when a favorite change contradicts it",
+            aheadOfBase: 4,
+            behindBase: 12,
+            lastCommit: "ABC-2324: Add the payment sheet before a call",
             lastActivity: ago(hours: 2)
         ),
         worktree(
@@ -16,6 +19,8 @@ extension MockData {
             branch: "ABC-2501-giftsBannerRedesign",
             changedFiles: 7,
             behind: 3,
+            aheadOfBase: 2,
+            behindBase: 3,
             lastCommit: "WIP banner layout",
             lastActivity: ago(minutes: 35)
         ),
@@ -67,6 +72,8 @@ extension MockData {
         isUpstreamGone: Bool = false,
         ahead: Int = 0,
         behind: Int = 0,
+        aheadOfBase: Int? = nil,
+        behindBase: Int? = nil,
         isMerged: Bool = false,
         isMissing: Bool = false,
         lastCommit: String,
@@ -89,7 +96,9 @@ extension MockData {
             isMerged: isMerged,
             lastCommit: lastCommit,
             lastActivity: lastActivity,
-            needsBootstrap: needsBootstrap
+            needsBootstrap: needsBootstrap,
+            aheadOfBase: aheadOfBase,
+            behindBase: behindBase
         )
     }
 }

@@ -40,7 +40,7 @@ import DevHubTestSupport
     @Test func refreshReadsTheLatestRunOfTheCurrentBranchAndItsWorkflows() async {
         await script(.failed)
 
-        await store.refresh()
+        await store.refresh(branch: "APP-12-login")
 
         #expect(store.isAvailable)
         #expect(store.run == run(.failed))
@@ -52,23 +52,52 @@ import DevHubTestSupport
         #expect(harness.spies.ci.calls == [.branchRuns(branch: "APP-12-login", limit: 1, project: project), .workflows(runID: runID, project: project)])
     }
 
-    @Test func noProviderOrNoBranchMeansNoCall() async {
-        await store.refresh()
+    @Test func noProviderMeansNoCall() async {
+        await store.refresh(branch: "APP-12-login")
         #expect(harness.spies.ci.calls.isEmpty)
 
         await script(.failed)
         harness.spies.tools.existingFiles = []
-        await store.refresh()
+        await store.refresh(branch: "APP-12-login")
 
         #expect(store.isAvailable == false)
         #expect(harness.spies.ci.calls.isEmpty)
     }
 
+    @Test func refreshReadsTheBranchItIsGivenWithoutTheGitTab() async {
+        await script(.success, withBranch: false)
+
+        await store.refresh(branch: "APP-99-other")
+
+        #expect(store.loadedBranch == "APP-99-other")
+        #expect(harness.spies.ci.calls.first == .branchRuns(branch: "APP-99-other", limit: 1, project: project))
+    }
+
+    @Test func refreshIfStaleReadsAnotherBranchAtOnce() async {
+        await script(.success)
+        await store.refreshIfStale(branch: "APP-12-login")
+
+        await store.refreshIfStale(branch: "APP-99-other")
+
+        #expect(store.loadedBranch == "APP-99-other")
+        #expect(harness.spies.ci.calls.count == 4)
+    }
+
+    @Test func aPullRequestChangeReadsTheLoadedBranchAgain() async throws {
+        await script(.success)
+        await store.refresh(branch: "APP-12-login")
+
+        harness.events.post(.pullRequestsChanged)
+
+        try await waitUntil { harness.spies.ci.calls.count == 4 }
+        #expect(harness.spies.ci.calls[2] == .branchRuns(branch: "APP-12-login", limit: 1, project: project))
+    }
+
     @Test func refreshIfStaleSkipsABranchReadWithinNinetySeconds() async {
         await script(.success)
 
-        await store.refreshIfStale()
-        await store.refreshIfStale()
+        await store.refreshIfStale(branch: "APP-12-login")
+        await store.refreshIfStale(branch: "APP-12-login")
 
         #expect(harness.spies.ci.calls.count == 2)
     }
@@ -77,7 +106,7 @@ import DevHubTestSupport
         await script(.success)
         harness.spies.ci.branchRunsResult = .success([])
 
-        await store.refresh()
+        await store.refresh(branch: "APP-12-login")
 
         #expect(store.run == nil)
         #expect(store.workflows.isEmpty)
@@ -89,8 +118,8 @@ import DevHubTestSupport
         await script(.failed)
         harness.spies.ci.branchRunsResult = .failure(CIError.notLoggedIn)
 
-        await store.refresh()
-        await store.refresh()
+        await store.refresh(branch: "APP-12-login")
+        await store.refresh(branch: "APP-12-login")
 
         #expect(store.error == CIError.notLoggedIn.localizedDescription)
         #expect(harness.activityTitles.filter { $0 == "Cannot read the CircleCI runs of APP-12-login" }.count == 1)
@@ -99,7 +128,7 @@ import DevHubTestSupport
 
     @Test func rerunGoesThroughAnOperationAndReadsTheBranchAgain() async throws {
         await script(.failed)
-        await store.refresh()
+        await store.refresh(branch: "APP-12-login")
 
         store.rerun(workflowID, named: "build-and-test")
         try await waitUntil { store.busyWorkflows.isEmpty && harness.activityTitles.contains("Re-ran the failed jobs of build-and-test") }
@@ -111,7 +140,7 @@ import DevHubTestSupport
 
     @Test func aFailedCancelIsLogged() async throws {
         await script(.running)
-        await store.refresh()
+        await store.refresh(branch: "APP-12-login")
         harness.spies.ci.actionError = TestError.scripted("offline")
 
         store.cancel(workflowID, named: "build-and-test")
@@ -177,7 +206,7 @@ import DevHubTestSupport
 
     @Test func aProjectChangeForgetsEverything() async {
         await script(.failed)
-        await store.refresh()
+        await store.refresh(branch: "APP-12-login")
         _ = await store.checkBase()
 
         harness.events.post(.projectChanged)

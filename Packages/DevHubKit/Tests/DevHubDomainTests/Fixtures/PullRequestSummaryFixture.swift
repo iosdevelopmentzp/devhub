@@ -19,6 +19,7 @@ enum PullRequestSummaryFixture {
         assignees: [String] = [],
         reviewers: [String] = [],
         requestedTeams: [String] = [],
+        changesRequestedBy: [String] = [],
         target: String = "dev",
         updatedAt: Date? = nil
     ) -> PullRequestSummary {
@@ -40,7 +41,8 @@ enum PullRequestSummaryFixture {
             labels: labels,
             assignees: assignees,
             reviewers: reviewers,
-            requestedTeams: requestedTeams
+            requestedTeams: requestedTeams,
+            changesRequestedBy: changesRequestedBy
         )
     }
 }

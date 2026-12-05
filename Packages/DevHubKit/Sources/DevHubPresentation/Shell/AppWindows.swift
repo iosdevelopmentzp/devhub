@@ -94,6 +94,9 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         observeNotificationClicks()
         Task { [assembly] in
             await assembly.config.reload()
+            Task {
+                await AppWindows.readBranchStatus(of: assembly, readsCheckouts: true)
+            }
             await assembly.mockSets.load()
             assembly.mockServer.restoreServers()
         }
@@ -376,11 +379,29 @@ package final class AppWindows: NSObject, NSWindowDelegate {
                     guard let self else { return }
                     if becameActive {
                         installMainMenu()
+                        refreshBranchStatus()
                     }
                     updatePanelShown()
                 }
             }
         }
+    }
+
+    private func refreshBranchStatus() {
+        let readsCheckouts = panel.isVisible == false
+        Task { [assembly] in
+            await AppWindows.readBranchStatus(of: assembly, readsCheckouts: readsCheckouts)
+        }
+    }
+
+    private static func readBranchStatus(of assembly: PresentationAssembly, readsCheckouts: Bool) async {
+        guard assembly.session.hasProject else { return }
+        if readsCheckouts {
+            await assembly.worktrees.refresh()
+        }
+        await assembly.branchStatus.refreshIfStale()
+        guard let branch = assembly.branchStatus.contextBranch else { return }
+        await assembly.ciBranchRuns.refreshIfStale(branch: branch)
     }
 
     private func installClickMonitor() {

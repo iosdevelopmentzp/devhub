@@ -4,19 +4,22 @@ import DevHubDomain
 struct MockCodeHostRepository: CodeHostRepository {
 
     func status(branch: String, repository: CodeHost) async throws -> PullRequestStatus {
-        PullRequestStatus(
+        guard let request = MockData.pullRequests.first(where: { $0.sourceBranch == branch }) else {
+            return PullRequestStatus(pullRequest: nil, pipeline: nil)
+        }
+        return PullRequestStatus(
             pullRequest: PullRequestInfo(
-                iid: 1842,
-                title: "ABC-2324: Paid call payment",
-                state: .opened,
-                isDraft: false,
-                webURL: URL(string: "https://gitlab.com/example/app/-/merge_requests/1842"),
-                author: "alex",
-                hasConflicts: false,
-                detailedStatus: .notApproved,
-                targetBranch: "dev"
+                iid: request.iid,
+                title: request.title,
+                state: request.state,
+                isDraft: request.isDraft,
+                webURL: request.webURL,
+                author: request.author,
+                hasConflicts: request.hasConflicts,
+                detailedStatus: request.detailedStatus,
+                targetBranch: request.targetBranch
             ),
-            pipeline: PipelineInfo(status: .success, webURL: nil, updatedAt: .now)
+            pipeline: request.pipeline
         )
     }
 

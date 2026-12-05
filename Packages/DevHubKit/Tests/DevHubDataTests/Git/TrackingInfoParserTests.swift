@@ -29,7 +29,7 @@ import Testing
     }
 
     @Test func parsesTabSeparatedLinesAndSkipsOthers() throws {
-        let output = "main\torigin/main\tbehind 4\nfeature\t\t\nbroken line\nlocal\torigin/local\tahead 1\textra\n"
+        let output = "main\torigin/main\tbehind 4\nfeature\t\t\nbroken line\nlocal\torigin/local\tahead 1\t0 0\textra\n"
 
         let result = TrackingInfoParser.parse(output)
 
@@ -48,5 +48,33 @@ import Testing
     ])
     func countAfterLabel(label: String, track: String, expected: Int) {
         #expect(TrackingInfoParser.count(after: label, in: track) == expected)
+    }
+
+    @Test func aFourthFieldIsTheDistanceToTheBaseBranch() throws {
+        let output = "feature\torigin/feature\tahead 1\t3 7\nmain\torigin/main\t\t0 0\nodd\t\t\tunknown\n"
+
+        let result = TrackingInfoParser.parse(output)
+
+        let feature = try #require(result["feature"])
+        #expect(feature.aheadOfBase == 3)
+        #expect(feature.behindBase == 7)
+        #expect(result["main"]?.aheadOfBase == 0)
+        #expect(result["main"]?.behindBase == 0)
+        #expect(result["odd"]?.aheadOfBase == nil)
+        #expect(result["odd"]?.behindBase == nil)
+    }
+
+    @Test func withoutAFourthFieldTheBaseDistanceIsUnknown() {
+        let result = TrackingInfoParser.parse("main\torigin/main\tbehind 4\n")
+
+        #expect(result["main"]?.aheadOfBase == nil)
+        #expect(result["main"]?.behindBase == nil)
+    }
+
+    @Test func baseDistanceReadsTheTwoCountsOfRevList() {
+        #expect(TrackingInfoParser.baseDistance("2\t5\n").map { [$0.ahead, $0.behind] } == [2, 5])
+        #expect(TrackingInfoParser.baseDistance("4 0").map { [$0.ahead, $0.behind] } == [4, 0])
+        #expect(TrackingInfoParser.baseDistance("") == nil)
+        #expect(TrackingInfoParser.baseDistance("1") == nil)
     }
 }

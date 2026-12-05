@@ -21,7 +21,7 @@ A code host is the web service that keeps the repository and its review requests
 | Wiring | `DevHubData/Assembly/Ports+Live.swift` (`codeHost:`) |
 | Mock | `DevHubMocks/MockCodeHostRepository.swift`, `MockData+PullRequests.swift` |
 | Spy | `DevHubTestSupport/SpyCodeHostRepository.swift`, `CodeHost+Sample.swift` |
-| Presentation | `Shared/CodeHostRemote.swift`, `CodeHostLookup.swift`, `CodeHostWords.swift`, `CodeHostWordsModifier.swift`, `EnvironmentValues+CodeHostWords.swift`; `Features/PullRequests/`; `Features/Git/BranchPullRequestStore.swift` and the request line and branch tag mappers |
+| Presentation | `Shared/CodeHostRemote.swift`, `CodeHostLookup.swift`, `CodeHostWords.swift`, `CodeHostWordsModifier.swift`, `EnvironmentValues+CodeHostWords.swift`; `Features/PullRequests/`; `Features/BranchStatus/BranchStatusStore.swift` (the request of a branch, ADR 023) and the request line and branch tag mappers |
 
 ## The port
 
@@ -46,7 +46,7 @@ How a store gets the value:
 5. `CodeHostRemote` forgets the value on `projectChanged` and `configChanged`.
 6. `RepositoryWebLinks` (Domain) builds the branch, commit and new request links of the Git tab. It takes `git.host.kind` first, then `CodeHostPolicy.kind(forHost:)`, so a GitHub Enterprise host without `github` in its name gets GitHub paths.
 
-The stores that use the port: `PullRequestsStore` (the list), `OpenPullRequestsStore` (open requests for branch tags), `PullRequestDetailStore` (details, files and every action), `NewPullRequestStore` (create, labels), `BranchPullRequestStore` (the request of the current branch for the Git request line), `PullRequestSubscriptionsStore` (unsubscribe and subscribe on the host).
+The stores that use the port: `PullRequestsStore` (the list), `OpenPullRequestsStore` (open requests for branch tags), `PullRequestDetailStore` (details, files and every action), `NewPullRequestStore` (create, labels), `BranchStatusStore` (the request of the branches that matter, read at app start and on activation, for the Git request line and the branch path), `PullRequestSubscriptionsStore` (unsubscribe and subscribe on the host).
 
 ## The two repositories
 
@@ -211,7 +211,7 @@ Example: show a new fact of a request in a row.
 | clients and errors | `GhClientTests`, `GlabClientTests`, `CodeHostErrorMapperTests` | arguments and error mapping |
 | host choice | `CodeHostPolicyTests`, `CodeHostRemoteTests` | host names, config overrides |
 | words | `CodeHostWordsTests`, `PullRequestGitHubWordsTests` | every word for both kinds and for nil |
-| stores | `DevHubPresentationTests/Stores/PullRequests/`, `Stores/Git/BranchPullRequestStoreTests` | `StoreHarness`, `spies.codeHost`, `CodeHost.gitHubSample` and `CodeHost.gitLabSample` |
+| stores | `DevHubPresentationTests/Stores/PullRequests/`, `Stores/BranchStatus/BranchStatusStoreTests` | `StoreHarness`, `spies.codeHost`, `CodeHost.gitHubSample` and `CodeHost.gitLabSample` |
 | a real host | `GhIntegrationTests` | `DEVHUB_PLAYGROUND=<owner>/<repo> Scripts/test.sh --filter GhIntegrationTests`; read only; skipped without the variable |
 
 A spy example:

@@ -9,7 +9,7 @@ import Testing
     @Test func answersCannedState() async throws {
         let state = try await repository.state(checkoutPath: "~/App", mainPath: "~/App", settings: .standard)
 
-        #expect(state.snapshot.branch == "ABC-2489-leaderboardFollowStatusReset")
+        #expect(state.snapshot.branch == "feature/ABC-2324-paid-call")
         #expect(state.snapshot.baseBranch == "origin/dev")
         #expect(state.localBranches.count == 3)
         #expect(state.localBranches.first?.worktreePath == "~/App")

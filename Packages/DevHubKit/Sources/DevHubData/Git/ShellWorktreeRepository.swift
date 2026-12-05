@@ -18,8 +18,9 @@ struct ShellWorktreeRepository: WorktreeRepository {
         let entries = WorktreePorcelainParser.parse(listing)
         guard let mainPath = entries.first?.path else { throw WorktreeError.notARepository(projectPath) }
 
-        async let merged = merged(in: root, remote: settings.remote, base: settings.baseBranch)
-        async let tracking = trackingInfo(in: root)
+        let base = await base(in: root, settings: settings)
+        async let merged = merged(in: root, remote: settings.remote, base: base)
+        async let tracking = trackingInfo(in: root, base: base)
         let (mergedSet, trackingMap) = await (merged, tracking)
 
         return await withTaskGroup(of: (Int, Worktree).self) { group in
@@ -34,6 +35,18 @@ struct ShellWorktreeRepository: WorktreeRepository {
             }
             return result.sorted { $0.0 < $1.0 }.map(\.1)
         }
+    }
+
+    func status(of checkoutPath: String, settings: GitSettings) async throws -> CheckoutStatus {
+        let path = (checkoutPath as NSString).expandingTildeInPath
+        async let output = git.run(["status", "--porcelain=v2", "--branch"], in: path)
+        async let distance = baseDistance(in: path, settings: settings)
+        var status = GitStatusParser.checkout(try await output)
+        let counts = await distance
+        status.local.aheadOfBase = counts?.ahead
+        status.local.behindBase = counts?.behind
+        status.local.operation = GitOperationReader.operation(inCheckout: path)
+        return status
     }
 
     func baseBranch(projectPath: String, remote: String) async -> String {
@@ -152,6 +165,8 @@ struct ShellWorktreeRepository: WorktreeRepository {
             worktree.isUpstreamGone = info?.isGone ?? false
             worktree.ahead = info?.ahead ?? 0
             worktree.behind = info?.behind ?? 0
+            worktree.aheadOfBase = info?.aheadOfBase
+            worktree.behindBase = info?.behindBase
             worktree.isMerged = index > 0 && MergedBranchPolicy.isMerged(
                 branch: branch,
                 upstream: info?.upstream,
@@ -161,11 +176,12 @@ struct ShellWorktreeRepository: WorktreeRepository {
             )
         }
 
-        async let status = try? git.run(["status", "--porcelain"], in: entry.path)
+        async let status = try? git.run(["status", "--porcelain=v2"], in: entry.path)
         async let log = try? git.run(["log", "-1", "--format=%s%n%ct"], in: entry.path)
         let (statusOutput, logOutput) = await (status, log)
 
-        worktree.changedFiles = statusOutput?.split(separator: "\n").count ?? 0
+        worktree.changedFiles = statusOutput.map { GitStatusParser.checkout($0).local.changedFiles ?? 0 } ?? 0
+        worktree.operation = GitOperationReader.operation(inCheckout: entry.path)
         let logLines = logOutput?.split(separator: "\n", maxSplits: 1).map(String.init) ?? []
         worktree.lastCommit = logLines.first ?? ""
         if logLines.count > 1, let seconds = TimeInterval(logLines[1].trimmed) {
@@ -183,16 +199,31 @@ struct ShellWorktreeRepository: WorktreeRepository {
         return manager.fileExists(atPath: (path as NSString).appendingPathComponent(marker)) == false
     }
 
-    private func trackingInfo(in root: String) async -> [String: TrackingInfoParser.Tracking] {
+    private func trackingInfo(in root: String, base: String) async -> [String: TrackingInfoParser.Tracking] {
         let format = "%(refname:short)%09%(upstream:short)%09%(upstream:track,nobracket)"
+        if let output = try? await git.run(["for-each-ref", "--format=\(format)%09%(ahead-behind:\(base))", "refs/heads"], in: root) {
+            return TrackingInfoParser.parse(output)
+        }
         guard let output = try? await git.run(["for-each-ref", "--format=\(format)", "refs/heads"], in: root) else { return [:] }
         return TrackingInfoParser.parse(output)
     }
 
-    private func merged(in root: String, remote: String, base configured: String?) async -> Set<String> {
-        let detected = await baseBranch(projectPath: root, remote: remote)
-        let base = configured ?? detected
-        return await mergedBranches.branches(mergedInto: base, in: root).subtracting([BranchName(base, remote: remote).local])
+    private func base(in root: String, settings: GitSettings) async -> String {
+        if let configured = settings.baseBranch { return configured }
+        return await baseBranch(projectPath: root, remote: settings.remote)
+    }
+
+    private func merged(in root: String, remote: String, base: String) async -> Set<String> {
+        await mergedBranches.branches(mergedInto: base, in: root).subtracting([BranchName(base, remote: remote).local])
+    }
+
+    private func baseDistance(in path: String, settings: GitSettings) async -> (ahead: Int, behind: Int)? {
+        let bases = settings.baseBranch.map { [$0] } ?? ["\(settings.remote)/HEAD", GitSettingsPolicy.baseRef(remote: settings.remote)]
+        for base in bases {
+            guard let output = try? await git.run(["rev-list", "--left-right", "--count", "HEAD...\(base)"], in: path) else { continue }
+            return TrackingInfoParser.baseDistance(output)
+        }
+        return nil
     }
 
     // MARK: Create helpers

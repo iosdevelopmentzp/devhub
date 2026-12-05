@@ -93,7 +93,7 @@ file (see `PushRejectingGitRepository` in `GitChangesStoreTests.swift`).
 `Stores/Support/StoreHarness.swift` builds the same graph as `PresentationAssembly` over spies: `ports`, `spies`,
 `useCases`, `InMemoryKeyValueStore`, `AppEvents`, `ActivityLog`, `ProjectSession`, and one `lazy var` per store. A
 `Toaster` writes into `copied`. It records every posted event: `postedLabels`, `postCount(_:)`, `clearPosted()`.
-`activityTitles` and `lastActivity` read the activity log. `appIdentity` is a fixed `AppIdentity` (bundle `com.example.app`, home `/Users/alex`), so a redaction test knows which values must disappear. `settle()` yields a hundred times; use it only to show
+`activityTitles` and `lastActivity` read the activity log. `appIdentity` is a fixed `AppIdentity` (bundle `com.example.app`, home `/Users/alex`), so a redaction test knows which values must disappear. `clock` is the fixed time that `BranchStatusStore` reads; move it with `harness.clock += 91` to pass a cache. `settle()` yields a hundred times; use it only to show
 that something did **not** happen.
 
 ```swift

@@ -30,7 +30,7 @@ struct MockGitChangesRepository: GitChangesRepository {
 
     func branchCommits(base: String, remote: String, in path: String) async throws -> [GitCommit] {
         [
-            GitCommit(hash: "0362516c73ac02ae16961be5dce11137392a397a", shortHash: "0362516c7", author: "Alex", date: Date().addingTimeInterval(-7_200), subject: "ABC-2489: Reset a Leaderboard follow status", isPushed: false)
+            GitCommit(hash: "0362516c73ac02ae16961be5dce11137392a397a", shortHash: "0362516c7", author: "Alex", date: Date().addingTimeInterval(-7_200), subject: "ABC-2324: Add the payment sheet before a call", isPushed: false)
         ]
     }
 
@@ -57,7 +57,7 @@ struct MockGitChangesRepository: GitChangesRepository {
     }
 
     func branchesContaining(hash: String, in path: String) async throws -> [GitCommitRef] {
-        [GitCommitRef(kind: .localBranch, name: "ABC-2489-leaderboardFollowStatusReset"), GitCommitRef(kind: .remoteBranch, name: "origin/dev")]
+        [GitCommitRef(kind: .localBranch, name: "feature/ABC-2324-paid-call"), GitCommitRef(kind: .remoteBranch, name: "origin/dev")]
     }
 
     func hiddenFiles(in path: String) async throws -> [GitHiddenFile] {
@@ -89,8 +89,8 @@ struct MockGitChangesRepository: GitChangesRepository {
     func reflog(in path: String) async throws -> [GitReflogEntry] {
         let now = Date()
         return [
-            GitReflogEntry(index: 0, hash: "0362516c73ac02ae16961be5dce11137392a397a", shortHash: "0362516c7", date: now.addingTimeInterval(-600), action: "commit", message: "ABC-2489: Reset a Leaderboard follow status"),
-            GitReflogEntry(index: 1, hash: "cf17ab4f1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", shortHash: "cf17ab4f1", date: now.addingTimeInterval(-3_600), action: "checkout", message: "moving from dev to ABC-2489-leaderboardFollowStatusReset"),
+            GitReflogEntry(index: 0, hash: "0362516c73ac02ae16961be5dce11137392a397a", shortHash: "0362516c7", date: now.addingTimeInterval(-600), action: "commit", message: "ABC-2324: Add the payment sheet before a call"),
+            GitReflogEntry(index: 1, hash: "cf17ab4f1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", shortHash: "cf17ab4f1", date: now.addingTimeInterval(-3_600), action: "checkout", message: "moving from dev to feature/ABC-2324-paid-call"),
             GitReflogEntry(index: 2, hash: "cf17ab4f1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", shortHash: "cf17ab4f1", date: now.addingTimeInterval(-7_200), action: "pull", message: "Fast-forward")
         ]
     }

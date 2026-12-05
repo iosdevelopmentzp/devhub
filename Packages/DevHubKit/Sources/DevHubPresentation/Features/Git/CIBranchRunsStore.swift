@@ -4,7 +4,7 @@ import DevHubDomain
 
 @MainActor
 @Observable
-final class CIBranchRunsStore {
+final class CIBranchRunsStore: CIBranchRunsLookup {
     private(set) var run: CIRun?
     private(set) var workflows: [CIWorkflow] = []
     private(set) var error: String?
@@ -56,8 +56,8 @@ final class CIBranchRunsStore {
                 reset()
                 resumePolling()
             case .pullRequestsChanged, .refreshRequested(.git):
-                guard loadedBranch != nil else { return }
-                Task { await self.refresh() }
+                guard let branch = loadedBranch else { return }
+                Task { await self.refresh(branch: branch) }
             default:
                 break
             }
@@ -81,16 +81,15 @@ final class CIBranchRunsStore {
         projects.project(for: [])
     }
 
-    // MARK: Current branch
+    // MARK: Branch
 
-    func refreshIfStale() async {
-        guard let branch = checkout.currentBranch else { return }
+    func refreshIfStale(branch: String) async {
         if branch == loadedBranch, let date = loadedAt[branch], date.timeIntervalSinceNow > -Self.staleAfter { return }
-        await refresh()
+        await refresh(branch: branch)
     }
 
-    func refresh() async {
-        guard isAvailable, let branch = checkout.currentBranch else { return }
+    func refresh(branch: String) async {
+        guard isAvailable else { return }
         await refreshTask.run { [weak self] in
             guard let self else { return }
             isLoading = true
@@ -150,7 +149,8 @@ final class CIBranchRunsStore {
             }
             busyWorkflows.remove(workflowID)
             loadedAt = [:]
-            await refresh()
+            guard let branch = loadedBranch else { return }
+            await refresh(branch: branch)
         }
     }
 

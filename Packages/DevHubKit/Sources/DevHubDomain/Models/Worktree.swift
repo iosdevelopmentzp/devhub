@@ -22,6 +22,9 @@ package struct Worktree: Identifiable, Hashable, Sendable {
     package var lastCommit: String
     package var lastActivity: Date?
     package var needsBootstrap: Bool
+    package var aheadOfBase: Int? = nil
+    package var behindBase: Int? = nil
+    package var operation: GitOperation? = nil
 
     package init(
         id: String,
@@ -39,7 +42,10 @@ package struct Worktree: Identifiable, Hashable, Sendable {
         isMerged: Bool,
         lastCommit: String,
         lastActivity: Date?,
-        needsBootstrap: Bool
+        needsBootstrap: Bool,
+        aheadOfBase: Int? = nil,
+        behindBase: Int? = nil,
+        operation: GitOperation? = nil
     ) {
         self.id = id
         self.path = path
@@ -57,6 +63,9 @@ package struct Worktree: Identifiable, Hashable, Sendable {
         self.lastCommit = lastCommit
         self.lastActivity = lastActivity
         self.needsBootstrap = needsBootstrap
+        self.aheadOfBase = aheadOfBase
+        self.behindBase = behindBase
+        self.operation = operation
     }
 
     package var isMain: Bool { kind == .main }

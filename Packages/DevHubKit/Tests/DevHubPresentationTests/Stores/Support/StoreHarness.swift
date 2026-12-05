@@ -144,8 +144,6 @@ final class StoreHarness {
 
     lazy var history = CommitHistoryStore(repository: ports.changes, checkout: git, activity: activity, events: events, store: store)
 
-    lazy var branchPullRequest = BranchPullRequestStore(repository: ports.codeHost, checkout: git, events: events)
-
     lazy var codeHostRemote = CodeHostRemote(git: ports.git, worktrees: worktrees, events: events)
 
     lazy var ciProjects = CIProjectResolver(config: config, worktrees: worktrees, remote: codeHostRemote, tools: ports.tools, events: events)
@@ -154,6 +152,22 @@ final class StoreHarness {
     lazy var ciHistory = CIWorkflowHistory(session: session, ledger: flakyTests, events: events, store: store)
 
     lazy var ciBranchRuns = CIBranchRunsStore(ci: ports.ci, projects: ciProjects, checkout: git, activity: activity, operations: operations, notifier: notifier, events: events, basePollInterval: .milliseconds(5))
+
+    var clock = Date(timeIntervalSince1970: 1_800_000_000)
+
+    lazy var branchStatus = BranchStatusStore(
+        repository: ports.codeHost,
+        remote: codeHostRemote,
+        worktrees: worktrees,
+        openRequests: openPullRequests,
+        checkout: git,
+        ciRuns: ciBranchRuns,
+        events: events,
+        now: { [weak self] in
+            guard let self else { return .distantPast }
+            return clock
+        }
+    )
 
     lazy var pullRequestHiddenFiles = PullRequestHiddenFiles(session: session, events: events, store: store)
     lazy var pullRequestReviews = PullRequestReviewMemory(session: session, settings: settings, events: events, store: store, now: { Date(timeIntervalSince1970: 1_800_000_000) })

@@ -33,7 +33,7 @@ package enum SchemeChoicePolicy {
 
 The store calls it and applies the result. Existing policies: `MergedBranchPolicy`, `WorktreeCleanupPolicy`,
 `CleanInstallPolicy`, `BuildSourceResolver`, `SchemeChoicePolicy`, `RepositoryWebLinks`, `TicketPrefix`,
-`PushPayloadValidator`, `LogTargetPolicy`.
+`PushPayloadValidator`, `LogTargetPolicy`, `BranchStatusPolicy`.
 
 ## Use case
 
@@ -110,7 +110,7 @@ extension SimulatorsStore: SimulatorLookup {}
 
 `BuildStore` takes `simulators: any SimulatorLookup`; `PresentationAssembly` passes the real store. Observation tracking
 works through the existential. Existing lookups: `WorktreeLookup`, `SimulatorLookup`, `IdentityLookup`,
-`CheckoutContext`.
+`CheckoutContext`, `OpenRequestsLookup`, `CIBranchRunsLookup`, `CodeHostLookup`.
 
 ## Changes in another feature: an event
 
