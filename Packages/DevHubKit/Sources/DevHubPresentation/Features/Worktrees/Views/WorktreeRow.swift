@@ -228,12 +228,12 @@ struct WorktreeRow: View {
         Button("Run Tests", systemImage: "checkmark.diamond") { onRunTests() }
             .disabled(canRunTests == false)
         if model.isBuildSource {
-            Button("Stop Using as Build Source", systemImage: "play.slash") {
-                appActions.useBuildSource(worktreeID: nil)
+            Button("Unpin Build Source", systemImage: "pin.slash") {
+                appActions.useContextAsBuildSource()
             }
         } else {
-            Button("Use as Build Source", systemImage: "play") {
-                appActions.useBuildSource(worktreeID: model.buildSourceIDToUse)
+            Button("Pin as Build Source", systemImage: "pin") {
+                appActions.pinBuildSource(worktreeID: model.id)
             }
             .disabled(model.canUseAsBuildSource == false)
         }

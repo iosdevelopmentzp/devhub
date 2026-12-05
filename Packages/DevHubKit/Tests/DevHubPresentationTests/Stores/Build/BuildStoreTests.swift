@@ -49,13 +49,14 @@ import DevHubTestSupport
         #expect(store.state.scheme == "App")
         #expect(store.state.configuration == "Debug")
         #expect(store.state.targetSimulatorID == nil)
-        #expect(store.source == .main)
+        #expect(store.source == .context)
+        #expect(store.oneRunSource == nil)
         #expect(store.target == simulator)
     }
 
     @Test func targetAndRunOptionsAreRestored() {
         let saved = InMemoryKeyValueStore()
-        let options = SimulatorRunOptions(scheme: "Saved", configuration: "Release", incremental: false, cleanInstall: true, source: .branch("feature/x"), profileID: nil)
+        let options = SimulatorRunOptions(scheme: "Saved", configuration: "Release", incremental: false, cleanInstall: true, profileID: nil)
         saved.set(simulator.id, forKey: "simulators.target")
         saved.encode([simulator.id: options], forKey: "simulators.runOptions")
 
@@ -66,7 +67,21 @@ import DevHubTestSupport
         #expect(store.state.configuration == "Release")
         #expect(store.state.incremental == false)
         #expect(store.state.cleanInstall)
-        #expect(store.source == .branch("feature/x"))
+        #expect(store.source == .context)
+    }
+
+    @Test func anOldSourceSavedForASimulatorIsIgnored() throws {
+        let saved = InMemoryKeyValueStore()
+        saved.set(simulator.id, forKey: "simulators.target")
+        saved.set(Data(#"{"\#(simulator.id)":{"scheme":"Saved","configuration":"Release","incremental":true,"cleanInstall":false,"source":{"worktree":{"_0":"/tmp/DevHubTests/App-feature"}}}}"#.utf8), forKey: "simulators.runOptions")
+
+        let harness = StoreHarness(store: saved)
+        harness.simulators.groups = SimulatorSample.shutdownOnly
+
+        #expect(harness.build.state.scheme == "Saved")
+        #expect(harness.build.state.configuration == "Release")
+        #expect(harness.build.source == .context)
+        #expect(saved.data(forKey: "build.source.\(ProjectSample.app.id)") == nil)
     }
 
     @Test func optionsAreWrittenForTheSelectedTarget() {
@@ -77,7 +92,7 @@ import DevHubTestSupport
         store.setCleanInstall(true)
 
         #expect(harness.store.string(forKey: "simulators.target") == simulator.id)
-        #expect(savedRunOptions == [simulator.id: SimulatorRunOptions(scheme: "Other", configuration: "Release", incremental: false, cleanInstall: true, source: .main, profileID: nil)])
+        #expect(savedRunOptions == [simulator.id: SimulatorRunOptions(scheme: "Other", configuration: "Release", incremental: false, cleanInstall: true, profileID: nil)])
         #expect(store.willCleanInstall(on: simulator.id))
     }
 
@@ -90,7 +105,7 @@ import DevHubTestSupport
 
     @Test func selectTargetLoadsThatTargetsOptions() {
         let saved = InMemoryKeyValueStore()
-        let options = SimulatorRunOptions(scheme: "App", configuration: "Release", incremental: true, cleanInstall: false, source: .main, profileID: nil)
+        let options = SimulatorRunOptions(scheme: "App", configuration: "Release", incremental: true, cleanInstall: false, profileID: nil)
         saved.encode([SimulatorSample.booted.id: options], forKey: "simulators.runOptions")
         let harness = StoreHarness(store: saved)
         harness.simulators.groups = SimulatorSample.groups
@@ -114,55 +129,136 @@ import DevHubTestSupport
 
     // MARK: Source
 
-    @Test func useSourcePicksALinkedWorktree() {
+    @Test func theDefaultSourceFollowsTheContext() {
         harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
 
-        store.useSource(worktreeID: WorktreeSample.feature.id)
+        #expect(store.sourcePath == WorktreeSample.main.path)
+        #expect(store.sourceWorktreeID == nil)
+
+        harness.workContext.makeActive(WorktreeSample.feature.path)
+
+        #expect(store.source == .context)
+        #expect(store.sourcePath == WorktreeSample.feature.path)
+        #expect(store.sourceWorktreeID == WorktreeSample.feature.id)
+        #expect(store.pinnedWorktreeID == nil)
+        #expect(store.sourceLabel == "feature/login")
+    }
+
+    @Test func aRunBuildsTheActiveCheckout() async throws {
+        harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
+        harness.workContext.makeActive(WorktreeSample.feature.path)
+
+        store.run()
+
+        try await waitUntil { hasFinished }
+        #expect(harness.spies.build.calls.first == .build(request(path: WorktreeSample.feature.path, attachDebugger: false)))
+    }
+
+    @Test func pinPicksALinkedWorktree() {
+        harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
+
+        store.pin(worktreeID: WorktreeSample.feature.id)
 
         #expect(store.source == .worktree(WorktreeSample.feature.path))
         #expect(store.sourceWorktreeID == WorktreeSample.feature.id)
+        #expect(store.pinnedWorktreeID == WorktreeSample.feature.id)
         #expect(store.sourcePath == WorktreeSample.feature.path)
         #expect(store.sourceLabel == "feature/login")
     }
 
-    @Test func useSourceWithTheMainWorktreeUsesMain() {
+    @Test func aPinStaysWhenTheContextChanges() {
+        harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
+        store.pin(worktreeID: WorktreeSample.main.id)
+
+        harness.workContext.makeActive(WorktreeSample.feature.path)
+
+        #expect(store.source == .main)
+        #expect(store.sourcePath == WorktreeSample.main.path)
+    }
+
+    @Test func pinningTheMainWorktreePinsTheMainCheckout() {
         harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
 
-        store.useSource(worktreeID: WorktreeSample.main.id)
+        store.pin(worktreeID: WorktreeSample.main.id)
 
         #expect(store.source == .main)
         #expect(store.sourcePath == WorktreeSample.main.path)
         #expect(store.sourceLabel == "dev · main checkout")
     }
 
-    @Test func useSourceBranchPrefersAnExistingWorktree() {
+    @Test func pinBranchPrefersAnExistingWorktree() {
         harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
 
-        store.useSource(branch: "origin/feature/login")
+        store.pin(branch: "origin/feature/login")
 
         #expect(store.source == .worktree(WorktreeSample.feature.path))
     }
 
-    @Test func useSourceBranchWithoutAWorktreeWaitsForTheRun() {
-        store.useSource(branch: "origin/feature/new")
+    @Test func pinBranchWithoutAWorktreeWaitsForTheRun() {
+        store.pin(branch: "origin/feature/new")
 
         #expect(store.source == .branch("feature/new"))
         #expect(store.sourcePath == ProjectSample.path)
         #expect(store.sourceLabel == "feature/new · new worktree on run")
     }
 
+    @Test func useContextRemovesThePinAndItsSavedValue() {
+        harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
+        store.pin(worktreeID: WorktreeSample.feature.id)
+        #expect(harness.store.data(forKey: "build.source.\(ProjectSample.app.id)") != nil)
+
+        store.useContext()
+
+        #expect(store.source == .context)
+        #expect(harness.store.data(forKey: "build.source.\(ProjectSample.app.id)") == nil)
+    }
+
+    @Test func thePinIsSavedPerProjectAndRestoredByANewStore() {
+        harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
+        store.pin(worktreeID: WorktreeSample.feature.id)
+
+        let restored = StoreHarness(store: harness.store).build
+
+        #expect(restored.source == .worktree(WorktreeSample.feature.path))
+    }
+
+    @Test func eachProjectHasItsOwnPin() {
+        let harness = StoreHarness(projects: [ProjectSample.app, ProjectSample.other])
+        harness.build.pin(branch: "feature/new")
+
+        harness.session.selectedProjectID = ProjectSample.other.id
+
+        #expect(harness.build.source == .context)
+
+        harness.session.selectedProjectID = ProjectSample.app.id
+
+        #expect(harness.build.source == .branch("feature/new"))
+    }
+
+    @Test func thePinSurvivesAChangeOfTheTarget() {
+        harness.simulators.groups = SimulatorSample.groups
+        store.selectTarget(id: simulator.id)
+        store.pin(branch: "feature/new")
+
+        store.selectTarget(id: SimulatorSample.booted.id)
+
+        #expect(store.source == .branch("feature/new"))
+        #expect(StoreHarness(store: harness.store).build.source == .branch("feature/new"))
+    }
+
     // MARK: Events
 
-    @Test func projectChangedResetsTheSourceAndRefreshesSchemes() async throws {
+    @Test func projectChangedLoadsThePinOfTheProjectAndRefreshesSchemes() async throws {
+        let harness = StoreHarness(projects: [ProjectSample.app, ProjectSample.other])
+        let store = harness.build
         harness.spies.build.schemesResult = ["App", "AppTests"]
-        store.useSource(branch: "feature/new")
+        store.pin(branch: "feature/new")
 
-        harness.events.post(.projectChanged)
+        harness.session.selectedProjectID = ProjectSample.other.id
 
-        #expect(store.source == .main)
+        #expect(store.source == .context)
         try await waitUntil { store.schemes == ["App", "AppTests"] }
-        #expect(harness.spies.build.calls.contains(.schemes(projectPath: ProjectSample.path)))
-        #expect(store.state.scheme == "App")
+        #expect(harness.spies.build.calls.contains(.schemes(projectPath: ProjectSample.other.path)))
         #expect(store.schemeOptions == ["App", "AppTests"])
     }
 
@@ -179,14 +275,17 @@ import DevHubTestSupport
         #expect(store.schemeOptions == ["App"])
     }
 
-    @Test func worktreesChangedDropsAMissingWorktreeSource() {
+    @Test func aRemovedPinnedWorktreeGivesTheContext() {
         harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
-        store.useSource(worktreeID: WorktreeSample.feature.id)
+        store.pin(worktreeID: WorktreeSample.feature.id)
         harness.worktrees.worktrees = [WorktreeSample.main]
 
         harness.events.post(.worktreesChanged)
 
-        #expect(store.source == .main)
+        #expect(store.source == .context)
+        #expect(harness.store.data(forKey: "build.source.\(ProjectSample.app.id)") == nil)
+        #expect(harness.lastActivity?.title == "Build source follows the context again")
+        #expect(harness.lastActivity?.outcome == .info)
     }
 
     // MARK: Run
@@ -374,14 +473,48 @@ import DevHubTestSupport
         }
     }
 
-    @Test func runWorktreeBuildsThatCheckout() async throws {
+    @Test func aRowRunBuildsThatCheckoutOnceAndKeepsTheSource() async throws {
         harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
 
         store.run(worktreeID: WorktreeSample.feature.id)
 
+        #expect(store.oneRunSource == .worktree(WorktreeSample.feature.path))
+        try await waitUntil { hasFinished }
+        #expect(store.source == .context)
+        #expect(store.sourcePath == WorktreeSample.main.path)
+        #expect(store.oneRunSource == .worktree(WorktreeSample.feature.path))
+        #expect(store.oneRunResolution?.path == WorktreeSample.feature.path)
+        #expect(harness.store.data(forKey: "build.source.\(ProjectSample.app.id)") == nil)
+        #expect(harness.spies.build.calls.first == .build(request(path: WorktreeSample.feature.path, attachDebugger: false)))
+        let note = BuildSourceMenuMapper.oneRunNote(store.oneRunSource, resolution: store.oneRunResolution, buildSource: store.sourceResolution, source: store.source, isRunning: store.isRunning, worktrees: harness.worktrees.worktrees)
+        #expect(note?.text == "Built from Worktree · feature/login (not the context)")
+    }
+
+    @Test func aRowRunOfABranchKeepsThePin() async throws {
+        harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
+        store.pin(worktreeID: WorktreeSample.feature.id)
+        harness.spies.worktrees.listResult = .success([WorktreeSample.main, WorktreeSample.feature, WorktreeSample.created])
+
+        store.run(branch: "feature/created")
+
         try await waitUntil { hasFinished }
         #expect(store.source == .worktree(WorktreeSample.feature.path))
-        #expect(harness.spies.build.calls.first == .build(request(path: WorktreeSample.feature.path, attachDebugger: false)))
+        #expect(store.oneRunSource == .branch("feature/created"))
+        #expect(harness.spies.build.calls.first == .build(request(path: WorktreeSample.created.path, attachDebugger: false)))
+    }
+
+    @Test func aRunFromTheRunBarClearsTheRowRun() async throws {
+        harness.spies.simulators.listResult = .success(SimulatorSample.shutdownOnly)
+        harness.worktrees.worktrees = [WorktreeSample.main, WorktreeSample.feature]
+        store.run(worktreeID: WorktreeSample.feature.id)
+        try await waitUntil { hasFinished }
+        harness.clearPosted()
+
+        store.run()
+
+        #expect(store.oneRunSource == nil)
+        try await waitUntil { hasFinished }
+        #expect(harness.spies.build.calls.last { if case .build = $0 { true } else { false } } == .build(request(path: WorktreeSample.main.path, attachDebugger: false)))
     }
 
     @Test func runWithAnIdentityReportsTheLaunch() async throws {
@@ -647,7 +780,7 @@ import DevHubTestSupport
     }
 
     @Test func runLastBuildOfABranchWithoutACheckoutLogsAndDoesNotStart() {
-        store.useSource(branch: "feature/ABC-123-short-title")
+        store.pin(branch: "feature/ABC-123-short-title")
 
         store.runLastBuild()
 

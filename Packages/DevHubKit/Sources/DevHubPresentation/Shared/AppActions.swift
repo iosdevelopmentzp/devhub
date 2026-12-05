@@ -187,8 +187,12 @@ final class AppActions {
         build.selectTarget(id: simulatorID)
     }
 
-    func useBuildSource(worktreeID: Worktree.ID?) {
-        build.useSource(worktreeID: worktreeID)
+    func pinBuildSource(worktreeID: Worktree.ID) {
+        build.pin(worktreeID: worktreeID)
+    }
+
+    func useContextAsBuildSource() {
+        build.useContext()
     }
 
     func launchInstalledApp(on simulator: Simulator, attachDebugger: Bool) {

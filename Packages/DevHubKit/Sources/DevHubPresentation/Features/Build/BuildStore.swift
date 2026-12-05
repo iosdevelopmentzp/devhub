@@ -7,7 +7,8 @@ import DevHubUI
 @Observable
 final class BuildStore: BuildLookup {
     private(set) var state = BuildState()
-    private(set) var source: BuildSourceChoice = .main
+    private(set) var source: BuildSourceChoice = .context
+    private(set) var oneRunSource: BuildSourceChoice?
     private(set) var schemes: [String] = []
     private(set) var manualSchemes: [String] = []
     private(set) var schemeSuggestions: [String]?
@@ -25,6 +26,7 @@ final class BuildStore: BuildLookup {
     @ObservationIgnored let config: ConfigStore
     @ObservationIgnored let session: ProjectSession
     @ObservationIgnored let worktrees: any WorktreeLookup
+    @ObservationIgnored let checkout: any CheckoutContext
     @ObservationIgnored let simulators: any SimulatorLookup
     @ObservationIgnored let identity: any IdentityLookup
     @ObservationIgnored let attacher: any XcodeAttaching
@@ -41,6 +43,7 @@ final class BuildStore: BuildLookup {
 
     private static let targetKey = "simulators.target"
     private static let runOptionsKey = "simulators.runOptions"
+    private static let pinKeyPrefix = "build.source."
 
     init(
         repository: any BuildRepository,
@@ -51,6 +54,7 @@ final class BuildStore: BuildLookup {
         config: ConfigStore,
         session: ProjectSession,
         worktrees: any WorktreeLookup,
+        checkout: any CheckoutContext,
         simulators: any SimulatorLookup,
         identity: any IdentityLookup,
         attacher: any XcodeAttaching,
@@ -68,6 +72,7 @@ final class BuildStore: BuildLookup {
         self.config = config
         self.session = session
         self.worktrees = worktrees
+        self.checkout = checkout
         self.simulators = simulators
         self.identity = identity
         self.attacher = attacher
@@ -79,6 +84,7 @@ final class BuildStore: BuildLookup {
         runOptions = store.decode([String: SimulatorRunOptions].self, forKey: Self.runOptionsKey) ?? [:]
         state.scheme = session.selectedProject.scheme
         manualSchemes = loadManualSchemes()
+        source = loadPin()
         let savedTarget = store.string(forKey: Self.targetKey)
         state.targetSimulatorID = savedTarget
         if let target = savedTarget {
@@ -88,7 +94,8 @@ final class BuildStore: BuildLookup {
             guard let self else { return }
             switch event {
             case .projectChanged:
-                source = .main
+                source = loadPin()
+                oneRunSource = nil
                 manualSchemes = loadManualSchemes()
                 schemeSuggestions = nil
                 Task { await self.refreshSchemes() }
@@ -174,24 +181,27 @@ final class BuildStore: BuildLookup {
 
     // MARK: Source
 
-    func useSource(worktreeID: Worktree.ID?) {
-        guard let worktreeID, worktrees.worktree(atPath: worktreeID)?.isMain == false else {
-            source = .main
-            saveRunOptions()
-            return
-        }
-        source = .worktree(worktreeID)
-        saveRunOptions()
+    func pin(worktreeID: Worktree.ID) {
+        setPin(choice(forCheckout: worktreeID))
     }
 
-    func useSource(branch: String) {
+    func pin(branch: String) {
+        setPin(choice(forBranch: branch))
+    }
+
+    func useContext() {
+        setPin(.context)
+    }
+
+    func choice(forCheckout path: String) -> BuildSourceChoice {
+        guard path != worktrees.mainCheckoutPath, worktrees.worktree(atPath: path)?.isMain != true else { return .main }
+        return .worktree(path)
+    }
+
+    func choice(forBranch branch: String) -> BuildSourceChoice {
         let local = BranchName(branch, remote: worktrees.gitSettings.remote).local
-        if let path = worktrees.checkoutPath(forBranch: local) {
-            useSource(worktreeID: path)
-        } else {
-            source = .branch(local)
-            saveRunOptions()
-        }
+        guard let path = worktrees.checkoutPath(forBranch: local) else { return .branch(local) }
+        return choice(forCheckout: path)
     }
 
     // MARK: Target
@@ -236,26 +246,30 @@ final class BuildStore: BuildLookup {
     }
 
     func run() {
-        run(goal: .run)
+        run(goal: .run, oneRun: nil)
+    }
+
+    func runOnce(from oneRun: BuildSourceChoice) {
+        run(goal: .run, oneRun: oneRun)
     }
 
     func buildOnly() {
-        run(goal: .build)
+        run(goal: .build, oneRun: nil)
     }
 
     func buildAndAttach() {
         guard canAttach(action: "Build & Attach") else { return }
-        run(goal: .buildAndAttach)
+        run(goal: .buildAndAttach, oneRun: nil)
     }
 
     func runLastBuild() {
         guard canUseLastBuild(action: "Run Last Build") else { return }
-        run(goal: .runLastBuild)
+        run(goal: .runLastBuild, oneRun: nil)
     }
 
     func attachLastBuild() {
         guard canUseLastBuild(action: "Attach Last Build"), canAttach(action: "Attach Last Build") else { return }
-        run(goal: .attachLastBuild)
+        run(goal: .attachLastBuild, oneRun: nil)
     }
 
     func refreshLastBuild() {
@@ -292,8 +306,9 @@ final class BuildStore: BuildLookup {
 
     // MARK: Private
 
-    private func run(goal: Goal) {
+    private func run(goal: Goal, oneRun: BuildSourceChoice?) {
         guard let simulator = target, isRunning == false else { return }
+        oneRunSource = oneRun
         if state.targetSimulatorID != simulator.id {
             state.targetSimulatorID = simulator.id
             store.set(simulator.id, forKey: Self.targetKey)
@@ -315,7 +330,7 @@ final class BuildStore: BuildLookup {
             guard let self else { return }
             var launchRecord: LaunchRecord?
             do {
-                let prepared = goal.buildsApp ? try await prepare() : currentCheckout
+                let prepared = goal.buildsApp ? try await prepare(source: oneRun ?? source) : currentCheckout
                 try Task.checkCancellation()
                 logPrepared(prepared)
                 lastSourcePath = prepared.path
@@ -366,11 +381,12 @@ final class BuildStore: BuildLookup {
         }
     }
 
-    private func prepare() async throws -> PrepareBuildCheckoutUseCase.Prepared {
+    private func prepare(source: BuildSourceChoice) async throws -> PrepareBuildCheckoutUseCase.Prepared {
         let prepared = try await prepareCheckout.execute(
             source: source,
             worktrees: worktrees.worktrees,
             mainCheckoutPath: worktrees.mainCheckoutPath,
+            contextPath: checkout.checkoutPath,
             projectName: session.selectedProject.name,
             projectPath: session.selectedProject.path,
             baseBranch: worktrees.baseBranch,
@@ -456,8 +472,22 @@ final class BuildStore: BuildLookup {
 
     private func dropMissingSource() {
         guard worktrees.worktrees.isEmpty == false, case .worktree(let path) = source, worktrees.worktrees.contains(where: { $0.path == path }) == false else { return }
-        source = .main
-        saveRunOptions()
+        setPin(.context)
+        activity.log("Build source follows the context again", detail: "The pinned worktree \((path as NSString).lastPathComponent) is gone", outcome: .info)
+    }
+
+    private var pinKey: String {
+        "\(Self.pinKeyPrefix)\(session.selectedProjectID)"
+    }
+
+    private func loadPin() -> BuildSourceChoice {
+        store.decode(BuildSourceChoice.self, forKey: pinKey) ?? .context
+    }
+
+    private func setPin(_ pin: BuildSourceChoice) {
+        guard pin != source else { return }
+        source = pin
+        store.encode(pin.isPinned ? pin : nil, forKey: pinKey)
     }
 
     private func saveRunOptions() {
@@ -467,7 +497,6 @@ final class BuildStore: BuildLookup {
             configuration: state.configuration,
             incremental: state.incremental,
             cleanInstall: state.cleanInstall,
-            source: source,
             profileID: state.profileID
         )
         guard runOptions[target] != options else { return }
@@ -500,6 +529,5 @@ final class BuildStore: BuildLookup {
         state.incremental = options.incremental
         state.cleanInstall = options.cleanInstall
         state.profileID = options.profileID
-        source = options.source
     }
 }

@@ -37,7 +37,6 @@ import Testing
         #expect(model.facts == [TagModel("main", tint: .indigo, hint: "The main checkout of the project")])
         #expect(model.commitLine == "Merge branch 'feature/login'")
         #expect(model.canDelete == false)
-        #expect(model.buildSourceIDToUse == nil)
         #expect(model.buildAndRunTint == .green)
         #expect(model.deleteTint == .red)
         #expect(model.deleteTitle == "Delete worktree dev?")
@@ -62,7 +61,6 @@ import Testing
         #expect(model.canOpen)
         #expect(model.canBuildAndRun)
         #expect(model.canUseAsBuildSource)
-        #expect(model.buildSourceIDToUse == WorktreeFixture.linked.id)
         #expect(model.deleteWarnings.isEmpty)
         #expect(model.defaultDeleteBranch == false)
     }
@@ -336,9 +334,9 @@ import Testing
         #expect(model.facts.count == 2)
         #expect(model.facts.first == TagModel(
             "build source",
-            tint: .blue,
-            systemImage: "play.fill",
-            hint: "Build & Run on the Simulators tab builds this checkout"
+            tint: .orange,
+            systemImage: "pin.fill",
+            hint: "Build & Run is pinned to this checkout, also when the active checkout changes. Unpin it here or with Use Context in the Run bar"
         ))
         #expect(model.facts.last?.tint == .secondary)
         #expect(model.facts.last?.systemImage == "internaldrive")
@@ -367,6 +365,7 @@ import Testing
         #expect(model.facts.first?.text == "active")
         #expect(model.facts.first?.tint == .blue)
         #expect(model.canMakeActive == false)
+        #expect(model.canUseAsBuildSource == false)
     }
 
     @Test func anotherCheckoutCanBeMadeActiveUnlessItsFolderIsMissing() {

@@ -32,7 +32,6 @@ struct WorktreeRowModel: Identifiable, Equatable {
     var canBuildAndRun: Bool
     var canOpen: Bool
     var canUseAsBuildSource: Bool
-    var buildSourceIDToUse: Worktree.ID?
     var buildAndRunTint: Tint
     var deleteTint: Tint
     var canDelete: Bool
@@ -82,7 +81,6 @@ struct WorktreeRowModel: Identifiable, Equatable {
         canBuildAndRun: true,
         canOpen: true,
         canUseAsBuildSource: true,
-        buildSourceIDToUse: "/Users/dev/Projects/ExampleApp/.worktrees/ABC-2600-newFeature",
         buildAndRunTint: .green,
         deleteTint: .red,
         canDelete: true,

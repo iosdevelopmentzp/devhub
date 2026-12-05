@@ -7,17 +7,26 @@ struct BuildSourceMenuModel: Equatable {
         var id: String { path }
         var path: String
         var title: String
+        var icon: String
     }
 
-    var mainTitle: String
+    var badge: CheckoutBadgeModel
+    var useContextTitle: String
+    var canUseContext: Bool
+    var pinTitle: String
+    var main: Item?
     var worktreesTitle: String
     var worktrees: [Item]
     var otherBranchTitle: String
 
     static let preview = BuildSourceMenuModel(
-        mainTitle: "Main checkout · ExampleApp",
+        badge: .preview,
+        useContextTitle: "Use Context · Main checkout · main",
+        canUseContext: true,
+        pinTitle: "Pin Another Checkout",
+        main: nil,
         worktreesTitle: "Worktrees",
-        worktrees: [Item(path:"/Users/me/ExampleApp/.worktrees/login-flow", title: "feature/login-flow")],
-        otherBranchTitle: "Other Branch…"
+        worktrees: [Item(path: "/Users/alex/example-app/.worktrees/ABC-123", title: "feature/ABC-123-short-title", icon: "pin.fill")],
+        otherBranchTitle: "Pin Other Branch…"
     )
 }

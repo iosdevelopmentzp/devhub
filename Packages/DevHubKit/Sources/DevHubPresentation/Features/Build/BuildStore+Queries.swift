@@ -113,11 +113,28 @@ extension BuildStore {
         repository.lastBuiltAppPath(projectPath: sourcePath, container: container, scheme: state.scheme, configuration: state.configuration, isPhysicalDevice: isPhysicalDevice)
     }
 
+    var pinnedWorktreeID: Worktree.ID? {
+        source.isPinned ? sourceWorktreeID : nil
+    }
+
     var sourceResolution: BuildSourceResolver.BuildSourceResolution {
+        resolution(of: source)
+    }
+
+    var contextResolution: BuildSourceResolver.BuildSourceResolution {
+        resolution(of: .context)
+    }
+
+    var oneRunResolution: BuildSourceResolver.BuildSourceResolution? {
+        oneRunSource.map(resolution(of:))
+    }
+
+    func resolution(of choice: BuildSourceChoice) -> BuildSourceResolver.BuildSourceResolution {
         BuildSourceResolver.resolve(
-            source: source,
+            source: choice,
             worktrees: worktrees.worktrees,
             mainCheckoutPath: worktrees.mainCheckoutPath,
+            contextPath: checkout.checkoutPath,
             projectName: session.selectedProject.name,
             remote: worktrees.gitSettings.remote
         )

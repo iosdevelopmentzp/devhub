@@ -307,6 +307,7 @@ final class StoreHarness {
         config: config,
         session: session,
         worktrees: worktrees,
+        checkout: workContext,
         simulators: simulators,
         identity: identity,
         attacher: ports.attacher,

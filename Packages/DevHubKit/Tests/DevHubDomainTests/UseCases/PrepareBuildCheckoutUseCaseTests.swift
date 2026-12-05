@@ -20,6 +20,17 @@ import Testing
         #expect(steps.values.isEmpty)
     }
 
+    @Test func contextSourceUsesTheActiveCheckout() async throws {
+        let (ports, spies) = Ports.spies()
+
+        let prepared = try await prepare(ports, source: .context, known: [WorktreeFixture.main, feature], context: feature.path)
+
+        #expect(prepared.path == feature.path)
+        #expect(prepared.worktreeName == "feature")
+        #expect(prepared.createdWorktree == false)
+        #expect(spies.worktrees.calls.isEmpty)
+    }
+
     @Test func worktreeSourceUsesItsPath() async throws {
         let (ports, spies) = Ports.spies()
 
@@ -233,7 +244,7 @@ import Testing
         spies.worktrees.listResult = .success(listed)
     }
 
-    private func prepare(_ ports: Ports, source: BuildSourceChoice, known: [Worktree], settings: GitSettings = .withBootstrap) async throws -> PrepareBuildCheckoutUseCase.Prepared {
+    private func prepare(_ ports: Ports, source: BuildSourceChoice, known: [Worktree], settings: GitSettings = .withBootstrap, context: String = WorktreeFixture.mainPath) async throws -> PrepareBuildCheckoutUseCase.Prepared {
         let steps = steps
         let bootstraps = bootstraps
         return try await PrepareBuildCheckoutUseCase(
@@ -243,6 +254,7 @@ import Testing
             source: source,
             worktrees: known,
             mainCheckoutPath: WorktreeFixture.mainPath,
+            contextPath: context,
             projectName: "App",
             projectPath: "/repo",
             baseBranch: "origin/dev",

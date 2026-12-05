@@ -19,12 +19,15 @@ package extension PresentationAssembly {
         if let identity {
             self.identity.setDesiredDeviceID(identity, for: simulator.id)
         }
-        if let branch {
-            build.useSource(branch: branch)
-        }
-        if lastBuild {
+        switch (branch, lastBuild) {
+        case (let branch?, true):
+            build.pin(branch: branch)
             build.runLastBuild()
-        } else {
+        case (let branch?, false):
+            build.run(branch: branch)
+        case (nil, true):
+            build.runLastBuild()
+        case (nil, false):
             build.run()
         }
         for _ in 0..<3_000 {
@@ -32,6 +35,19 @@ package extension PresentationAssembly {
             guard build.isRunning else { break }
         }
         activity.log("Debug build", detail: "Finished: \(build.state.phase)", outcome: .info)
+    }
+
+    func debugPinBuildSource(_ value: String) async {
+        await worktrees.refresh()
+        if value == "context" {
+            build.useContext()
+        } else if value == "main" {
+            build.pin(worktreeID: worktrees.mainCheckoutPath)
+        } else if worktrees.worktree(atPath: value) != nil {
+            build.pin(worktreeID: value)
+        } else {
+            build.pin(branch: value)
+        }
     }
 }
 #endif

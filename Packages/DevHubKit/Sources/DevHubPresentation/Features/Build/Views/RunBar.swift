@@ -20,6 +20,9 @@ struct RunBar: View {
         PanelCard {
             VStack(alignment: .leading, spacing: 10) {
                 options(model)
+                if let note = sourceNote {
+                    sourceNoteRow(note)
+                }
                 if editsSchemes, build.isCommandProject == false {
                     SchemeEditor(
                         model: schemeEditorModel,
@@ -110,6 +113,17 @@ struct RunBar: View {
         )
     }
 
+    private var sourceNote: BuildSourceNoteModel? {
+        BuildSourceMenuMapper.oneRunNote(
+            build.oneRunSource,
+            resolution: build.oneRunResolution,
+            buildSource: build.sourceResolution,
+            source: build.source,
+            isRunning: build.isRunning,
+            worktrees: build.worktrees.worktrees
+        )
+    }
+
     private var xcodeTag: TagModel? {
         XcodeTagMapper.tag(
             choice: xcodes.chosenDeveloperDir,
@@ -130,20 +144,34 @@ struct RunBar: View {
 
     private func options(_ model: RunBarModel) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 BuildSourceMenu()
+                    .fixedSize()
                 buildPickers
                 buildToggles
                 Spacer()
                 refreshButton(model)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                HStack(spacing: Space.s) {
                     BuildSourceMenu()
+                        .fixedSize()
                     buildPickers
                     Spacer()
                 }
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
+                    buildToggles
+                    Spacer()
+                    refreshButton(model)
+                }
+            }
+            VStack(alignment: .leading, spacing: Space.s) {
+                BuildSourceMenu()
+                HStack(spacing: Space.s) {
+                    buildPickers
+                    Spacer()
+                }
+                HStack(spacing: Space.s) {
                     buildToggles
                     Spacer()
                     refreshButton(model)
@@ -323,6 +351,21 @@ struct RunBar: View {
         .opacity(0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func sourceNoteRow(_ note: BuildSourceNoteModel) -> some View {
+        Label {
+            Text(note.text)
+                .font(Typo.meta)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        } icon: {
+            Image(systemName: "arrow.uturn.right")
+                .font(Typo.micro)
+                .foregroundStyle(Tint.orange.color)
+        }
+        .hint(note.hint)
     }
 
     private func outcomeRow(_ outcome: RunBarModel.Outcome, canShowLog: Bool) -> some View {

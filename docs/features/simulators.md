@@ -13,7 +13,7 @@ The tab has three parts, from top to bottom.
 1. **The run bar.** It shows:
    - the scheme picker and the configuration picker (`Debug`, `Release` and the configured one). A `kind: command` project shows its `build.command → run.command` line instead;
    - the button next to the scheme picker opens the scheme editor. It lists the schemes and targets from `xcodebuild -list -json` that are not in the picker yet; a click adds one. A text field adds any other name. The schemes added by you show under "Added by you" with a remove button. The list is saved per project. The picker finds only `.xcscheme` files, so a scheme that Xcode creates on the fly (a target without a shared scheme, a Swift package product) needs this editor or `xcode.schemes`;
-   - the source badge: a gray "Main checkout · <branch>", or an orange "Worktree · <name>" or "Branch · <name>", so a build that does not come from the main checkout stands out; a click opens the menu with the main checkout, the worktrees and "Other Branch…";
+   - the source badge (see [Build source](#build-source)): a gray "Context · <branch>" when ⌘R builds the active checkout of the header, or an orange "Pinned: Worktree · <branch>" with a **Use Context** button next to it; after a build from a row, a line under the options says "Built from Worktree · <branch> (not the context)";
    - the **Fast** box (incremental build) and the **Clean install** box;
    - an Xcode tag (`Xcode 26.1`) with the version of the Xcode that builds the project and runs `simctl` and `xed`. The hint names the app and where the choice comes from: Settings → Projects, `xcode.developerDir` in `.devhub/project.json`, or `xcode-select` ([Settings](settings.md));
    - the launch profile picker, when the project has `launch.profiles`. With 4 profiles or fewer it is a segmented control, with more it is a menu. A summary line shows the environment, the argument count, the defaults count and "clean install";
@@ -76,6 +76,18 @@ To boot a shut-down simulator for an uninstall, DevHub runs `xcrun simctl boot <
 | Action | What it does | Command |
 |---|---|---|
 | Remove Apps from All… | Asks for confirmation, then removes every user app from every simulator that has apps, one simulator at a time. A progress line shows the current simulator. **Stop** ends the loop after the current simulator | the same commands as "Remove all installed apps" |
+
+### Build source
+
+The run bar builds the active checkout by default: the main checkout or the worktree that the checkout chip in the header shows (ADR 023 D7). When the active checkout changes, the badge and ⌘R follow it. The badge is gray: "Context · feature/ABC-123-short-title", with a house for the main checkout and a stack for a worktree.
+
+A pin is the one exception. The menu of the badge pins another checkout: the main checkout (when a worktree is active), a worktree, or "Pin Other Branch…" (a branch without a checkout gets a worktree on the next run). The active checkout is not in the list. A pinned badge is orange: "Pinned: Worktree · feature/ABC-456", with a pin icon, and ⌘R builds the pin also when the active checkout changes. **Use Context** next to the badge, or "Use Context" at the top of the menu, removes the pin. "Pin as Build Source" in a worktree row pins that worktree; the row then has the orange tag `build source`.
+
+The pin is one value per project. It is saved and comes back after a restart, and a change of the target simulator does not change it. When the pinned worktree is removed, the run bar goes back to the context and writes a line in Recent. Sources that earlier versions saved for each simulator are not carried over: every project starts with the context.
+
+A build from a row ("Build & Run…" or "Build & Run on Target Now" in a branch, worktree or pull request row) runs once. It changes neither the active checkout nor the pin. While it runs and after it, a line under the run bar options says "Building from …" and then "Built from Worktree · feature/ABC-456 (not the context)" ("not the pinned source" when a pin is set). The next run from the run bar removes the line.
+
+So there are three ways to build another checkout: once (a row action), pinned (the badge menu), or by a change of the active checkout ("Make Active", then ⌘R).
 
 ### Build & Run
 
@@ -202,7 +214,8 @@ The header of the menu says how old the found build is ("Last build · 5 min. ag
 | Cancel | Stops the running build |
 | Show log | Writes the build output (last 20,000 lines) to `DevHub-build.log` in the temporary folder and opens it |
 | Refresh simulators | Reads the simulator list again |
-| Source badge | Gray "Main checkout · <branch>", or orange "Worktree · <name>" or "Branch · <name>". A click opens the menu: the main checkout, a worktree, or "Other Branch…". A branch with a checkout uses that checkout; a branch without one gets a worktree on the next run |
+| Source badge | Gray "Context · <branch>", or orange "Pinned: <checkout>". A click opens the menu: Use Context, the main checkout, the other worktrees, or "Pin Other Branch…". A branch with a checkout pins that checkout; a branch without one gets a worktree on the next run |
+| Use Context | Shown next to an orange badge. Removes the pin, so ⌘R builds the active checkout again |
 
 A finished build posts a macOS notification while the panel is closed ([Settings](settings.md#notifications)).
 
@@ -304,13 +317,14 @@ All keys live in the standard `UserDefaults` of the app (`KeyValueStore`).
 | Key | Value | Written by |
 |---|---|---|
 | `simulators.target` | UDID of the target simulator | `BuildStore` |
-| `simulators.runOptions` | Per simulator: scheme, configuration, Fast, Clean install, source, profile ID | `BuildStore` |
+| `simulators.runOptions` | Per simulator: scheme, configuration, Fast, Clean install, profile ID. A `source` saved by an earlier version is ignored | `BuildStore` |
+| `build.source.<project id>` | The pinned build source of the project (main checkout, worktree path or branch). No key means the context | `BuildStore` |
 | `build.manualSchemes.<project id>` | The schemes added in the scheme editor | `BuildStore` |
 | `simulators.favorites` | UDIDs of the favorite simulators, in the order of the Favorites section | `SimulatorsStore` |
 | `messaging.urls` | The last 15 deep links | `MessagingStore` |
 | `messaging.payloads` | The last 10 push payloads | `MessagingStore` |
 
-The run options belong to the simulator. A click on another row loads the scheme, configuration, boxes, source and profile of that simulator.
+The run options belong to the simulator. A click on another row loads the scheme, configuration, boxes and profile of that simulator. The build source belongs to the project, not to the simulator.
 
 ## Limits
 

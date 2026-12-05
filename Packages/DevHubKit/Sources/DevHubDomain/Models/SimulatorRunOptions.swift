@@ -5,7 +5,6 @@ package struct SimulatorRunOptions: Codable, Hashable, Sendable {
     package var configuration: String
     package var incremental: Bool
     package var cleanInstall: Bool
-    package var source: BuildSourceChoice
     package var profileID: String?
 
     package init(
@@ -13,14 +12,12 @@ package struct SimulatorRunOptions: Codable, Hashable, Sendable {
         configuration: String,
         incremental: Bool,
         cleanInstall: Bool,
-        source: BuildSourceChoice,
         profileID: String?
     ) {
         self.scheme = scheme
         self.configuration = configuration
         self.incremental = incremental
         self.cleanInstall = cleanInstall
-        self.source = source
         self.profileID = profileID
     }
 }

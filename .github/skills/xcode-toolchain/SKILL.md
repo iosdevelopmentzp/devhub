@@ -56,6 +56,18 @@ xcrun simctl launch --terminate-running-process [--wait-for-debugger] <udid> <bu
 - `kind: command` projects use `CommandRunUseCase`: boot, `build.command`, `run.command`, then the same
   `AppInstallStep` when a command printed `@devhub {"app": "<path>"}`.
 
+### Build source (ADR 023 D7)
+
+`BuildStore.source` is a `BuildSourceChoice`: `.context` (the default) builds the active checkout of `WorkContext`
+(`checkout.checkoutPath`); `.main`, `.worktree(path)` and `.branch(name)` are a pin. `BuildSourceResolver.resolve(source:
+worktrees:mainCheckoutPath:contextPath:projectName:remote:)` gives the path, the linked worktree and the label;
+`createsWorktree` is true for a branch without a checkout. The pin is one value per project under
+`build.source.<project id>` (`pin(worktreeID:)`, `pin(branch:)`, `useContext()`); `SimulatorRunOptions` holds no source,
+and an old saved source is dropped when it is decoded. `run(branch:)` and `run(worktreeID:)` build once
+(`runOnce(from:)`): the choice goes to `PrepareBuildCheckoutUseCase` for this run only and stays in `oneRunSource` for the
+"Built from … (not the context)" note of the Run bar. A removed pinned worktree gives `.context`. The badge comes from
+`CheckoutBadgeMapper.buildSource`, the menu and the note from `BuildSourceMenuMapper`.
+
 ### Run Last Build (`RunLastBuildUseCase`)
 
 No `xcodebuild`. `BuildRepository.lastBuild(projectPath:container:scheme:configuration:isPhysicalDevice:)` gives a
@@ -63,8 +75,8 @@ No `xcodebuild`. `BuildRepository.lastBuild(projectPath:container:scheme:configu
 modification date of the `.app` (the `Touch` step of `xcodebuild` sets it). No `.app` → `BuildError.noLastBuild`
 before the boot. Then `simctl boot` (simulator only) and the same `AppInstallStep` as Build & Run, so the profile,
 the ID, Clean install and Attach work the same. `BuildStore` runs it with the goals `.runLastBuild` and
-`.attachLastBuild`: no `PrepareBuildCheckoutUseCase` (no worktree, no bootstrap), and a `.branch` source without a
-checkout is refused. `BuildStore.refreshLastBuild()` fills `lastBuild` for the menu header; `RunBar` calls it in
+`.attachLastBuild`: no `PrepareBuildCheckoutUseCase` (no worktree, no bootstrap), the source is the context or the
+pin, and a `.branch` pin without a checkout is refused. `BuildStore.refreshLastBuild()` fills `lastBuild` for the menu header; `RunBar` calls it in
 `.task(id: build.lastBuildKey)` (source, scheme, configuration, target, running).
 
 ### Never do this
@@ -201,5 +213,5 @@ can lose the Accessibility permission; Settings → Doctor shows it.
 - File code over `TemporaryDirectory`: `XcodeContainerTests`, `ProductLocatorTests`, `ContainerLocatorTests`
   (`SimulatorContainerTree` in `DevHubDataTests/Support/`).
 - Pipelines over spies: `BuildAndRunUseCaseTests`, `RunLastBuildUseCaseTests`, `CommandRunUseCaseTests`, `LaunchInstalledAppUseCaseTests`.
-- A real run: `DEVHUB_BUILD_RUN=<simulator name or UDID>` with `DEVHUB_BUILD_PROFILE`, `DEVHUB_BUILD_BRANCH` and
-  `DEVHUB_LAUNCH_ID` (`build-and-run`).
+- A real run: `DEVHUB_BUILD_RUN=<simulator name or UDID>` with `DEVHUB_BUILD_PROFILE`, `DEVHUB_BUILD_BRANCH` (one run
+  of that branch) and `DEVHUB_LAUNCH_ID` (`build-and-run`); `DEVHUB_BUILD_PIN` pins the source.

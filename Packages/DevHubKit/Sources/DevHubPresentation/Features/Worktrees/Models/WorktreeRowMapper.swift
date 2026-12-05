@@ -48,8 +48,7 @@ enum WorktreeRowMapper {
             canMakeActive: isActive == false && worktree.isMissing == false,
             canBuildAndRun: worktree.isMissing == false && buildIsRunning == false,
             canOpen: worktree.isMissing == false,
-            canUseAsBuildSource: worktree.isMissing == false,
-            buildSourceIDToUse: worktree.isMain ? nil : worktree.id,
+            canUseAsBuildSource: worktree.isMissing == false && isActive == false,
             buildAndRunTint: .green,
             deleteTint: .red,
             canDelete: worktree.isMain == false && worktree.isMissing == false,
@@ -143,9 +142,9 @@ enum WorktreeRowMapper {
         if isBuildSource {
             facts.append(TagModel(
                 "build source",
-                tint: .blue,
-                systemImage: "play.fill",
-                hint: "Build & Run on the Simulators tab builds this checkout"
+                tint: .orange,
+                systemImage: "pin.fill",
+                hint: "Build & Run is pinned to this checkout, also when the active checkout changes. Unpin it here or with Use Context in the Run bar"
             ))
         }
         if worktree.isLocked {

@@ -35,6 +35,11 @@ enum DebugLaunch {
                 await assembly.debugBuildRun(target: target, profile: environment["DEVHUB_BUILD_PROFILE"], identity: environment["DEVHUB_LAUNCH_ID"], branch: environment["DEVHUB_BUILD_BRANCH"], lastBuild: environment["DEVHUB_BUILD_LAST"] == "1")
             }
         }
+        if let pin = environment["DEVHUB_BUILD_PIN"] {
+            Task {
+                await assembly.debugPinBuildSource(pin)
+            }
+        }
         if let mocks = environment["DEVHUB_MOCK"] {
             Task {
                 await assembly.debugApplyMocks(mocks)

@@ -24,6 +24,7 @@ package struct PrepareBuildCheckoutUseCase: Sendable {
         source: BuildSourceChoice,
         worktrees known: [Worktree],
         mainCheckoutPath: String,
+        contextPath: String,
         projectName: String,
         projectPath: String,
         baseBranch: String,
@@ -48,6 +49,7 @@ package struct PrepareBuildCheckoutUseCase: Sendable {
             source: source,
             worktrees: current,
             mainCheckoutPath: mainCheckoutPath,
+            contextPath: contextPath,
             projectName: projectName,
             remote: settings.remote
         ).path

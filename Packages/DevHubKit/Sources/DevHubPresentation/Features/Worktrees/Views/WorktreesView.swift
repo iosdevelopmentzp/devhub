@@ -119,7 +119,7 @@ struct WorktreesView: View {
             isBusy: worktrees.busyIDs.contains(worktree.id),
             isBootstrapping: worktrees.bootstrappingIDs.contains(worktree.id),
             isActive: worktree.path == context.checkoutPath,
-            isBuildSource: build.sourceWorktreeID == worktree.id,
+            isBuildSource: build.pinnedWorktreeID == worktree.id,
             buildIsRunning: build.isRunning,
             git: worktrees.gitSettings,
             configActions: rowActions

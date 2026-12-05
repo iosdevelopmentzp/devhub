@@ -3,13 +3,11 @@ import DevHubDomain
 
 extension BuildStore {
     func run(branch: String) {
-        useSource(branch: branch)
-        run()
+        runOnce(from: choice(forBranch: branch))
     }
 
     func run(worktreeID: Worktree.ID) {
-        useSource(worktreeID: worktreeID)
-        run()
+        runOnce(from: choice(forCheckout: worktreeID))
     }
 
     func run(on simulatorID: Simulator.ID) {
