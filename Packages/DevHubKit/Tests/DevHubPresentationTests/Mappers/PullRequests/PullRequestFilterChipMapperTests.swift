@@ -21,4 +21,9 @@ import Testing
             PullRequestFilterChipModel(kind: .onlyReady, title: "ready to merge", systemImage: "checkmark.circle"),
         ])
     }
+
+    @Test func theMenuTitleCountsTheActiveFilters() {
+        #expect(PullRequestFilterChipMapper.menuTitle(for: PullRequestFilter()) == "Filter")
+        #expect(PullRequestFilterChipMapper.menuTitle(for: PullRequestFilter(targetBranch: "dev", labels: ["bug"])) == "Filter (2)")
+    }
 }

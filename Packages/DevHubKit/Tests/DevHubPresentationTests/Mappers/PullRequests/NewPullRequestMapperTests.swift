@@ -29,6 +29,11 @@ import Testing
         #expect(NewPullRequestMapper.model(for: .preview, words: .gitHub).showsMergeOptions == false)
     }
 
+    @Test func theCardTitleUsesTheHostWord() {
+        #expect(NewPullRequestMapper.model(for: .preview, words: .gitLab).cardTitle == "New merge request")
+        #expect(NewPullRequestMapper.model(for: .preview, words: .gitHub).cardTitle == "New pull request")
+    }
+
     @Test func theButtonSaysWhenItPushes() {
         var draft = NewPullRequestDraft.preview
         #expect(NewPullRequestMapper.model(for: draft, words: .gitLab).createTitle == "Push & Create")

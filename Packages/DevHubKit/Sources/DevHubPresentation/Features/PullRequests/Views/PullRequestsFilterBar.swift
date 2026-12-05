@@ -8,8 +8,8 @@ struct PullRequestsFilterBar: View {
     let onClear: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            FlowLayout(spacing: 6) {
+        HStack(alignment: .top, spacing: Space.s) {
+            FlowLayout(spacing: Space.s - 2) {
                 ForEach(chips) { chip in
                     RemovableChip(chip.title, systemImage: chip.systemImage, removeHint: "Remove this filter") {
                         onRemove(chip.kind)
@@ -19,13 +19,12 @@ struct PullRequestsFilterBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if chips.count > 1 {
                 Button("Clear all", action: onClear)
-                    .buttonStyle(.link)
-                    .font(.caption)
+                    .buttonStyle(LinkButtonStyle(.accent))
                     .fixedSize()
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s - 2)
         .background(Theme.base)
     }
 }

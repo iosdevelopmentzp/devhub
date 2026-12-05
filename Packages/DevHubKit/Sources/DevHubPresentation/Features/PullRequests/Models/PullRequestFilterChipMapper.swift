@@ -3,6 +3,11 @@ import DevHubDomain
 
 enum PullRequestFilterChipMapper {
 
+    static func menuTitle(for filter: PullRequestFilter) -> String {
+        let count = chips(for: filter).count
+        return count == 0 ? "Filter" : "Filter (\(count))"
+    }
+
     static func chips(for filter: PullRequestFilter) -> [PullRequestFilterChipModel] {
         var chips: [PullRequestFilterChipModel] = []
         if let target = filter.targetBranch {

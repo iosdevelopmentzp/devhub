@@ -9,80 +9,80 @@ struct PullRequestFactsLine: View {
         Group {
             if isNarrow {
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        author
-                        date
-                        stats
+                    HStack(spacing: Space.xs + 1) {
+                        lead
+                        size
                     }
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.xs + 1) {
                         branches
                     }
                 }
             } else {
-                HStack(spacing: 6) {
-                    author
-                    date
+                HStack(spacing: Space.xs + 1) {
+                    lead
+                    separator
                     branches
-                    stats
+                    size
                 }
             }
         }
+        .font(Typo.meta)
         .foregroundStyle(.secondary)
+        .lineLimit(1)
     }
 
     @ViewBuilder
-    private var author: some View {
+    private var lead: some View {
+        if let stateTag = model.stateTag {
+            ModelTag(model: stateTag, isPlain: true)
+            separator
+        }
+        Text(model.reference)
+            .monospacedDigit()
+            .fixedSize()
+            .copyOnClick(model.reference, label: model.reference)
         if model.author.isEmpty == false {
-            Label(model.author, systemImage: "person.crop.circle.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(model.authorTint?.color ?? .primary)
-                .lineLimit(1)
-                .fixedSize()
+            separator
+            Text(model.author)
+                .foregroundStyle(model.authorTint?.color ?? .secondary)
+                .layoutPriority(1)
                 .hint(model.authorHint)
         }
     }
 
     @ViewBuilder
-    private var date: some View {
-        if let dateText = model.dateText {
-            Text(dateText)
-                .font(.caption2.weight(.medium))
-                .lineLimit(1)
-                .fixedSize()
-                .hint(model.dateHint)
-        }
-    }
-
-    @ViewBuilder
-    private var stats: some View {
-        if let statsText = model.statsText {
-            Text(statsText)
-                .font(.caption2.monospacedDigit())
-                .lineLimit(1)
-                .fixedSize()
+    private var size: some View {
+        if let sizeText = model.sizeText {
+            separator
+            Text(sizeText)
+                .monospacedDigit()
+                .hint(model.statsText)
         }
     }
 
     @ViewBuilder
     private var branches: some View {
         Text(model.sourceBranch)
-            .font(.caption2.monospaced())
-            .lineLimit(1)
+            .font(Typo.mono)
             .truncationMode(.middle)
             .copyOnClick(model.sourceBranch, label: model.sourceBranch)
         Image(systemName: "arrow.right")
-            .font(.system(size: 8, weight: .semibold))
+            .font(Typo.micro)
         Text(model.targetBranch)
-            .font(.caption2.monospaced())
-            .lineLimit(1)
+            .font(Typo.mono)
             .truncationMode(.middle)
             .layoutPriority(1)
             .copyOnClick(model.targetBranch, label: model.targetBranch)
     }
+
+    private var separator: some View {
+        Text("·")
+            .foregroundStyle(.tertiary)
+    }
 }
 
 #Preview {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: Space.m) {
         PullRequestFactsLine(model: .preview, isNarrow: false)
         PullRequestFactsLine(model: .preview, isNarrow: true)
     }

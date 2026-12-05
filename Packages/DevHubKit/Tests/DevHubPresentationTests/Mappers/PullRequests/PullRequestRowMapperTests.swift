@@ -27,12 +27,16 @@ import DevHubTestSupport
         #expect(model.dateText == nil)
         #expect(model.dateHint == nil)
         #expect(model.statsText == nil)
+        #expect(model.sizeText == nil)
         #expect(model.isNew == false)
+        #expect(model.avatarName == "sam")
+        #expect(model.stateTag == nil)
         #expect(model.tags == [
             TagModel("conflicts", tint: .red, systemImage: "exclamationmark.triangle.fill", hint: "GitLab cannot merge it: rebase on dev and solve the conflicts"),
-            TagModel("needs approval", tint: .orange, hint: "GitLab merge status: not_approved"),
-            TagModel("1 open thread", tint: .orange, systemImage: "bubble.left.and.bubble.right", hint: "1 of 2 threads resolved, 3 comments in all"),
         ])
+        #expect(model.facts.isEmpty)
+        #expect(model.openThreadCount == 1)
+        #expect(model.status.conversation == .loaded(PullRequestStatusConversation(commentCount: 3, openThreadCount: 1, openText: "1 open", hint: "3 comments, 1 of 2 threads open")))
         #expect(model.pipelineTag == nil)
         #expect(model.labelTags.isEmpty)
         #expect(model.webURL == request.webURL)
@@ -41,12 +45,15 @@ import DevHubTestSupport
         #expect(model.hasTags)
     }
 
-    @Test func theOpenThreadsTagReplacesTheMergeStatusTag() {
+    @Test func theStateColumnCarriesThreadsChecksAndReviewSoTheyAreNoTags() {
         let request = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, author: "me", detail: .discussionsNotResolved, comments: 9, threadCount: 3)
-        let resolved = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, author: "me", detail: .discussionsNotResolved, comments: 9)
+        let waiting = PullRequestSummaryFixture.request(iid: 8, source: "y", state: .opened, author: "me", detail: .ciStillRunning)
+        let approval = PullRequestSummaryFixture.request(iid: 9, source: "z", state: .opened, author: "me", detail: .notApproved)
 
-        #expect(map(request).tags.map(\.text) == ["3 open threads"])
-        #expect(map(resolved).tags.map(\.text) == ["open threads"])
+        #expect(map(request).tags.isEmpty)
+        #expect(map(request).status.conversation.value?.openThreadCount == 3)
+        #expect(map(waiting).tags.isEmpty)
+        #expect(map(approval).tags.isEmpty)
     }
 
     @Test func theAuthorIsHiddenInMine() {
@@ -74,10 +81,8 @@ import DevHubTestSupport
         #expect(model.pipelineURL == pipelineURL)
         #expect(model.authorTint == nil)
         #expect(model.authorHint == "Opened by sam")
-        #expect(model.tags == [
-            TagModel("needs your review", tint: .indigo, systemImage: "eye", hint: "Opened by sam, not a draft, you have not approved it"),
-            TagModel("approved by kim", tint: .green, systemImage: "checkmark.seal.fill", hint: "Approved by kim"),
-        ])
+        #expect(model.tags.isEmpty)
+        #expect(model.status.review == .loaded(PullRequestStatusMark(systemImage: "checkmark.seal.fill", tint: .green, hint: "Approved by kim")))
         #expect(model.labelTags.map(\.text) == ["feature", "tech"])
         #expect(model.labelTags.allSatisfy { $0.systemImage == "tag" && $0.hint == "Label on GitLab. Click to show only merge requests with this label" })
         #expect(model.isExpanded)
@@ -100,6 +105,7 @@ import DevHubTestSupport
         let model = map(request, isBusy: true)
 
         #expect(model.primaryActions.map(\.id) == [.approve, .merge])
+        #expect(model.prominentAction == .approve)
         #expect(model.actions.map(\.id) == [.markDraft, .rebase])
         #expect(model.mergeTitle == "Merge !7 into dev?")
         #expect(model.squashByDefault)
@@ -130,7 +136,7 @@ import DevHubTestSupport
     @Test func myApprovalIsShownAsYou() {
         let request = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, approvedBy: ["me", "kim"])
 
-        #expect(map(request).tags == [TagModel("you approved", tint: .green, systemImage: "checkmark.seal.fill", hint: "Approved by you, kim")])
+        #expect(map(request).status.review == .loaded(PullRequestStatusMark(systemImage: "checkmark.seal.fill", tint: .green, hint: "Approved by you, kim")))
     }
 
     @Test func sizeCommitsAndAge() {
@@ -148,6 +154,9 @@ import DevHubTestSupport
         let model = map(request)
 
         #expect(model.statsText == "+120 −30 · 7 files · 3 commits")
+        #expect(model.sizeText == "+120 −30 · 7 files")
+        #expect(model.status.ageText == "1h")
+        #expect(model.status.ageHint?.contains("opened ") == true)
         #expect(model.dateText?.hasPrefix("updated ") == true)
         #expect(model.dateHint?.hasPrefix("opened ") == true)
     }
@@ -170,7 +179,10 @@ import DevHubTestSupport
         let closed = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .closed, updatedAt: now, closedAt: now.addingTimeInterval(-86_400))
 
         #expect(map(request).dateText?.hasPrefix("merged by kim ") == true)
-        #expect(map(request).tags == [TagModel("merged", tint: .purple)])
+        #expect(map(request).tags.isEmpty)
+        #expect(map(request).stateTag?.text == "merged")
+        #expect(map(request).stateTag?.tint == .purple)
+        #expect(map(request).status.ageText == "1d")
         #expect(map(closed).dateText?.hasPrefix("closed ") == true)
     }
 
@@ -189,7 +201,8 @@ import DevHubTestSupport
 
         #expect(model.iconTint == Tint.gray)
         #expect(model.iconHint == "Draft")
-        #expect(model.tags == [TagModel("draft", tint: .gray, hint: "Draft: not ready for review")])
+        #expect(model.tags.isEmpty)
+        #expect(model.stateTag == TagModel("draft", tint: .gray, systemImage: "pencil.circle", hint: "Draft: not ready for review"))
     }
 
     @Test(arguments: ["unchecked", "checking"])
@@ -211,7 +224,9 @@ import DevHubTestSupport
         #expect(model.icon == icon)
         #expect(model.iconTint == tint)
         #expect(model.iconHint == hint)
-        #expect(model.tags == [TagModel(state.name, tint: tint)])
+        #expect(model.tags.isEmpty)
+        #expect(model.stateTag?.text == state.name)
+        #expect(model.stateTag?.tint == tint)
         #expect(model.canCheckOut == false)
     }
 
@@ -244,18 +259,18 @@ import DevHubTestSupport
         let dirty = map(request, local: .local, isMainCheckoutClean: false)
         let none = map(request, local: .none)
 
-        #expect(current.tags.map(\.text) == ["active"])
+        #expect(current.facts.map(\.text) == ["active"])
         #expect(current.canCreateWorktree == false)
         #expect(current.canSwitchBranch == false)
-        #expect(worktree.tags.map(\.text) == ["worktree"])
+        #expect(worktree.facts.map(\.text) == ["worktree"])
         #expect(worktree.worktreePath == "/wt/x")
         #expect(worktree.canCreateWorktree == false)
-        #expect(local.tags.map(\.text) == ["local"])
-        #expect(local.tags.map(\.tint) == [.teal])
+        #expect(local.facts.map(\.text) == ["local"])
+        #expect(local.facts.map(\.tint) == [.teal])
         #expect(local.canSwitchBranch)
         #expect(local.canCreateWorktree)
         #expect(dirty.canSwitchBranch == false)
-        #expect(none.tags.isEmpty)
+        #expect(none.facts.isEmpty)
         #expect(none.canCreateWorktree)
         #expect(none.worktreePath == nil)
     }
@@ -265,7 +280,8 @@ import DevHubTestSupport
 
         let model = map(request, local: .local)
 
-        #expect(model.tags == [TagModel("merged", tint: .purple)])
+        #expect(model.tags.isEmpty)
+        #expect(model.facts.isEmpty)
         #expect(model.canSwitchBranch == false)
         #expect(model.canCreateWorktree == false)
     }
@@ -297,11 +313,11 @@ import DevHubTestSupport
         #expect(watched.isWatched)
         #expect(watched.watchTitle == "Stop Watching")
         #expect(watched.watchIcon == "bell.slash")
-        #expect(watched.tags.contains(TagModel("watching", tint: .teal, systemImage: "bell", hint: "DevHub reports approvals, requests for changes, failed pipeline, new comments and the merge of this merge request")))
+        #expect(watched.facts.contains(TagModel("watching", tint: .teal, systemImage: "bell", hint: "DevHub reports approvals, requests for changes, failed pipeline, new comments and the merge of this merge request")))
         #expect(plain.isWatched == false)
         #expect(plain.watchTitle == "Watch")
         #expect(plain.watchIcon == "bell")
-        #expect(plain.tags.contains { $0.text == "watching" } == false)
+        #expect(plain.facts.contains { $0.text == "watching" } == false)
     }
 
     @Test func aJobOnHoldIsTaggedOnAnOpenRequest() {
@@ -344,7 +360,7 @@ import DevHubTestSupport
         let model = map(PullRequestSummaryFixture.request(iid: 7, source: "x", state: .merged), watched: [7])
 
         #expect(model.watchTitle == nil)
-        #expect(model.tags.contains { $0.text == "watching" } == false)
+        #expect(model.facts.contains { $0.text == "watching" } == false)
     }
 
     @Test func theAssignedRuleTagsOnlyRequestsForMyTeam() {
@@ -357,9 +373,95 @@ import DevHubTestSupport
         let tagged = PullRequestRowMapper.model(for: forTeam, context: context, local: .none, isBusy: false, isExpanded: false, configActions: [])
         let untagged = PullRequestRowMapper.model(for: forOthers, context: context, local: .none, isBusy: false, isExpanded: false, configActions: [])
 
-        #expect(tagged.tags.first == TagModel("needs your review", tint: .indigo, systemImage: "eye", hint: "Opened by sam, asks for a review from you or your team, you have not approved it"))
-        #expect(untagged.tags.contains { $0.text == "needs your review" } == false)
+        #expect(tagged.status.review == .loaded(PullRequestStatusMark(systemImage: "eye.fill", tint: .indigo, hint: "Needs your review. Opened by sam, asks for a review from you or your team, you have not approved it")))
+        #expect(untagged.status.review.value?.tint != .indigo)
         #expect(untagged.primaryActions.contains { $0.id == .approve } == false)
+    }
+
+    @Test func atMostTwoAttentionTagsShowAndTheRestBecomeGreyFacts() {
+        let request = PullRequestSummaryFixture.request(
+            iid: 7,
+            source: "x",
+            state: .opened,
+            author: "me",
+            hasConflicts: true,
+            updatedAt: now.addingTimeInterval(-15 * 86_400),
+            isBehindTarget: true,
+            isAutoMergeEnabled: true
+        )
+
+        let model = map(request, onHold: [7: ["approve-release"]])
+
+        #expect(model.tags.map(\.text) == ["conflicts", "on hold · approve-release"])
+        #expect(model.facts.map(\.text) == ["behind dev", "auto-merge", "stale"])
+        #expect(model.facts.map(\.tint) == [.secondary, .secondary, .secondary])
+    }
+
+    @Test(arguments: [
+        (MergeReadiness.needRebase, true, [String]()),
+        (.needRebase, false, ["needs rebase"]),
+        (.other("conflict"), false, ["conflict"]),
+        (.mergeable, false, ["ready to merge"]),
+    ])
+    func mergeStatusTagsSkipWhatAnotherTagSays(detail: MergeReadiness, isBehind: Bool, texts: [String]) {
+        let request = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, author: "me", detail: detail, isBehindTarget: isBehind)
+
+        let tags = map(request).tags.map(\.text).filter { $0.hasPrefix("behind") == false }
+
+        #expect(tags == texts)
+    }
+
+    @Test func mergeIsTheMainActionWhenThereIsNoApprove() {
+        let request = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, author: "me", detail: .mergeable)
+        let merged = PullRequestSummaryFixture.request(iid: 8, source: "y", state: .merged)
+
+        #expect(map(request).primaryActions.map(\.id).contains(.approve) == false)
+        #expect(map(request).prominentAction == .merge)
+        #expect(map(merged).prominentAction == nil)
+    }
+
+    @Test func theThreadsMenuNamesTheCountAndStartsWithTheDefaultTool() throws {
+        let request = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, threadCount: 3, resolvedThreadCount: 1)
+
+        let menu = try #require(map(request, threadsTool: .copilot).threadsMenu)
+
+        #expect(menu.entries == [
+            .launch(.copilot, title: "Fix 2 Threads with Copilot CLI"),
+            .launch(.claude, title: "Fix 2 Threads with Claude Code"),
+            .checkFirst,
+        ])
+        #expect(menu.request == nil)
+        #expect(menu.summary == request)
+        #expect(map(request).openThreadCount == 2)
+        #expect(map(request).canFixThreads)
+    }
+
+    @Test func loadedThreadsGiveTheLaunchRequestAndTheirCount() throws {
+        let request = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, threadCount: 5, resolvedThreadCount: 1)
+        let thread = ReviewThread(id: "t1", noteID: 1, author: "alex", body: "Rename this", filePath: "App.swift", line: 3, isOnOldLine: false, replies: [])
+
+        let menu = try #require(map(request, details: [7: PullRequestDetails(description: "", threads: [thread])]).threadsMenu)
+
+        #expect(menu.entries.first == .launch(.claude, title: "Fix 1 Thread with Claude Code"))
+        #expect(menu.request?.touchpoint == .reviewThreads)
+        #expect(menu.request?.count == 1)
+        #expect(menu.request?.checkout == .branch("x"))
+    }
+
+    @Test func noThreadsMenuWithoutOpenThreadsOnAClosedRequestOrWhenTheTouchpointIsOff() {
+        let resolved = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, threadCount: 2, resolvedThreadCount: 2)
+        let merged = PullRequestSummaryFixture.request(iid: 8, source: "y", state: .merged, threadCount: 2)
+        let open = PullRequestSummaryFixture.request(iid: 9, source: "z", state: .opened, threadCount: 2)
+
+        #expect(map(resolved).threadsMenu == nil)
+        #expect(map(merged).threadsMenu == nil)
+        #expect(map(open, threadsTool: nil).threadsMenu == nil)
+        #expect(map(open, threadsTool: nil).canFixThreads)
+    }
+
+    @Test func thePreviewHasTheSampleStateColumn() {
+        #expect(PullRequestRowModel.preview.status == .preview)
+        #expect(PullRequestRowModel.preview.tags.count <= PullRequestRowMapper.maxAttentionTags)
     }
 
     private func map(
@@ -374,11 +476,16 @@ import DevHubTestSupport
         configActions: [ConfigActionItemModel] = [],
         watched: Set<Int> = [],
         subscriptionChanges: [Int: Bool] = [:],
-        onHold: [Int: [String]] = [:]
+        onHold: [Int: [String]] = [:],
+        details: [Int: PullRequestDetails] = [:],
+        threadsTool: AIProvider? = .claude
     ) -> PullRequestRowModel {
-        PullRequestRowMapper.model(
+        var context = PullRequestRowContext(username: username, scope: scope, seenAt: seenAt, now: now, isMainCheckoutClean: isMainCheckoutClean, ticket: .linking("https://jira.example.com/browse/{key}"), words: .gitLab, staleDays: 14, hiddenFiles: [], watchedIDs: watched, subscriptionChanges: subscriptionChanges, onHoldJobs: onHold)
+        context.details = details
+        context.reviewThreadsTool = threadsTool
+        return PullRequestRowMapper.model(
             for: request,
-            context: PullRequestRowContext(username: username, scope: scope, seenAt: seenAt, now: now, isMainCheckoutClean: isMainCheckoutClean, ticket: .linking("https://jira.example.com/browse/{key}"), words: .gitLab, staleDays: 14, hiddenFiles: [], watchedIDs: watched, subscriptionChanges: subscriptionChanges, onHoldJobs: onHold),
+            context: context,
             local: local,
             isBusy: isBusy,
             isExpanded: isExpanded,

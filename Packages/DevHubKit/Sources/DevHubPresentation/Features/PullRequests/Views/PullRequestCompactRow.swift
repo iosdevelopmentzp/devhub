@@ -10,48 +10,51 @@ struct PullRequestCompactRow: View {
     let isSelected: Bool
     let onToggle: () -> Void
 
+    private static let avatarSide: CGFloat = 18
+    static let textInset: CGFloat = avatarSide + Space.s
+    private static let stripeWidth: CGFloat = 3
+
     var body: some View {
-        RowContainer(verticalPadding: 6, isHighlighted: isSelected) { _ in
-            HStack(spacing: 8) {
-                Image(systemName: model.icon)
-                    .foregroundStyle(model.iconTint.color)
-                    .frame(width: 16)
-                    .hint(model.iconHint)
-                if model.isNew {
-                    StatusDot(color: Tint.blue.color)
-                        .hint("Updated since your last visit")
+        RowContainer(verticalPadding: Space.xs + 2, isHighlighted: isSelected) { _ in
+            HStack(spacing: Space.s) {
+                Avatar(name: model.avatarName, size: Self.avatarSide)
+                if let stateTag = model.stateTag {
+                    ModelTag(model: stateTag, isPlain: true)
                 }
+                Text(model.title)
+                    .font(Typo.rowTitle)
+                    .lineLimit(1)
+                    .hintWhenTruncated(model.title)
                 Text(model.reference)
-                    .font(.callout.monospacedDigit())
+                    .font(Typo.meta.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .fixedSize()
                     .copyOnClick(model.reference, label: model.reference)
-                Text(model.title)
-                    .font(.callout)
-                    .lineLimit(1)
-                    .hintWhenTruncated(model.title)
-                Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    ForEach(model.signals, id: \.self) { signal in
-                        ModelTag(model: signal, isPlain: true)
-                    }
+                Spacer(minLength: Space.s)
+                ForEach(model.signals, id: \.self) { signal in
+                    ModelTag(model: signal, isPlain: true)
                 }
                 if model.author.isEmpty == false {
                     Text(model.author)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(model.authorTint?.color ?? .secondary)
                         .lineLimit(1)
                         .fixedSize()
                 }
-                if let dateText = model.dateText {
-                    Text(dateText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                }
+                PullRequestStatusColumn(model: model.status, pipelineURL: model.pipelineURL)
             }
             .contentShape(Rectangle())
             .onTapGesture(perform: onToggle)
+        }
+        .overlay(alignment: .leading) {
+            if model.isNew {
+                RoundedRectangle(cornerRadius: Self.stripeWidth / 2, style: .continuous)
+                    .fill(Color.accentColor)
+                    .frame(width: Self.stripeWidth)
+                    .padding(.vertical, Space.xs)
+                    .padding(.leading, 2)
+                    .hint("Updated since your last visit")
+            }
         }
         .contextMenu {
             Button(words.openTitle, systemImage: "globe") { appActions.open(model.webURL) }

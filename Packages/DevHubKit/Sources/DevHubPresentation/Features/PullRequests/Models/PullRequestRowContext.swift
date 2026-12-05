@@ -25,6 +25,8 @@ struct PullRequestRowContext {
     var explanations: [Int: String] = [:]
     var explainingIDs: Set<Int> = []
     var aiProvider = AIProvider.claude
+    var details: [Int: PullRequestDetails] = [:]
+    var reviewThreadsTool: AIProvider? = .claude
 
     var reviewer: ReviewerIdentity? {
         username.map { ReviewerIdentity(username: $0, teams: reviewTeams, rule: reviewQueue) }

@@ -24,4 +24,21 @@ import Testing
         #expect(PullRequestsLayout.fraction(forListWidth: 100, in: 1000) == 0.32)
         #expect(PullRequestsLayout.fraction(forListWidth: 900, in: 1000) == 0.56)
     }
+
+    @Test(arguments: [
+        (CGFloat(720), Int?.none, PullRequestsPageMode.list),
+        (720, 1842, .page(1842)),
+        (640, 1842, .page(1842)),
+        (1200, 1842, .split(listWidth: 504)),
+        (1200, nil, .split(listWidth: 504)),
+    ])
+    func theModeComesFromTheWidthAndTheOpenRequest(width: CGFloat, expandedID: Int?, mode: PullRequestsPageMode) {
+        #expect(PullRequestsLayout.mode(forWidth: width, listFraction: 0.42, expandedID: expandedID) == mode)
+    }
+
+    @Test func onlyThePageModeHasAPage() {
+        #expect(PullRequestsPageMode.page(7).pageID == 7)
+        #expect(PullRequestsPageMode.list.pageID == nil)
+        #expect(PullRequestsPageMode.split(listWidth: 400).pageID == nil)
+    }
 }

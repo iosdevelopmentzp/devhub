@@ -22,6 +22,7 @@ enum NewPullRequestMapper {
         let isBusy = draft.isLoading || draft.isCreating
         return NewPullRequestFormModel(
             heading: "New \(words.request) from \(draft.sourceBranch)",
+            cardTitle: "New \(words.request)",
             createTitle: draft.pushPlan == .none ? "Create" : "Push & Create",
             createHint: createHint(draft, words: words),
             canCreate: isBusy == false && draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false && draft.targetBranch.isEmpty == false,

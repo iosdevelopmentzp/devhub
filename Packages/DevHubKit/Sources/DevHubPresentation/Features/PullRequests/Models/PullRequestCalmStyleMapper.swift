@@ -8,6 +8,7 @@ enum PullRequestCalmStyleMapper {
         var calm = model
         calm.usesPlainTags = true
         calm.tags = model.tags.map(quiet)
+        calm.facts = model.facts.map(quiet)
         calm.labelTags = model.labelTags.map(quiet)
         if let ticket = model.ticket, model.title.contains(ticket.key) {
             calm.ticket = nil

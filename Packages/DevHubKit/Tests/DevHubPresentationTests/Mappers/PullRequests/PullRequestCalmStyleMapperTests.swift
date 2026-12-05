@@ -22,6 +22,18 @@ import Testing
         #expect(calm.tags.map(\.systemImage) == model.tags.map(\.systemImage))
     }
 
+    @Test func factsTurnGreyToo() {
+        var model = PullRequestRowModel.preview
+        model.facts = [
+            TagModel("worktree", tint: .teal, systemImage: "folder"),
+            TagModel("conflicts", tint: .red),
+        ]
+
+        let calm = PullRequestCalmStyleMapper.calm(model)
+
+        #expect(calm.facts.map(\.tint) == [.secondary, .red])
+    }
+
     @Test func theTicketChipGoesWhenTheTitleHasTheKey() {
         var model = PullRequestRowModel.preview
         model.title = "ABC-2324: Paid call payment"
@@ -38,6 +50,7 @@ import Testing
         let calm = PullRequestCalmStyleMapper.calm(model)
 
         #expect(calm.pipelineTag == model.pipelineTag)
+        #expect(calm.status == model.status)
         #expect(calm.statsText == model.statsText)
         #expect(calm.primaryActions == model.primaryActions)
         #expect(calm.labelTags.map(\.text) == model.labelTags.map(\.text))

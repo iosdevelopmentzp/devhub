@@ -9,103 +9,86 @@ struct PullRequestsToolbar: View {
     @Environment(\.codeHostWords) private var words
 
     let count: Int
-
-    private static let newButtonMaxWidth: CGFloat = 220
+    let fit: PullRequestsToolbarFit
 
     var body: some View {
-        ToolbarBar(controlSize: .regular) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    filters
-                    options
-                    Spacer()
-                    TabSearchField()
-                    status
+        Group {
+            if fit.hasActionRow {
+                ScreenToolbar {
+                    leading
+                } trailing: {
+                    trailing
+                } actions: {
+                    newButton
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        filters
-                        Spacer()
-                        status
-                    }
-                    HStack(spacing: 8) {
-                        options
-                        Spacer()
-                        TabSearchField()
-                    }
+            } else {
+                ScreenToolbar {
+                    leading
+                } trailing: {
+                    trailing
+                    newButton
                 }
             }
         }
     }
 
     @ViewBuilder
-    private var filters: some View {
+    private var leading: some View {
         @Bindable var pullRequests = pullRequests
-        Picker("Scope", selection: $pullRequests.scope) {
-            ForEach(PullRequestScope.allCases, id: \.self) { scope in
-                Text(scope.title).tag(scope)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        SegmentedTabs(
+            selection: $pullRequests.scope,
+            items: PullRequestScope.allCases.map { SegmentedTabItem(id: $0, title: $0.title) },
+            style: .track
+        )
         .fixedSize()
         .hint("Mine: you opened them. To review: open, not draft, by other people, not approved by you. Assigned: assigned to you. All: every \(words.request) of the project.")
-        Picker("State", selection: $pullRequests.stateFilter) {
-            ForEach(PullRequestStateFilter.allCases, id: \.self) { state in
-                Text(state.title).tag(state)
-            }
-        }
-        .labelsHidden()
-        .fixedSize()
-        .disabled(pullRequests.scope == .reviewing)
-    }
-
-    @ViewBuilder
-    private var options: some View {
-        @Bindable var pullRequests = pullRequests
-        PullRequestsFilterMenu()
-        PullRequestsSubscriptionMenu()
         Menu {
-            Picker("View", selection: $pullRequests.listStyle) {
-                ForEach(PullRequestListStyle.allCases, id: \.self) { style in
-                    Text(style.title).tag(style)
+            Picker("State", selection: $pullRequests.stateFilter) {
+                ForEach(PullRequestStateFilter.allCases, id: \.self) { state in
+                    Text(state.title).tag(state)
                 }
             }
             .pickerStyle(.inline)
+            .labelsHidden()
         } label: {
-            Label(pullRequests.listStyle.title, systemImage: "list.bullet.rectangle")
+            Text(pullRequests.query.state.title)
         }
         .fixedSize()
-        .hint("How the list looks. \(PullRequestListStyle.allCases.map { "\($0.title): \($0.hint)." }.joined(separator: " "))")
-        Button {
-            guard let branch = context.currentBranch else { return }
-            appActions.startPullRequest(branch: branch, origin: .pullRequests)
-        } label: {
-            Label {
-                Text(context.currentBranch.map { "New from \($0)…" } ?? "New…")
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            } icon: {
-                Image(systemName: "plus")
-            }
-            .frame(maxWidth: Self.newButtonMaxWidth)
-        }
-        .disabled(context.currentBranch == nil)
-        .hint("New \(words.request) from the branch of the active checkout\(context.currentBranch.map { ": \($0)" } ?? "")")
+        .disabled(pullRequests.scope == .reviewing)
+        .hint(pullRequests.scope == .reviewing ? "To review shows only open \(words.requests)" : "Show open, merged, closed or all \(words.requests)")
+        PullRequestsFilterMenu(showsLabel: fit.showsMenuLabels)
+        PullRequestsToolbarViewMenu(showsLabel: fit.showsMenuLabels)
     }
 
     @ViewBuilder
-    private var status: some View {
-        if pullRequests.isLoading {
-            ProgressView()
-                .controlSize(.mini)
-        }
-        Text(CountText.invariant(count, words.requests))
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .fixedSize()
+    private var trailing: some View {
+        CountBadge(count)
+            .hint(CountText.invariant(count, words.requests))
+        TabSearchField()
         IconButton(systemImage: "arrow.clockwise", help: "Read the \(words.requests) again") {
             Task { await pullRequests.refresh() }
         }
     }
+
+    private var newButton: some View {
+        Button {
+            guard let branch = context.currentBranch else { return }
+            appActions.startPullRequest(branch: branch, origin: .pullRequests)
+        } label: {
+            Label("New…", systemImage: "plus")
+        }
+        .fixedSize()
+        .disabled(context.currentBranch == nil)
+        .hint("New \(words.request) from the branch of the active checkout\(context.currentBranch.map { ": \($0)" } ?? "")")
+    }
+}
+
+#Preview {
+    VStack(spacing: 0) {
+        ForEach([900.0, 720, 640], id: \.self) { width in
+            PullRequestsToolbar(count: 4, fit: .fit(forWidth: width))
+                .frame(width: width)
+        }
+    }
+    .previewEnvironment()
 }

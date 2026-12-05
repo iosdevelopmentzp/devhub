@@ -36,10 +36,10 @@ struct MergeConfirmation: View {
         ) {
             Toggle("Squash", isOn: $squash)
                 .toggleStyle(.checkbox)
-                .font(.caption)
+                .font(Typo.meta)
             Toggle("Delete source branch", isOn: $removeSourceBranch)
                 .toggleStyle(.checkbox)
-                .font(.caption)
+                .font(Typo.meta)
         }
     }
 }

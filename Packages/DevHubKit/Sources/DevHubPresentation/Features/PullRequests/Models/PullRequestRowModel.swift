@@ -10,6 +10,8 @@ struct PullRequestRowModel: Identifiable, Equatable {
     var iconTint: Tint
     var iconHint: String
     var isNew: Bool
+    var avatarName: String
+    var stateTag: TagModel?
     var ticket: TicketModel?
     var linkText: String
     var author: String
@@ -20,7 +22,10 @@ struct PullRequestRowModel: Identifiable, Equatable {
     var dateText: String?
     var dateHint: String?
     var statsText: String?
+    var sizeText: String?
+    var status: PullRequestStatusColumnModel
     var tags: [TagModel]
+    var facts: [TagModel]
     var pipelineTag: TagModel?
     var pipelineURL: URL?
     var labelTags: [TagModel]
@@ -31,6 +36,8 @@ struct PullRequestRowModel: Identifiable, Equatable {
     var canSwitchBranch: Bool
     var worktreePath: String?
     var canFixThreads: Bool
+    var openThreadCount: Int
+    var threadsMenu: PullRequestRowThreadsMenu?
     var isWatched: Bool
     var watchTitle: String?
     var watchIcon: String
@@ -38,6 +45,7 @@ struct PullRequestRowModel: Identifiable, Equatable {
     var subscriptionIcon: String
     var subscribes: Bool
     var primaryActions: [PullRequestActionModel]
+    var prominentAction: PullRequestActionModel.Kind?
     var actions: [PullRequestActionModel]
     var mergeTitle: String
     var autoMergeTitle: String
@@ -48,7 +56,11 @@ struct PullRequestRowModel: Identifiable, Equatable {
     var configActions: [ConfigActionItemModel]
 
     var hasTags: Bool {
-        ticket != nil || pipelineTag != nil || tags.isEmpty == false || labelTags.isEmpty == false
+        pipelineTag != nil || hasTagLine
+    }
+
+    var hasTagLine: Bool {
+        ticket != nil || tags.isEmpty == false || facts.isEmpty == false || labelTags.isEmpty == false
     }
 
     static let preview = PullRequestRowModel(
@@ -59,6 +71,8 @@ struct PullRequestRowModel: Identifiable, Equatable {
         iconTint: .blue,
         iconHint: "Open",
         isNew: true,
+        avatarName: "sam",
+        stateTag: nil,
         ticket: .preview,
         linkText: "!1842 ABC-2324: Paid call payment\nhttps://gitlab.com/example/app/-/merge_requests/1842",
         author: "sam",
@@ -69,10 +83,13 @@ struct PullRequestRowModel: Identifiable, Equatable {
         dateText: "updated 12 min ago",
         dateHint: "opened 5 days ago",
         statsText: "+120 −30 · 7 files · 3 commits",
+        sizeText: "+120 −30 · 7 files",
+        status: .preview,
         tags: [
-            TagModel("needs approval", tint: .orange, hint: "GitLab merge status: not_approved"),
-            TagModel("2 open threads", tint: .orange, systemImage: "bubble.left.and.bubble.right"),
+            TagModel("on hold · approve-release", tint: .orange, systemImage: "hand.raised"),
+            TagModel("behind dev", tint: .orange, systemImage: "arrow.down"),
         ],
+        facts: [TagModel("worktree", tint: .teal, systemImage: "folder", hint: "The source branch has a worktree")],
         pipelineTag: .icon("checkmark.circle.fill", tint: .green, hint: "Pipeline passed 1 hr. ago. Click to open it."),
         pipelineURL: nil,
         labelTags: [TagModel("feature", tint: .secondary, systemImage: "tag", hint: "Label on GitLab. Click to show only merge requests with this label")],
@@ -83,6 +100,8 @@ struct PullRequestRowModel: Identifiable, Equatable {
         canSwitchBranch: true,
         worktreePath: nil,
         canFixThreads: true,
+        openThreadCount: 2,
+        threadsMenu: nil,
         isWatched: false,
         watchTitle: "Watch",
         watchIcon: "bell",
@@ -90,6 +109,7 @@ struct PullRequestRowModel: Identifiable, Equatable {
         subscriptionIcon: "speaker.slash",
         subscribes: false,
         primaryActions: [.preview],
+        prominentAction: PullRequestActionModel.preview.id,
         actions: [PullRequestActionModel(id: .markDraft, title: "Mark as Draft", systemImage: "pencil.circle", hint: "Add the Draft mark")],
         mergeTitle: "Merge !1842 into dev?",
         autoMergeTitle: "Merge !1842 into dev when the pipeline passes?",

@@ -7,7 +7,6 @@ struct PullRequestRow: View {
     @Environment(\.codeHostWords) private var words
 
     let model: PullRequestRowModel
-    let details: PullRequestDetailsModel?
     let isSelected: Bool
     let isNarrow: Bool
     let isPickingLaunch: Bool
@@ -20,107 +19,85 @@ struct PullRequestRow: View {
     let onLabel: ((String) -> Void)?
 
     @State private var confirmingMerge: PullRequestActionModel.Kind?
+    @State private var isCheckingThreads = false
+
+    static let avatarSide: CGFloat = 24
+    static let avatarSpacing: CGFloat = Space.s + 2
+    static let textInset: CGFloat = avatarSide + avatarSpacing
+    private static let lineSpacing: CGFloat = 3
+    private static let stripeWidth: CGFloat = 3
 
     var body: some View {
         RowContainer(verticalPadding: 7, isHighlighted: isSelected) { isHovered in
-            row(isHovered: isHovered)
-        }
-        .contextMenu { menu }
-        .animation(.snappy(duration: 0.18), value: confirmingMerge)
-    }
-
-    private func row(isHovered: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            summary(isHovered: isHovered)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: onToggle)
-            if details != nil {
-                PullRequestActionBar(
-                    model: model,
-                    isPickingLaunch: isPickingLaunch,
-                    onRequestLaunch: onRequestLaunch,
-                    onCancelLaunch: onCancelLaunch,
-                    onAction: onAction,
-                    onMerge: onMerge,
-                    onFixThreads: detailActions.fixThreads,
-                    onConfigAction: detailActions.runConfigAction
-                )
-                .padding(.leading, 26)
-            } else {
+            VStack(alignment: .leading, spacing: Space.s) {
+                summary(isHovered: isHovered)
                 if let kind = confirmingMerge {
                     MergeConfirmation(kind: kind, model: model, onCancel: { confirmingMerge = nil }) { kind, squash, remove in
                         confirmingMerge = nil
                         onMerge(kind, squash, remove)
                     }
-                    .padding(.leading, 26)
+                    .padding(.leading, Self.textInset)
                 }
                 if isPickingLaunch {
                     LaunchPicker(subject: model.sourceBranch, onCancel: onCancelLaunch, onRun: { appActions.buildAndRun(branch: remoteBranch, on: $0) })
-                        .padding(.leading, 26)
+                        .padding(.leading, Self.textInset)
                 }
             }
-            if let details {
-                PullRequestDetailsView(model: details, actions: detailActions)
-                    .padding(.leading, 26)
+        }
+        .overlay(alignment: .leading) {
+            if model.isNew {
+                newStripe
             }
         }
+        .contextMenu { menu }
+        .popover(isPresented: $isCheckingThreads, arrowEdge: .bottom) {
+            if let threads = model.threadsMenu {
+                PullRequestRowThreadsCard(menu: threads, onClose: { isCheckingThreads = false })
+            }
+        }
+        .animation(Motion.fold, value: confirmingMerge)
     }
 
     private func summary(isHovered: Bool) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: model.isExpanded && isSelected == false ? "chevron.down" : "chevron.right")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 10)
-                .padding(.top, 4)
-            Image(systemName: model.icon)
-                .foregroundStyle(model.iconTint.color)
-                .frame(width: 16)
-                .padding(.top, 2)
-                .hint(model.iconHint)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    if model.isNew {
-                        StatusDot(color: Tint.blue.color)
-                            .hint("Updated since your last visit")
-                    }
-                    Text(model.reference)
-                        .font(.callout.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .copyOnClick(model.reference, label: model.reference)
-                    Text(model.title)
-                        .font(.callout.weight(.semibold))
-                        .lineLimit(1)
-                        .hintWhenTruncated(model.title)
-                }
+        HStack(alignment: .top, spacing: Self.avatarSpacing) {
+            Avatar(name: model.avatarName, size: Self.avatarSide)
+                .hint(model.authorHint)
+            VStack(alignment: .leading, spacing: Self.lineSpacing) {
+                Text(model.title)
+                    .font(Typo.rowTitle)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .hintWhenTruncated(model.title)
                 PullRequestFactsLine(model: model, isNarrow: isNarrow)
-                if model.hasTags {
+                if model.hasTagLine {
                     PullRequestTagsFlow(model: model, onLabel: onLabel)
+                        .padding(.top, 2)
                 }
             }
-            Spacer(minLength: 4)
-            if isNarrow == false, details == nil {
-                actions(isHovered: isHovered)
-            } else if model.isBusy {
-                ProgressView()
-                    .controlSize(.small)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            PullRequestStatusColumn(model: model.status, pipelineURL: model.pipelineURL)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onToggle)
+        .overlay(alignment: .topTrailing) {
+            trailing(isHovered: isHovered)
+                .padding(.trailing, PullRequestStatusColumn.width + Self.avatarSpacing)
         }
     }
 
     @ViewBuilder
-    private func actions(isHovered: Bool) -> some View {
+    private func trailing(isHovered: Bool) -> some View {
         if model.isBusy {
             ProgressView()
                 .controlSize(.small)
-                .frame(width: 24, height: 24)
-        } else {
-            hoverActions(isHovered: isHovered)
+                .frame(width: IconButton.side, height: IconButton.side)
+        } else if isNarrow == false {
+            hoverActions(isVisible: isHovered && confirmingMerge == nil && isPickingLaunch == false)
         }
     }
 
-    private func hoverActions(isHovered: Bool) -> some View {
-        HoverActions(isVisible: isHovered, count: model.primaryActions.count + 4, spacing: 2) {
+    private func hoverActions(isVisible: Bool) -> some View {
+        HStack(spacing: 2) {
             ForEach(model.primaryActions) { action in
                 IconButton(systemImage: action.systemImage, help: action.hint, tint: action.tint?.color ?? .primary) {
                     perform(action.id)
@@ -145,9 +122,27 @@ struct PullRequestRow: View {
             }
             .disabled(model.webURL == nil)
             OverflowMenu {
-                PullRequestMenuItems(model: model, actions: model.actions, onPerform: perform, onFixThreads: detailActions.fixThreads, onConfigAction: detailActions.runConfigAction)
+                menuItems
             }
         }
+        .padding(.leading, Space.s)
+        .background(isSelected ? Theme.accentSoft : Theme.hover)
+        .background(Theme.surface)
+        .opacity(isVisible ? 1 : 0)
+        .allowsHitTesting(isVisible)
+    }
+
+    private var newStripe: some View {
+        RoundedRectangle(cornerRadius: Self.stripeWidth / 2, style: .continuous)
+            .fill(Color.accentColor)
+            .frame(width: Self.stripeWidth)
+            .padding(.vertical, Space.s)
+            .padding(.leading, 2)
+            .hint("Updated since your last visit")
+    }
+
+    private var menuItems: some View {
+        PullRequestMenuItems(model: model, actions: model.actions, onPerform: perform, onFixThreads: detailActions.fixThreads, onCheckThreads: { isCheckingThreads = true }, onConfigAction: detailActions.runConfigAction)
     }
 
     private func perform(_ kind: PullRequestActionModel.Kind) {
@@ -178,7 +173,7 @@ struct PullRequestRow: View {
         Button("Create Worktree", systemImage: "plus.rectangle.on.folder") { appActions.createWorktree(branch: remoteBranch) }
             .disabled(model.canCreateWorktree == false)
         Divider()
-        PullRequestMenuItems(model: model, actions: model.actions, onPerform: perform, onFixThreads: detailActions.fixThreads, onConfigAction: detailActions.runConfigAction)
+        menuItems
     }
 
     private var remoteBranch: String {
@@ -187,6 +182,6 @@ struct PullRequestRow: View {
 }
 
 #Preview {
-    PullRequestRow(model: .preview, details: .preview, isSelected: false, isNarrow: false, isPickingLaunch: false, detailActions: .preview, onToggle: {}, onRequestLaunch: {}, onCancelLaunch: {}, onAction: { _ in }, onMerge: { _, _, _ in }, onLabel: { _ in })
+    PullRequestRow(model: .preview, isSelected: false, isNarrow: false, isPickingLaunch: false, detailActions: .preview, onToggle: {}, onRequestLaunch: {}, onCancelLaunch: {}, onAction: { _ in }, onMerge: { _, _, _ in }, onLabel: { _ in })
         .previewEnvironment()
 }

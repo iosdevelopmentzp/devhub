@@ -11,6 +11,8 @@ enum PullRequestRowMapper {
         let isWatched = context.watchedIDs.contains(request.iid)
         let isSubscribed = PullRequestSubscriptionPolicy.isSubscribed(request, changes: context.subscriptionChanges)
         let canSubscribe = isSubscribed != nil && PullRequestSubscriptionPolicy.canChange(request, username: username)
+        let primary = PullRequestActionMapper.primary(for: request, reviewer: context.reviewer, words: words)
+        let attention = attentionTags(request, context: context)
         return PullRequestRowModel(
             id: request.id,
             reference: words.reference(request.iid),
@@ -19,6 +21,8 @@ enum PullRequestRowMapper {
             iconTint: tint(request),
             iconHint: stateTitle(request),
             isNew: PullRequestAgePolicy.isNew(request, seenAt: context.seenAt),
+            avatarName: request.author,
+            stateTag: stateTag(request),
             ticket: TicketMapper.model(for: [request.title, request.sourceBranch], ticket: context.ticket),
             linkText: RequestLinkText.pullRequest(request, words: words),
             author: context.scope == .mine ? "" : request.author,
@@ -29,7 +33,10 @@ enum PullRequestRowMapper {
             dateText: dateText(request),
             dateHint: request.createdAt.map { "opened \($0.relativeDescription)" },
             statsText: statsText(request),
-            tags: (isOpen ? [PullRequestLocalStateMapper.tag(for: local)].compactMap { $0 } : []) + tags(request, context: context),
+            sizeText: sizeText(request),
+            status: PullRequestStatusMapper.column(for: request, context: context),
+            tags: Array(attention.prefix(maxAttentionTags)),
+            facts: facts(request, local: local, context: context) + attention.dropFirst(maxAttentionTags).map(PullRequestCalmStyleMapper.quiet),
             pipelineTag: request.pipeline.map { PullRequestTagMapper.compactPipelineTag($0, words: words) },
             pipelineURL: request.pipeline?.webURL,
             labelTags: request.labels.map { TagModel($0, tint: .secondary, systemImage: "tag", hint: "Label on \(words.name). Click to show only \(words.requests) with this label") },
@@ -40,13 +47,16 @@ enum PullRequestRowMapper {
             canSwitchBranch: isOpen && local == .local && context.isMainCheckoutClean,
             worktreePath: PullRequestLocalStateMapper.checkoutPath(of: local),
             canFixThreads: isOpen && request.openThreadCount > 0,
+            openThreadCount: isOpen ? request.openThreadCount : 0,
+            threadsMenu: PullRequestRowThreadsMenuMapper.menu(for: request, threads: context.details[request.iid]?.threads, tool: context.reviewThreadsTool, words: words),
             isWatched: isWatched,
             watchTitle: isOpen ? (isWatched ? "Stop Watching" : "Watch") : nil,
             watchIcon: isWatched ? "bell.slash" : "bell",
             subscriptionTitle: canSubscribe ? (isSubscribed == true ? "Unsubscribe on \(words.hostTitle)" : "Subscribe on \(words.hostTitle)") : nil,
             subscriptionIcon: isSubscribed == true ? "speaker.slash" : "speaker.wave.2",
             subscribes: isSubscribed != true,
-            primaryActions: PullRequestActionMapper.primary(for: request, reviewer: context.reviewer, words: words),
+            primaryActions: primary,
+            prominentAction: prominentAction(in: primary),
             actions: PullRequestActionMapper.overflow(for: request, reviewer: context.reviewer, words: words),
             mergeTitle: "Merge \(words.reference(request.iid)) into \(request.targetBranch)?",
             autoMergeTitle: "Merge \(words.reference(request.iid)) into \(request.targetBranch) when \(words.checksPass)?",
@@ -58,6 +68,14 @@ enum PullRequestRowMapper {
         )
     }
 
+    static let maxAttentionTags = 2
+
+    static func prominentAction(in actions: [PullRequestActionModel]) -> PullRequestActionModel.Kind? {
+        let kinds = actions.map(\.id)
+        if kinds.contains(.approve) { return .approve }
+        return kinds.contains(.merge) ? .merge : nil
+    }
+
     static func reviewHint(_ request: PullRequestSummary, rule: ReviewQueueRule) -> String {
         switch rule {
         case .open: "Opened by \(request.author), not a draft, you have not approved it"
@@ -65,53 +83,63 @@ enum PullRequestRowMapper {
         }
     }
 
-    private static func tags(_ request: PullRequestSummary, context: PullRequestRowContext) -> [TagModel] {
-        let isOpen = request.state == .opened
+    static func attentionTags(_ request: PullRequestSummary, context: PullRequestRowContext) -> [TagModel] {
+        guard request.state == .opened else { return [] }
+        let words = context.words
         var tags: [TagModel] = []
-        if request.isDraft, isOpen {
-            tags.append(TagModel("draft", tint: .gray, hint: "Draft: not ready for review"))
+        if request.hasConflicts {
+            tags.append(PullRequestTagMapper.conflictsTag(targetBranch: request.targetBranch, words: words))
         }
-        if isOpen == false {
-            tags.append(TagModel(request.state.name, tint: tint(request)))
+        if let jobs = context.onHoldJobs[request.iid], jobs.isEmpty == false {
+            tags.append(PullRequestTagMapper.onHoldTag(jobs: jobs, words: words))
         }
-        if context.scope != .reviewing, let reviewer = context.reviewer, ReviewQueuePolicy.needsMyReview(request, reviewer: reviewer) {
-            tags.append(TagModel("needs your review", tint: .indigo, systemImage: "eye", hint: reviewHint(request, rule: reviewer.rule)))
+        if request.isBehindTarget {
+            tags.append(PullRequestTagMapper.behindTag(targetBranch: request.targetBranch, words: words))
         }
-        if isOpen, context.watchedIDs.contains(request.iid) {
-            tags.append(TagModel("watching", tint: .teal, systemImage: "bell", hint: "DevHub reports approvals, requests for changes, failed \(context.words.checks), new comments and the merge of this \(context.words.request)"))
-        }
-        if isOpen, let jobs = context.onHoldJobs[request.iid], jobs.isEmpty == false {
-            tags.append(PullRequestTagMapper.onHoldTag(jobs: jobs, words: context.words))
-        }
-        if request.hasConflicts, isOpen {
-            tags.append(PullRequestTagMapper.conflictsTag(targetBranch: request.targetBranch, words: context.words))
-        }
-        if let detail = request.detailedStatus, isOpen, showsDetail(detail, of: request), let tag = PullRequestTagMapper.detailTag(detail, words: context.words) {
+        if let detail = request.detailedStatus, showsDetail(detail, of: request), let tag = PullRequestTagMapper.detailTag(detail, words: words) {
             tags.append(tag)
         }
-        if request.isAutoMergeEnabled, isOpen {
-            tags.append(TagModel("auto-merge", tint: .blue, systemImage: "clock.badge.checkmark", hint: "\(context.words.hostTitle) merges it into \(request.targetBranch) when \(context.words.checksPass)"))
-        }
-        if request.isBehindTarget, isOpen {
-            tags.append(PullRequestTagMapper.behindTag(targetBranch: request.targetBranch, words: context.words))
+        if request.isAutoMergeEnabled {
+            tags.append(TagModel("auto-merge", tint: .blue, systemImage: "clock.badge.checkmark", hint: "\(words.hostTitle) merges it into \(request.targetBranch) when \(words.checksPass)"))
         }
         if PullRequestAgePolicy.isStale(request, now: context.now, staleDays: context.staleDays) {
-            tags.append(TagModel("stale", tint: .orange, systemImage: "hourglass", hint: "No update for \(context.staleDays) days or more"))
-        }
-        if let approval = PullRequestTagMapper.approvalTag(approvedBy: request.approvedBy, username: context.username) {
-            tags.append(approval)
-        }
-        if isOpen, let threads = PullRequestTagMapper.openThreadsTag(open: request.openThreadCount, total: request.threadCount, comments: request.commentCount) {
-            tags.append(threads)
+            tags.append(staleTag(context))
         }
         return tags
     }
 
-    private static func showsDetail(_ detail: MergeReadiness, of request: PullRequestSummary) -> Bool {
-        detail != .discussionsNotResolved || request.openThreadCount == 0
+    private static func facts(_ request: PullRequestSummary, local: PullRequestLocalState, context: PullRequestRowContext) -> [TagModel] {
+        guard request.state == .opened else { return [] }
+        var facts = [PullRequestLocalStateMapper.tag(for: local)].compactMap { $0 }
+        if context.watchedIDs.contains(request.iid) {
+            facts.append(TagModel("watching", tint: .teal, systemImage: "bell", hint: "DevHub reports approvals, requests for changes, failed \(context.words.checks), new comments and the merge of this \(context.words.request)"))
+        }
+        return facts
     }
 
-    private static func dateText(_ request: PullRequestSummary) -> String? {
+    private static func staleTag(_ context: PullRequestRowContext) -> TagModel {
+        TagModel("stale", tint: .orange, systemImage: "hourglass", hint: "No update for \(context.staleDays) days or more")
+    }
+
+    private static func stateTag(_ request: PullRequestSummary) -> TagModel? {
+        switch request.state {
+        case .merged: TagModel("merged", tint: .purple, systemImage: "arrow.triangle.merge", hint: "Merged")
+        case .closed: TagModel("closed", tint: .secondary, systemImage: "xmark.circle", hint: "Closed without a merge")
+        case .opened: request.isDraft ? TagModel("draft", tint: .gray, systemImage: "pencil.circle", hint: "Draft: not ready for review") : nil
+        default: TagModel(request.state.name, tint: .secondary)
+        }
+    }
+
+    private static func showsDetail(_ detail: MergeReadiness, of request: PullRequestSummary) -> Bool {
+        switch detail {
+        case .notApproved, .ciMustPass, .ciStillRunning, .discussionsNotResolved: false
+        case .needRebase: request.isBehindTarget == false
+        case .other("conflict"): request.hasConflicts == false
+        default: true
+        }
+    }
+
+    static func dateText(_ request: PullRequestSummary) -> String? {
         switch request.state {
         case .merged:
             if let mergedAt = request.mergedAt {
@@ -128,15 +156,12 @@ enum PullRequestRowMapper {
     }
 
     private static func statsText(_ request: PullRequestSummary) -> String? {
-        var parts: [String] = []
-        if let stats = request.diffStats {
-            parts.append("+\(stats.additions) −\(stats.deletions)")
-            parts.append(CountText.count(stats.fileCount, "file"))
-        }
-        if let commits = request.commitCount {
-            parts.append(CountText.count(commits, "commit"))
-        }
+        let parts = [sizeText(request), request.commitCount.map { CountText.count($0, "commit") }].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private static func sizeText(_ request: PullRequestSummary) -> String? {
+        request.diffStats.map { "+\($0.additions) −\($0.deletions) · \(CountText.count($0.fileCount, "file"))" }
     }
 
     private static func icon(_ request: PullRequestSummary) -> String {

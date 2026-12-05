@@ -23,6 +23,14 @@ enum PullRequestsLayout: Equatable {
         return self.listWidth(forFraction: listWidth / width, in: width) / width
     }
 
+    static func mode(forWidth width: CGFloat, listFraction: CGFloat, expandedID: Int?) -> PullRequestsPageMode {
+        let layout = layout(forWidth: width, listFraction: listFraction)
+        if case .split(let listWidth) = layout {
+            return .split(listWidth: listWidth)
+        }
+        return expandedID.map(PullRequestsPageMode.page) ?? .list
+    }
+
     var isSplit: Bool {
         self != .inline
     }

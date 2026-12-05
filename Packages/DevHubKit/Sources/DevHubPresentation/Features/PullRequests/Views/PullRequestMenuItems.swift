@@ -10,6 +10,7 @@ struct PullRequestMenuItems: View {
     let actions: [PullRequestActionModel]
     let onPerform: (PullRequestActionModel.Kind) -> Void
     let onFixThreads: (AIProvider) -> Void
+    let onCheckThreads: () -> Void
     let onConfigAction: (ConfigActionItemModel.ID) -> Void
 
     var body: some View {
@@ -36,16 +37,27 @@ struct PullRequestMenuItems: View {
         .disabled(model.webURL == nil)
         Button("Copy Link with Title", systemImage: "text.bubble") { toaster.copy(model.linkText, label: "Link with title") }
         Button("Copy Branch Name", systemImage: "doc.on.doc") { toaster.copy(model.sourceBranch) }
-        if model.canFixThreads {
-            Menu("Fix Threads with AI", systemImage: "sparkles") {
-                ForEach(AIProvider.allCases, id: \.self) { provider in
-                    Button(AISessionRowMapper.toolTitle(for: provider)) { onFixThreads(provider) }
+        if let threads = model.threadsMenu {
+            Divider()
+            if let request = threads.request {
+                AILaunchMenuItems(request: request, entries: threads.entries, onCheckFirst: onCheckThreads)
+            } else {
+                ForEach(threads.entries) { entry in
+                    Button(entry.title, systemImage: entry.icon) { run(entry) }
                 }
             }
         }
         if model.configActions.isEmpty == false {
             Divider()
             ConfigActionMenuItems(items: model.configActions, onRun: onConfigAction)
+        }
+    }
+
+    private func run(_ entry: AILaunchMenuEntry) {
+        switch entry {
+        case .launch(let tool, _): onFixThreads(tool)
+        case .checkFirst: onCheckThreads()
+        case .copyPrompt, .startNewSession, .resumeEarlier, .customize: break
         }
     }
 }

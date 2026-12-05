@@ -23,6 +23,7 @@ struct PullRequestsView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(NewPullRequestStore.self) private var newPullRequest
     @Environment(ConfigActionsStore.self) private var configActions
+    @Environment(AILaunchStore.self) private var aiLaunch
     @Environment(\.codeHostWords) private var words
 
     @State private var launchID: PullRequestSummary.ID?
@@ -30,30 +31,22 @@ struct PullRequestsView: View {
     @State private var dragStartWidth: CGFloat?
 
     var body: some View {
-        VStack(spacing: 0) {
-            PullRequestsToolbar(count: visible.count)
-            Divider()
-            if pullRequests.filter.isActive {
-                PullRequestsFilterBar(
-                    chips: PullRequestFilterChipMapper.chips(for: pullRequests.filter),
-                    onRemove: { pullRequests.removeFilter($0) },
-                    onClear: { pullRequests.clearFilter() }
-                )
-                Divider()
-            }
-            if newPullRequest.draft?.origin == .pullRequests {
-                NewPullRequestForm()
-                    .padding(14)
-                Divider()
-            }
-            if let error = pullRequests.error, pullRequests.requests.isEmpty == false {
-                NoticeBar("Cannot read \(words.requests): \(error.localizedDescription)", actionTitle: "Retry") {
-                    Task { await pullRequests.refresh() }
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let mode = PullRequestsLayout.mode(forWidth: width, listFraction: dragFraction ?? CGFloat(pullRequests.listFraction), expandedID: pullRequests.expandedID.flatMap(pullRequests.request(id:))?.id)
+            let context = context
+            ZStack {
+                listScreen(mode: mode, width: width, context: context)
+                    .frame(width: width, height: geometry.size.height)
+                    .disabled(mode.pageID != nil)
+                    .accessibilityHidden(mode.pageID != nil)
+                if let id = mode.pageID, let summary = pullRequests.request(id: id) {
+                    page(summary, context: context, isPage: true)
+                        .frame(width: width, height: geometry.size.height)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .zIndex(1)
                 }
-                Divider()
             }
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Theme.surface)
         .task(id: "\(openCount)#\(pullRequests.query.scope.rawValue)#\(pullRequests.query.state.rawValue)#\(pullRequests.query.pageSize)") {
@@ -68,10 +61,51 @@ struct PullRequestsView: View {
         }
     }
 
-    private var visible: [PullRequestRowModel] {
-        pullRequests.visible
+    private func listScreen(mode: PullRequestsPageMode, width: CGFloat, context: PullRequestRowContext) -> some View {
+        let rows = rows(context: context)
+        return VStack(spacing: 0) {
+            PullRequestsToolbar(count: rows.count, fit: .fit(forWidth: width))
+            Divider()
+                .overlay(alignment: .bottom) {
+                    if pullRequests.isLoading, pullRequests.requests.isEmpty == false {
+                        ProgressView()
+                            .progressViewStyle(.linear)
+                            .controlSize(.mini)
+                    }
+                }
+            if pullRequests.filter.isActive {
+                PullRequestsFilterBar(
+                    chips: PullRequestFilterChipMapper.chips(for: pullRequests.filter),
+                    onRemove: { pullRequests.removeFilter($0) },
+                    onClear: { pullRequests.clearFilter() }
+                )
+                Divider()
+            }
+            if newPullRequest.draft?.origin == .pullRequests {
+                NewPullRequestForm()
+                    .padding(Space.gutter)
+                Divider()
+            }
+            if let error = pullRequests.error, pullRequests.requests.isEmpty == false {
+                NoticeBar("Cannot read \(words.requests): \(error.localizedDescription)", actionTitle: "Retry") {
+                    Task { await pullRequests.refresh() }
+                }
+                Divider()
+            }
+            content(mode: mode, width: width, rows: rows, context: context)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func rows(context: PullRequestRowContext) -> [PullRequestRowModel] {
+        let actions = rowActions
+        return pullRequests.visible
             .filter { session.matchesSearch($0.title, words.reference($0.iid), $0.author, $0.sourceBranch, $0.targetBranch, $0.labels.joined(separator: " ")) }
-            .map { styled(PullRequestRowMapper.model(for: $0, context: context, local: localState($0.sourceBranch), isBusy: pullRequests.isBusy($0.id), isExpanded: $0.id == pullRequests.expandedID, configActions: rowActions)) }
+            .map { rowModel($0, context: context, actions: actions) }
+    }
+
+    private func rowModel(_ summary: PullRequestSummary, context: PullRequestRowContext, actions: [ConfigActionItemModel]) -> PullRequestRowModel {
+        styled(PullRequestRowMapper.model(for: summary, context: context, local: localState(summary.sourceBranch), isBusy: pullRequests.isBusy(summary.id), isExpanded: summary.id == pullRequests.expandedID, configActions: actions))
     }
 
     private var rowActions: [ConfigActionItemModel] {
@@ -83,7 +117,8 @@ struct PullRequestsView: View {
     }
 
     private var context: PullRequestRowContext {
-        PullRequestRowContext(
+        let threadsSettings = aiLaunch.settings(for: .reviewThreads)
+        return PullRequestRowContext(
             username: pullRequests.username,
             reviewTeams: openPullRequests.reviewTeams,
             reviewQueue: openPullRequests.reviewQueue,
@@ -101,12 +136,8 @@ struct PullRequestsView: View {
             watchedIDs: openPullRequests.watchedIDs,
             subscriptionChanges: subscriptions.changes,
             onHoldJobs: ciWatch.onHoldJobNames,
-            people: people.people,
-            teams: people.teams,
-            busyPeopleIDs: people.busyIDs,
-            explanations: aiText.explanations,
-            explainingIDs: aiText.explainingIDs,
-            aiProvider: aiText.defaultProvider
+            details: detailStore.details,
+            reviewThreadsTool: threadsSettings.isEnabled ? threadsSettings.tool : nil
         )
     }
 
@@ -114,112 +145,92 @@ struct PullRequestsView: View {
         PullRequestLocalStateMapper.state(for: branch, context: workContext, worktrees: worktrees)
     }
 
-    private var content: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let layout = PullRequestsLayout.layout(forWidth: width, listFraction: dragFraction ?? CGFloat(pullRequests.listFraction))
-            if case .split(let listWidth) = layout {
-                HStack(spacing: 0) {
-                    list(layout)
-                        .frame(width: listWidth)
-                    SplitHandle(
-                        axis: .vertical,
-                        onDrag: { translation in
-                            let start = dragStartWidth ?? listWidth
-                            dragStartWidth = start
-                            dragFraction = PullRequestsLayout.fraction(forListWidth: start + translation, in: width)
-                        },
-                        onEnd: {
-                            if let dragFraction {
-                                pullRequests.listFraction = Double(dragFraction)
-                            }
-                            dragFraction = nil
-                            dragStartWidth = nil
+    @ViewBuilder
+    private func content(mode: PullRequestsPageMode, width: CGFloat, rows: [PullRequestRowModel], context: PullRequestRowContext) -> some View {
+        if case .split(let listWidth) = mode {
+            HStack(spacing: 0) {
+                list(rows, isSplit: true, context: context)
+                    .frame(width: listWidth)
+                SplitHandle(
+                    axis: .vertical,
+                    onDrag: { translation in
+                        let start = dragStartWidth ?? listWidth
+                        dragStartWidth = start
+                        dragFraction = PullRequestsLayout.fraction(forListWidth: start + translation, in: width)
+                    },
+                    onEnd: {
+                        if let dragFraction {
+                            pullRequests.listFraction = Double(dragFraction)
                         }
-                    )
-                    .hint("Drag to change the width of the list")
-                    detailsPane
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            } else {
-                list(layout)
+                        dragFraction = nil
+                        dragStartWidth = nil
+                    }
+                )
+                .hint("Drag to change the width of the list")
+                splitPane(context: context)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+        } else {
+            list(rows, isSplit: false, context: context)
         }
     }
 
-    private func list(_ layout: PullRequestsLayout) -> some View {
-        let expanded = layout.isSplit ? nil : pullRequests.expandedID.flatMap(pullRequests.request(id:))
-        let expandedDetails = expanded.map(details(for:))
-        return ListState(
+    private func list(_ rows: [PullRequestRowModel], isSplit: Bool, context: PullRequestRowContext) -> some View {
+        ListState(
             failure: pullRequests.requests.isEmpty ? pullRequests.error.map(failure) : nil,
             isLoading: pullRequests.hasLoaded == false,
             loadingTitle: "Reading \(words.requests)…",
             empty: pullRequests.visible.isEmpty ? emptyMessage : nil,
-            noResultsFor: visible.isEmpty ? session.searchText : nil
+            noResultsFor: rows.isEmpty ? session.searchText : nil
         ) {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(visible) { model in
-                            row(model, isSplit: layout.isSplit, details: model.id == expanded?.id ? expandedDetails : nil)
+                        ForEach(rows) { model in
+                            row(model, isSplit: isSplit, context: context)
                             if let pending = configActions.pending(in: Placement.pullRequestsRow.slot(for: String(model.id))) {
                                 ConfigActionPrompt(pending: pending)
-                                    .padding(.horizontal, 14)
-                                    .padding(.bottom, 8)
+                                    .padding(.horizontal, Space.gutter)
+                                    .padding(.bottom, Space.s)
                             }
                             Divider()
-                                .padding(.leading, 40)
+                                .padding(.leading, Space.gutter + (pullRequests.listStyle == .compact ? PullRequestCompactRow.textInset : PullRequestRow.textInset))
                         }
                         if pullRequests.hasMore {
                             loadMore
                         }
                     }
-                    .padding(.bottom, 8)
-                    .coordinateSpace(.named(DiffViewport.coordinateSpace))
+                    .padding(.bottom, Space.s)
                 }
-                .modifier(DiffViewportModifier {
-                    if let expanded, case .loaded(let loaded)? = expandedDetails?.content {
-                        PinnedFileHeader(files: loaded.files, actions: detailActions(for: expanded))
-                    }
-                })
-                .environment(\.diffScrollProxy, proxy)
                 .onChange(of: pullRequests.revealedID) { _, id in
                     guard let id else { return }
-                    withAnimation(.snappy(duration: 0.25)) {
-                        proxy.scrollTo(id, anchor: .top)
-                    }
+                    proxy.scrollTo(id, anchor: .top)
                 }
             }
         }
     }
 
-    private var detailsPane: some View {
+    private func splitPane(context: PullRequestRowContext) -> some View {
         let summary = pullRequests.expandedID.flatMap(pullRequests.request(id:))
-        return PullRequestDetailsPane(
-            model: summary.map { styled(PullRequestRowMapper.model(for: $0, context: context, local: localState($0.sourceBranch), isBusy: pullRequests.isBusy($0.id), isExpanded: true, configActions: rowActions)) },
-            details: summary.map(details(for:)),
+        return page(summary, context: context, isPage: false)
+    }
+
+    private func page(_ summary: PullRequestSummary?, context: PullRequestRowContext, isPage: Bool) -> some View {
+        PullRequestsPage(
+            summary: summary,
+            row: summary.map { rowModel($0, context: context, actions: rowActions) },
+            context: context,
+            isPage: isPage,
             isPickingLaunch: summary.map { launchID == $0.id } ?? false,
-            detailActions: summary.map(detailActions(for:)) ?? .preview,
+            onBack: { close(summary?.id) },
             onRequestLaunch: { launchID = summary?.id },
-            onCancelLaunch: { launchID = nil },
-            onAction: { kind in
-                guard let id = summary?.id else { return }
-                pullRequests.perform(kind, on: id)
-            },
-            onMerge: { kind, squash, remove in
-                guard let id = summary?.id else { return }
-                pullRequests.merge(id, kind: kind, squash: squash, removeSourceBranch: remove)
-            }
+            onCancelLaunch: { launchID = nil }
         )
-        .task(id: summary?.id) {
-            guard let id = summary?.id else { return }
-            await detailStore.load(id)
-            await people.loadIfNeeded()
-        }
+        .id(summary?.id)
     }
 
     private var loadMore: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Spacer()
             if pullRequests.isLoadingMore {
                 ProgressView()
@@ -233,59 +244,58 @@ struct PullRequestsView: View {
             .hint("DevHub reads \(pullRequests.query.pageSize) \(words.requests) at a time. Set the number with git.pullRequests.pageSize in project.json. Search and filters work on the loaded ones.")
             Spacer()
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, Space.s + 2)
     }
 
     @ViewBuilder
-    private func row(_ model: PullRequestRowModel, isSplit: Bool, details: PullRequestDetailsModel?) -> some View {
-        if pullRequests.listStyle == .compact, isSplit || model.isExpanded == false, let summary = pullRequests.request(id: model.id) {
+    private func row(_ model: PullRequestRowModel, isSplit: Bool, context: PullRequestRowContext) -> some View {
+        if pullRequests.listStyle == .compact, let summary = pullRequests.request(id: model.id) {
             PullRequestCompactRow(
                 model: PullRequestCompactRowMapper.model(for: summary, row: model, context: context),
-                isSelected: model.isExpanded,
-                onToggle: { pullRequests.toggleExpanded(model.id) }
+                isSelected: model.isExpanded && isSplit,
+                onToggle: { toggle(model.id, isSplit: isSplit) }
             )
         } else {
-            fullRow(model, isSplit: isSplit, details: details)
+            fullRow(model, isSplit: isSplit)
         }
     }
 
-    private func fullRow(_ model: PullRequestRowModel, isSplit: Bool, details: PullRequestDetailsModel?) -> some View {
+    private func fullRow(_ model: PullRequestRowModel, isSplit: Bool) -> some View {
         let summary = pullRequests.request(id: model.id)
         return PullRequestRow(
             model: model,
-            details: details,
             isSelected: model.isExpanded && isSplit,
             isNarrow: isSplit,
-            isPickingLaunch: launchID == model.id && (isSplit && model.isExpanded) == false,
+            isPickingLaunch: launchID == model.id && model.isExpanded == false,
             detailActions: summary.map(detailActions(for:)) ?? .preview,
-            onToggle: { pullRequests.toggleExpanded(model.id) },
+            onToggle: { toggle(model.id, isSplit: isSplit) },
             onRequestLaunch: { launchID = model.id },
             onCancelLaunch: { launchID = nil },
             onAction: { pullRequests.perform($0, on: model.id) },
             onMerge: { pullRequests.merge(model.id, kind: $0, squash: $1, removeSourceBranch: $2) },
             onLabel: { pullRequests.toggleLabel($0) }
         )
-        .task(id: model.isExpanded) {
-            guard model.isExpanded else { return }
-            await detailStore.load(model.id)
-            await people.loadIfNeeded()
+    }
+
+    private func toggle(_ id: PullRequestSummary.ID, isSplit: Bool) {
+        guard isSplit == false else {
+            pullRequests.toggleExpanded(id)
+            return
+        }
+        withAnimation(Motion.standard) {
+            pullRequests.toggleExpanded(id)
+        }
+    }
+
+    private func close(_ id: PullRequestSummary.ID?) {
+        guard let id, pullRequests.expandedID == id else { return }
+        withAnimation(Motion.standard) {
+            pullRequests.toggleExpanded(id)
         }
     }
 
     private func detailActions(for summary: PullRequestSummary) -> PullRequestDetailActions {
         PullRequestDetailActions.live(for: summary, detailStore: detailStore, people: people, aiText: aiText, autoRerun: autoRerun, diagnostics: ciDiagnostics, pullRequests: pullRequests, settings: settings, appActions: appActions, configActions: configActions, openWindow: openPullRequestWindow)
-    }
-
-    private func details(for summary: PullRequestSummary) -> PullRequestDetailsModel {
-        let id = summary.id
-        return PullRequestDetailsMapper.model(
-            summary: summary,
-            details: detailStore.details[id],
-            diffs: detailStore.diffs[id],
-            error: detailStore.errors[id],
-            review: detailStore.review(of: id),
-            context: context
-        )
     }
 
     private func failure(_ error: PullRequestError) -> ListMessage {

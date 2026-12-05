@@ -19,39 +19,59 @@ In the commands below, `<repo>` is `example/app` on `github.com` and `<host>/exa
 
 ### Toolbar
 
+One row over the list (`ScreenToolbar`, ADR 022 D5, phase 11 of the redesign):
+
 | Control | What it does |
 |---|---|
-| Scope | Mine (you opened them), To review, Assigned (assigned to you), All |
-| State | Open, Merged, Closed, Any state. Starts at Open on each launch. Disabled for "To review": that scope is always Open |
-| Filter menu | Target branch, Labels (several at once; a request must carry every chosen label), Author, Assignee, Reviewer (a requested reviewer), "Only with conflicts", "Only ready to merge", Clear Filters. The lists hold the values of the loaded rows. Active filters show as chips under the toolbar; the ✕ on a chip removes that one filter. A click on a label tag in a row adds or removes that label in the filter |
-| Subscription menu (speaker icon) | "Unsubscribe from All by Others (N)" unsubscribes you on the host from every open request by other people that you are subscribed to, in the loaded open list. "Subscribe Again (N)" subscribes you again to the ones DevHub unsubscribed (saved per project). Your own requests are never changed. The icon is blue while DevHub keeps unsubscribed requests. One request: its row menu |
-| View menu | Detailed (every fact as a coloured tag), Calm (the same facts as grey text, colour only for what needs you), Compact (one line per request) |
-| New from `<branch>`… | Opens the new request form for the branch of the active checkout of the header. Disabled when that checkout has no branch |
-| Count and refresh | The number of requests in the list and a button that reads them again |
+| Scope | A grey track with Mine (you opened them), To review, Assigned (assigned to you), All |
+| State (a menu that shows its value, "Open ▾") | Open, Merged, Closed, Any state. Starts at Open on each launch. Disabled for "To review": that scope is always Open |
+| Filter ▾ | Target branch, Labels (several at once; a request must carry every chosen label), Author, Assignee, Reviewer (a requested reviewer), "Only with conflicts", "Only ready to merge", Clear Filters. The label says "Filter (2)" with two active filters, and the icon is blue. The lists hold the values of the loaded rows. Active filters show as chips under the toolbar; the ✕ on a chip removes that one filter. A click on a label in a row adds or removes that label in the filter |
+| View ▾ | The list style: Detailed, Calm (the attention tags as grey text, colour only for conflicts and your review), Compact (one line per request). Under a divider the notifications of the host: "Unsubscribe from All by Others (N)" unsubscribes you on the host from every open request by other people that you are subscribed to, in the loaded open list; "Subscribe Again (N)" subscribes you again to the ones DevHub unsubscribed (saved per project). Your own requests are never changed. One request: its row menu |
+| Count | The number of requests in the list, in a grey plate |
+| Filter field | "Filter merge requests" (⌘F, Esc clears) |
+| Refresh | Reads the requests again. While a read runs over a shown list, a thin progress line runs under the toolbar and the list stays in place |
+| New… | Opens the new request form for the branch of the active checkout of the header (the hint names the branch). Disabled when that checkout has no branch |
 
-On a narrow panel the toolbar wraps into two lines.
+At 860 points and wider, Filter and View show their labels. Narrower, they fold into icons with hints. Under 700 points, New… moves to a row above, so the filter field stays directly over the list (`PullRequestsToolbarFit`). Nothing is cut at 640 points.
 
 ### List
 
-Each row shows:
+Each row (`PullRequestRow`) shows:
 
-- a blue dot when the request changed since your last visit to this scope;
-- the number and the title;
-- the author, the age, the source and target branches, the line and file counts;
-- tags: ticket chip, checks or pipeline status, `draft`, `needs your review` (who counts follows `git.pullRequests.reviewQueue`: `open` takes every open request by someone else that you have not approved, `assigned` only those that name you or ask one of your GitHub teams), `auto-merge`, `stale`, conflicts, approvals, open threads, and the labels.
-- on an open request, one tag of the source branch on this Mac: `active` (blue: the branch of the active checkout of the header; the hint says whether that is the main checkout or which worktree), `main checkout` (checked out in the main checkout while a worktree is active), `worktree` (it has a worktree) or `local` (a local branch without a checkout).
+- an accent stripe 3 points wide at the left edge when the request changed since your last visit to this scope;
+- the avatar of the author and the title, up to two lines;
+- a grey facts line: `draft`, `merged` or `closed` when the request is not plainly open, the number, the author (not in Mine), the source and target branches, the added and removed lines and the file count (the hint adds the commits);
+- a tag line, only when there is something to show: at most two attention tags, then the ticket, the facts and the labels as grey text without a capsule. The attention tags win in this order: conflicts, a CircleCI job on hold, behind the target, the merge status (`needs rebase`, `ready to merge`, any other status of the host), `auto-merge`, `stale`. A tag that does not fit into the two goes to the grey facts. The facts are the source branch on this Mac on an open request (`active`, blue: the branch of the active checkout of the header; `main checkout`; `worktree`; `local`) and `watching`;
+- on the right, the state column. It has a fixed width, so it stands on one vertical line in every row (`PullRequestStatusColumn`, `PullRequestStatusMapper`).
 
-A click on a row opens the details under it. When the panel is 960 points wide or more, the list and the details show side by side. A handle between them changes the width of the list.
+| Cell | Loaded | Loading (a grey plate with "…") | Failed to load (grey, the reason in the hint) |
+|---|---|---|---|
+| Checks or pipeline: a ring (a click opens it in the browser) | green with a check (passed), red with a cross (failed), blue with a pulse (running), blue with a clock (waiting to start), orange with a pause (a manual job or a CircleCI job on hold), grey with a cross (cancelled), a grey track with a dash (no checks on the last commit) | the request is open, the host sent no checks, and its merge status says that checks run or must pass, or it still computes the merge status (`checking`, `unchecked`, `preparing`) | the host sent a state that DevHub does not know |
+| Review | an orange bubble (changes requested; it wins over approvals), a green seal (approved; "you" for your own approval), an indigo eye (it waits for your review, by `git.pullRequests.reviewQueue`), a grey eye (it needs approval; the hint names the requested reviewers), a grey seal (no review yet, a draft, or a finished request that nobody approved) | the host still computes the merge status of an open request that has no approval and no request for changes | — |
+| Conversation | a speech bubble with the number of comments, then "N open" in orange when threads are open; "0" in light grey | — | — |
+| Age | the time since the last update, or since the merge or the close: "now", "12m", "5h", "3d", "2w", "4mo", "1y". The hint has "updated … , opened …" | — | — |
+
+The ring is full for a finished pipeline. When the details of the request are loaded, it shows the share of passed jobs (skipped jobs count as passed) and the hint says "3 of 4 jobs passed". Before that, a running pipeline is an empty blue ring with a pulse. Only a running pipeline pulses, and a loading plate never pulses, so a long list runs no animation per row. "No checks" and "0" are loaded values and look different from a loading plate.
+
+Every value of the column comes from the list query of the host, which is read once per page: the check rollup and the merge state on GitHub (`statusCheckRollup`, `mergeStateStatus`, `reviewDecision`, `latestReviews`), the head pipeline and the merge status on GitLab (`headPipeline`, `detailedMergeStatus`, `approvedBy`, `reviewers`), the comment count (GitHub `totalCommentsCount`, GitLab `userNotesCount`) and the thread counts (GitHub `reviewThreads` with `isResolved`, GitLab `resolvableDiscussionsCount` and `resolvedDiscussionsCount`). So the conversation cell is never in the loading state, and DevHub makes no request per row. The share of passed jobs comes from the details, which are read only for an opened request.
+
+Calm keeps the same column and makes the attention tags and facts grey, except conflicts and your review; it hides the ticket when the title has its key. Compact shows one line per request: the avatar, the state of a finished request, the title, the number, a red mark for conflicts, an auto-merge mark, the author and the same state column.
+
+A click on a row opens the details as a page in place of the list (below). When the panel is 960 points wide or more, the list and the details show side by side instead. A handle between them changes the width of the list.
 
 At the end of the list, "Load N more" reads the next page. N is `git.pullRequests.pageSize`, 30 by default, from 1 to 100, the same for every scope and both hosts. Make it smaller when the host answers 502 on a large list.
 
-The search field in the toolbar filters the loaded rows by title, number, author, branches and labels. The filter menu narrows the same rows by exact values.
+The filter field in the toolbar filters the loaded rows by title, number, author, branches and labels. The filter menu narrows the same rows by exact values.
+
+### Details page
+
+Under 960 points a click on a row opens the details as a page: a "‹ Merge Requests" row on top (`BackBar`, the host word) and the details pane at the full width under it. The page moves in from the right in 0.22 s; what loads inside it later appears without an animation. "‹", Esc and a second click on the same row close it. The list under the page stays as it was, with its scroll position and its rows. ⌘F on the page opens "Find in diffs" under the back row (the pane keeps its own magnifier and ⌥⌘F). `DEVHUB_PULL_REQUEST=<n>` opens the page of request `n`.
 
 ### Details
 
 The details have a header that stays in place, a row of anchor chips, and one scroll of sections (ADR 022 D4, phase 12 of the redesign).
 
-1. The header: the title (20 pt, up to two lines), a line with the avatar and the author, the reference, the branches, the state of the request and the ticket, a grey line with the dates, the counts and the labels, and the action row. The header is outside the scroll view.
+1. The header: the title (20 pt, up to two lines), a line with the avatar and the author, the reference, the branches, the state of the request and the ticket, a grey line with the dates, the counts and the labels, and the action row. In the action row the main action is solid: Approve, or Merge when there is no Approve; the other actions are plain. The header is outside the scroll view.
 2. The anchor chips: Overview, Conversation with the number of open threads, Checks or Pipeline (only when the request has checks), Files with the number of listed files. A click scrolls to that section; the chips do not follow the scroll. On the right: the progress mark of a refresh, Find (⌥⌘F, the pane only), Refresh and Open in Window (the pane only).
 3. Needs attention: one line built from the data that exists, in this order: failed jobs, "changes requested by …", open threads, a CircleCI tool that is not ready, files changed since your review. A click on an item scrolls to its section. One AI button stands at the end for the first reason: failed checks before open threads (`ciChecks`, `reviewThreads`). No reason, no line.
 4. Description: the text at most 680 pt wide, folded after 12 lines. "Explain" is in the header of the card, and its result shows under the description with "Hide".
@@ -135,7 +155,7 @@ The AI launch button of ADR 025 stands in four places of the details. A click st
 
 | Touchpoint | Where | What DevHub sends |
 |---|---|---|
-| `reviewThreads` | "Fix N threads" in the header of the Conversation card, and the Needs attention line when no check failed; "Fix Threads with AI" in the row menu of the list | every open thread with its place, text and replies, and the request address |
+| `reviewThreads` | "Fix N threads" in the header of the Conversation card, and the Needs attention line when no check failed; three items in the row menu of the list and in "More" of the action row: "Fix 2 Threads with Claude Code" (the default tool first), the other tool, and "Check First…", which opens the launch card next to the row. While the threads of the request are not read yet, the tool items read them first and then start the tool, and "Check First…" reads them and then shows the card | every open thread with its place, text and replies, and the request address |
 | `reviewThread` | "Fix this" in the footer of one thread; an icon in a thread inside a diff. Not on a resolved thread | that thread, its `file:line`, the diff lines around the line (up to five before and two after, inside its hunk) and the address of the comment |
 | `ciJob` | an icon in the hover actions of a failed job, after log, Retry, artifacts and the browser. Not on a job that passed, runs, may fail, or is busy | the job, its stage or workflow, the failed step and its exit code, the failed tests with their messages and flaky marks, the job address, the log when it was read, the artifact links when they were read |
 | `ciChecks` | the Needs attention line when checks failed | the same for the failed jobs, at most five, one log file per job that was read; the failed job links of an old answer when there is no job list |

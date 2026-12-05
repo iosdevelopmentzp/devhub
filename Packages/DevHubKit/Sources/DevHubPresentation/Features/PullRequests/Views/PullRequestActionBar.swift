@@ -16,10 +16,11 @@ struct PullRequestActionBar: View {
     let onConfigAction: (ConfigActionItemModel.ID) -> Void
 
     @State private var confirmingMerge: PullRequestActionModel.Kind?
+    @State private var isCheckingThreads = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.s - 2) {
                 if model.isBusy {
                     ProgressView()
                         .controlSize(.small)
@@ -28,7 +29,12 @@ struct PullRequestActionBar: View {
                     .disabled(model.isBusy)
                 Spacer(minLength: 0)
                 OverflowMenu {
-                    PullRequestMenuItems(model: model, actions: model.actions, onPerform: perform, onFixThreads: onFixThreads, onConfigAction: onConfigAction)
+                    PullRequestMenuItems(model: model, actions: model.actions, onPerform: perform, onFixThreads: onFixThreads, onCheckThreads: { isCheckingThreads = true }, onConfigAction: onConfigAction)
+                }
+                .popover(isPresented: $isCheckingThreads, arrowEdge: .bottom) {
+                    if let threads = model.threadsMenu {
+                        PullRequestRowThreadsCard(menu: threads, onClose: { isCheckingThreads = false })
+                    }
                 }
             }
             .controlSize(.regular)
@@ -42,12 +48,12 @@ struct PullRequestActionBar: View {
                 LaunchPicker(subject: model.sourceBranch, onCancel: onCancelLaunch, onRun: { appActions.buildAndRun(branch: remoteBranch, on: $0) })
             }
         }
-        .animation(.snappy(duration: 0.18), value: confirmingMerge)
+        .animation(Motion.fold, value: confirmingMerge)
     }
 
     private var items: [ActionItem] {
         var items = model.primaryActions.enumerated().map { offset, action in
-            ActionItem(action.title, systemImage: action.systemImage, hint: action.hint, priority: 10 - offset, isDisabled: false, tint: action.tint?.color) {
+            ActionItem(action.title, systemImage: action.systemImage, hint: action.hint, priority: 10 - offset, isDisabled: false, tint: action.tint?.color, isProminent: action.id == model.prominentAction) {
                 perform(action.id)
             }
         }

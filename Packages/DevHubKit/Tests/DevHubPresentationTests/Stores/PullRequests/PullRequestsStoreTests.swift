@@ -445,6 +445,15 @@ import DevHubTestSupport
         #expect(store.hasLoaded == false)
     }
 
+    @Test func backAndEscCloseThePageWithTheSameCallAsTheRow() {
+        store.toggleExpanded(1842)
+        #expect(store.expandedID == 1842)
+
+        store.toggleExpanded(1842)
+
+        #expect(store.expandedID == nil)
+    }
+
     @Test func toggleExpandedKeepsOneRowOpen() {
         store.toggleExpanded(1)
         #expect(store.expandedID == 1)
