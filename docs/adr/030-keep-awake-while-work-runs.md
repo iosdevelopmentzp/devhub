@@ -61,3 +61,4 @@ Both steps were done in one session (orchestrator decision). The build step adde
 
 | Commit | What it did |
 |---|---|
+| `e3e122d` | F5: `KeepAwakeReason` and `KeepAwakePolicy`, the store follows builds, test runs and working AI sessions with a 30 s release, three switches in Settings → General, the chip names the reason, the menu bar icon follows every reason. |
