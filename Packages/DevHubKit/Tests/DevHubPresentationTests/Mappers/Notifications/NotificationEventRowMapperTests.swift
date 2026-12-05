@@ -21,7 +21,8 @@ import Testing
         (.inbox, "tray"),
         (.crashes, "exclamationmark.triangle"),
         (.scripts, "terminal"),
-        (.utilities, "film")
+        (.utilities, "film"),
+        (.aiSessions, "sparkles")
     ])
     func theKindChoosesTheIcon(kind: NotificationKind, icon: String) {
         #expect(NotificationEventRowMapper.icon(for: kind, outcome: .info) == icon)

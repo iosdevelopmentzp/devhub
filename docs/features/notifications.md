@@ -33,6 +33,7 @@ Every event that DevHub can also send as a macOS notification carries a kind. Ev
 | App crashes on a simulator | the app you launched from DevHub crashed on a simulator; DevHub reads the new macOS crash report | the run bar with the crash |
 | Script notifications | a script printed a `notify` line | nothing |
 | Utils: compressed videos | a video in Utils → Compress Video finished or failed | the Utils tab |
+| AI sessions | a Claude Code or Copilot CLI session needs your permission or asked a question (once per turn), or a turn of 60 seconds or longer finished. Nothing for what was already so when DevHub started; at most three from one read, then "N more AI sessions changed" ([AI](ai.md#live-state-of-the-sessions)) | the AI tab |
 
 The words follow the host: "merge request" and "Pipeline" on GitLab.
 

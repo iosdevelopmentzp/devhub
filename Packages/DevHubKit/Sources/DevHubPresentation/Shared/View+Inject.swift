@@ -67,6 +67,7 @@ extension View {
             .environment(assembly.messaging)
             .environment(assembly.aiSessions)
             .environment(assembly.aiLaunch)
+            .environment(assembly.aiActivity)
             .environment(assembly.updates)
             .environment(assembly.appActions)
             .modifier(CodeHostWordsModifier(remote: assembly.codeHostRemote))

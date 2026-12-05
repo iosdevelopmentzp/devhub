@@ -46,7 +46,9 @@ package extension Ports {
             videoCompression: spies.videoCompression,
             updates: spies.updates,
             redactionWords: spies.redactionWords,
-            tracker: spies.tracker
+            tracker: spies.tracker,
+            aiActivity: spies.aiActivity,
+            screenState: spies.screenState
         )
         return (ports, spies)
     }

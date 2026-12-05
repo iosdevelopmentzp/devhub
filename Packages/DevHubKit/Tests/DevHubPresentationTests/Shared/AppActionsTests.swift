@@ -187,6 +187,9 @@ import Testing
         assembly.appActions.open(ActivityTarget.build)
         #expect(assembly.navigator.selection == .feature(.simulators))
 
+        assembly.appActions.open(ActivityTarget.aiSessions)
+        #expect(assembly.navigator.selection == .feature(.ai))
+
         assembly.appActions.open(ActivityTarget.pullRequest(iid: 1839))
         #expect(assembly.navigator.selection == .feature(.pullRequests))
         try await waitUntil { assembly.pullRequests.revealedID == 1839 }

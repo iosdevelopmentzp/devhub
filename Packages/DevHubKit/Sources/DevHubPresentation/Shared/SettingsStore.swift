@@ -24,6 +24,9 @@ package final class SettingsStore {
             if values.usageProviders != oldValue.usageProviders {
                 onUsageProvidersChange?(values.usageProviders)
             }
+            if values.tracksAISessions != oldValue.tracksAISessions {
+                onTracksAISessionsChange?(values.tracksAISessions)
+            }
         }
     }
     private(set) var launchesAtLogin = SMAppService.mainApp.status == .enabled
@@ -32,6 +35,7 @@ package final class SettingsStore {
     @ObservationIgnored package var onShortcutChange: ((GlobalShortcut) -> Void)?
     @ObservationIgnored var onWindowModeChange: ((WindowMode) -> Void)?
     @ObservationIgnored var onUsageProvidersChange: ((UsageProviders) -> Void)?
+    @ObservationIgnored var onTracksAISessionsChange: ((Bool) -> Void)?
     @ObservationIgnored private let store: any KeyValueStore
 
     init(values: AppSettings, store: any KeyValueStore) {

@@ -32,6 +32,26 @@ The search field in the toolbar filters by title, folder, branch, last prompt an
 
 DevHub keeps the parsed sessions in memory. On the next read it parses only the files that changed.
 
+### Live state of the sessions
+
+DevHub knows what every running Claude Code and Copilot CLI session does now (ADR 028). It reads in the background from the start of the app, also while the panel is closed. The AI tab does not show the state yet (ADR 028, step 2).
+
+A macOS notification of the kind "AI sessions" ([Notifications](notifications.md#kinds)) comes when a session needs your permission or asked a question ("Claude Code needs your permission", once per turn), and when a turn of 60 seconds or longer ends ("Claude Code finished · the turn took 4m"). The guess of an old Claude Code version says "may wait for you". Like every kind, it posts only while the panel and the window are closed. A click opens the AI tab. Every such event also goes to the Notifications screen and to Recent on Home. The reader runs while the hidden setting `tracksAISessions` is on (default on); Settings → AI usage gets its switch in step 2.
+
+| State | Claude Code | Copilot CLI |
+|---|---|---|
+| Working | `status: "busy"` in `~/.claude/sessions/<pid>.json` | a turn without its end in `events.jsonl` |
+| Needs permission | `status: "waiting"` with `waitingFor` `permission prompt`, `sandbox request`, `worker request` or `goal proposal` | `permission.requested` without `permission.completed` |
+| Asked a question | `waitingFor: "input needed"` | an open `ask_user` or `exit_plan_mode` call |
+| Finished | `idle` or `shell` for 10 minutes after the end of a turn (`turn_duration` in the transcript) | 10 minutes after the last answer of a turn |
+| Idle | after that, and after an interrupt | the same |
+| Unknown | a `waiting` value that DevHub does not know, or no record | no record |
+
+- A Claude Code session is listed only while its process runs (`kill(pid, 0)` and the start time of the process). A one-shot run (`entrypoint` `sdk-cli`, as Write with AI and Explain start it) is left out.
+- A Copilot CLI session is listed while its `events.jsonl` changed in the last 60 minutes and has no `session.shutdown`.
+- A Claude Code version without `status` gets a guess: an open tool call, no record for 15 seconds and a live process mean "may wait for you".
+- DevHub reads only the end of each log: the last 512 KB at first, then only new lines. A tick every 2 seconds while a session works or waits, or a file changed in the last 30 minutes, else every 15 seconds; no tick while the display sleeps or the Mac is locked.
+
 ### Usage chip
 
 The usage chip sits in the panel header, on every tab (redesign phase 2; before, a usage strip sat above the header). It is on by default. Settings → "AI usage" can hide it, or limit it to Claude or to Copilot. DevHub reads the usage of the chosen providers only.
@@ -138,3 +158,5 @@ The terminal app comes from Settings → Tools → Terminal ([Settings](settings
 7. Resume was checked by tests only: a headless snapshot cannot click a button.
 8. A Copilot CLI launch has no session ID, so its button has no "Session exists" state.
 9. The Settings section of the AI launch (the default tool, Remote Control, "Check the prompt before each launch", the prompt list, the session files) comes in phase 16a. Until then "Use as Default" in the launch card sets the tool.
+10. The live state comes from files that Claude Code and Copilot CLI do not document. A new version can change them; DevHub then shows the state unknown and sends no notification.
+11. Copilot CLI writes no process id. A Copilot session that crashed stays listed as idle until its log is 60 minutes old.

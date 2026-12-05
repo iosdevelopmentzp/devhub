@@ -89,6 +89,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
         assembly.ciAutoRerun.startPolling()
         assembly.ciWatch.startPolling()
         assembly.ciBranchRuns.startPolling()
+        assembly.aiActivity.setTracking(assembly.settings.values.tracksAISessions)
         assembly.updates.onInstalling = { NSApp.terminate(nil) }
         assembly.updates.start()
         observeNotificationClicks()

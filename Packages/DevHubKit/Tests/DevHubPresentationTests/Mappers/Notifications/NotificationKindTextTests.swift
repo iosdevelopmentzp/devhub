@@ -21,6 +21,13 @@ import Testing
         #expect(NotificationKindText.shortTitle(for: .requestClosed, words: .gitLab) == "My MR")
     }
 
+    @Test func theAISessionsKindNamesTheAITab() {
+        #expect(NotificationKindText.title(for: .aiSessions, words: .gitHub) == "AI sessions")
+        #expect(NotificationKindText.shortTitle(for: .aiSessions, words: .gitHub) == "AI")
+        #expect(NotificationKindText.description(for: .aiSessions, words: .gitHub).hasSuffix("A click opens the AI tab."))
+        #expect(NotificationKind.aiSessions.showsWhilePanelIsOpen == false)
+    }
+
     @Test func filterTitlesReadAsASentencePart() {
         #expect(NotificationKindText.filterTitle(for: .all, words: .gitHub) == "all events")
         #expect(NotificationKindText.filterTitle(for: .kind(.build), words: .gitHub) == "builds")

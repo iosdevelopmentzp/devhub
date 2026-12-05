@@ -44,6 +44,8 @@ package struct PortSpies: Sendable {
     package let redactionWords = SpyRedactionWordsRepository()
     package let updates = SpyUpdateRepository()
     package let tracker = SpyIssueTrackerRepository()
+    package let aiActivity = SpyAIActivityRepository()
+    package let screenState = SpyScreenStateRepository()
 
     package init() {}
 }

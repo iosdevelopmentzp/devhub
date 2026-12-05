@@ -274,6 +274,7 @@ final class AppActions {
         case .inbox: openInbox()
         case .utilities: openUtility(.compressVideo)
         case .git: navigator.show(.git)
+        case .aiSessions: navigator.show(.ai)
         }
     }
 

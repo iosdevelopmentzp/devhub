@@ -96,7 +96,7 @@ final class GitStore: CheckoutContext {
             case .refreshRequested(.git):
                 guard state != nil, isBusy == false else { return }
                 Task { await self.refresh() }
-            case .simulatorsChanged, .commandFailed, .buildStarted, .buildFinished, .appLaunched, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .configChanged, .appStateReported, .refreshRequested:
+            case .simulatorsChanged, .commandFailed, .buildStarted, .buildFinished, .appLaunched, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .configChanged, .appStateReported, .refreshRequested, .aiActivityChanged:
                 break
             }
         }

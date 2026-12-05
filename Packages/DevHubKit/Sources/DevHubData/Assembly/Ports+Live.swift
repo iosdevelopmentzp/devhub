@@ -13,6 +13,7 @@ extension Ports {
         let git = ShellGitRepository(shell: shell, worktrees: worktrees)
         let home = FileManager.default.homeDirectoryForCurrentUser
         let tools = PathToolLocator()
+        let screenState = SystemScreenStateRepository()
         return Ports(
             usage: AnthropicUsageRepository(credentialsReader: ClaudeCredentialsReader(shell: shell)),
             copilotUsage: GitHubCopilotUsageRepository(tokenReader: CopilotTokenReader(shell: shell, tools: tools)),
@@ -77,7 +78,17 @@ extension Ports {
                 ),
                 tools: tools,
                 configFile: home.appendingPathComponent(".config/.jira/.config.yml").path
-            )
+            ),
+            aiActivity: FileAIActivityRepository(
+                claudeSessions: home.appendingPathComponent(".claude/sessions", isDirectory: true),
+                claudeProjects: home.appendingPathComponent(".claude/projects", isDirectory: true),
+                copilotSessions: home.appendingPathComponent(".copilot/session-state", isDirectory: true),
+                screen: screenState,
+                processes: SystemAIActivityProcessProbe(),
+                pause: { try await FileAIActivityRepository.sleep($0, tolerance: $1) },
+                timeZone: .current
+            ),
+            screenState: screenState
         )
     }
 }

@@ -8,4 +8,5 @@ package enum ActivityTarget: Hashable, Codable, Sendable {
     case inbox
     case utilities
     case git
+    case aiSessions
 }

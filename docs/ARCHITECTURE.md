@@ -120,7 +120,11 @@ Packages/DevHubKit/
 - Every repository takes what it needs in `init` (`ShellRunner`, another port, a file root, a `KeyValueStore`). No
   repository builds another repository. No `.shared`, no static service with side effects.
 - File roots are injected so tests can use a temporary folder: `FileMockSetRepository(root:)`,
-  `ClaudeTranscriptSessionRepository(root:)`, `UserDefaultsKeyValueStore(defaults:)`.
+  `ClaudeTranscriptSessionRepository(root:)`, `UserDefaultsKeyValueStore(defaults:)`,
+  `FileAIActivityRepository(claudeSessions:claudeProjects:copilotSessions:screen:processes:pause:timeZone:)`.
+- A repository that watches files keeps its own timer, and pauses it through the `ScreenStateRepository` port
+  (`SystemScreenStateRepository`: display sleep, lock, fast user switch) instead of a store timer
+  (`FileAIActivityRepository`, ADR 028).
 - Every process goes through `ShellRunner`, which reports every command to a `CommandRecording`. Never `Process`
   outside `ShellRunner.swift`. Shared runners: `GitCommandRunner`, `SimctlRunner`, `PlistReader`, `ISO8601`.
 - Parsers are pure types in their own file: text in, values out (`GitStatusParser`, `Git/Parsers/GitLogParser`,
@@ -143,7 +147,7 @@ Packages/DevHubKit/
 - A store receives in `init`: ports, use cases, shared objects (`ProjectSession`, `ActivityLog`, `AppEvents`,
   `KeyValueStore`) and lookup protocols for state owned by another feature.
 - A store never holds another feature's concrete store. Reads go through a lookup protocol in `Shared/`
-  (`WorktreeLookup`, `SimulatorLookup`, `IdentityLookup`, `CheckoutContext`). Changes go through a use case; the
+  (`WorktreeLookup`, `SimulatorLookup`, `IdentityLookup`, `CheckoutContext`, `AIActivityLookup`). Changes go through a use case; the
   owning store refreshes on an `AppEvent`.
 - A store never holds raw command arguments, never reads `UserDefaults`, never calls a static service, never
   imports SwiftUI. Text for the activity log is allowed; text for a row is not.

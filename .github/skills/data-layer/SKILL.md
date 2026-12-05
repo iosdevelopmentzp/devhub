@@ -56,6 +56,10 @@ DevHubData/
                     FileAISessionFolderRepository(root:) (the session folders of an AI launch under `~/.devhub/sessions`;
                     every text write and every redacted copy passes `LogRedactor`; a copy over its byte limit returns nil;
                     a name cannot leave its folder and `remove` touches only folders under the root; ADR 025)
+    AIActivity/     FileAIActivityRepository (actor; the live state of Claude Code and Copilot CLI sessions, ADR 028),
+                    AIActivityTailReader, AIActivityFileStamp, AIActivityLineCompactor, AIActivityClaudeLineParser,
+                    AIActivityCopilotLineParser, AIActivitySessionFileParser, AIActivitySessionFile,
+                    AIActivityTranscriptLocator, AIActivityProcessProbing, SystemAIActivityProcessProbe (no process)
     Config/         FileConfigRepository(home:pollInterval:) (also `writePrompt` and `removePrompt` for `ai/<key>.md`),
                     ConfigFolderReader (also `ai.json` of the global layer and `ai/*.md` of each layer), ConfigWatcher,
                     ExampleConfigWriter, ShellScriptRunner
@@ -69,8 +73,8 @@ DevHubData/
     Network/MockSets/    FileMockSetRepository(root:), MockSetFileCoder, MockRouteName
     Workspace/      ShellWorkspaceOpener, AccessibilityXcodeAttacher, XcodeDerivedDataRepository, XcodeProjectDetector,
                     PathToolLocator, SystemUserNotificationRepository, GlobalHotKey, GlobalShortcut+Carbon,
-                    Notification+GlobalHotKey, PlistReader, LaunchOutput, FileManager+ModificationDate
-                    (AppKit allowed here only)
+                    Notification+GlobalHotKey, PlistReader, LaunchOutput, FileManager+ModificationDate,
+                    SystemScreenStateRepository, ScreenStateObserver, ScreenStateFlags (AppKit allowed here only)
     Jira/           JiraIssueRepository(shell:tools:configFile:), JiraClient, JiraIssueParser, JiraDateParser (the jira tool
                     of jira-cli with the user's own login; the token stays in the keychain or ~/.netrc, ADR 016)
     Disk/           XcodeDiskCleanupRepository(shell:home:derivedDataRoot:) (`status()` reads the volume of the home folder
@@ -309,6 +313,24 @@ the parser; dates through `ISO8601`), `@devhub {"error": …}` and a broken requ
 `.output` after `LogRedactor`. The `id` key of a line maps to a stable id from `1 << 40`, so a later line replaces
 the row. `FollowNetworkSourceUseCase` (Domain) finds the script and turns a non-zero exit into
 `NetworkSourceError.exited` with the last plain line.
+
+## Tail reader
+
+`FileAIActivityRepository` (ADR 028) follows logs that only grow, without a process and without reading a file twice:
+
+- `AIActivityTailReader` keeps the byte offset and the `AIActivityFileStamp` (size, change time, inode) of one file.
+  `read(_:)` returns `nil` when the stamp did not move, else the new full lines. A line without its end waits for the
+  next read. The first read starts at the last 512 KB and drops the cut first line; a file whose inode changed, that
+  got shorter, or that grew by more than the window is read again as a new file (`Chunk.restarted`), and the caller
+  starts its state again.
+- A line is checked on the byte level before the JSON parse: the needed `"type":"…"` keys (Claude Code) or the event
+  name at the start of the line (Copilot CLI). `AIActivityLineCompactor.prepared` empties every string over 1 KB in a
+  line over 64 KB, so a line with megabytes of tool output costs one byte scan.
+- The repository runs its own loop in `activities()`: ticks from `AIActivityPollPolicy`, a `pause` closure with a
+  tolerance (`FileAIActivityRepository.sleep` in the app, a closure without a wait in tests), no tick while
+  `ScreenStateRepository` says the display sleeps or the Mac is locked, and a list only when it differs, at most once
+  per second. Tests call `snapshot(full:now:)` directly over a `TemporaryDirectory` and fake the process check with
+  an `AIActivityProcessProbing`.
 
 ## Persistence
 

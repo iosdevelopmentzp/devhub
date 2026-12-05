@@ -27,6 +27,7 @@ enum ActivityRowMapper {
         case .inbox: "Open the Inbox"
         case .utilities: "Open the Utils tab"
         case .git: "Open the Git tab"
+        case .aiSessions: "Open the AI tab"
         }
     }
 

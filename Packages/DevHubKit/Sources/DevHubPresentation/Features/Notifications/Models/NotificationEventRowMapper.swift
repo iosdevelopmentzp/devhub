@@ -36,6 +36,7 @@ enum NotificationEventRowMapper {
         case .crashes: return "exclamationmark.triangle"
         case .scripts: return "terminal"
         case .utilities: return "film"
+        case .aiSessions: return "sparkles"
         }
     }
 

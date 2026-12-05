@@ -77,7 +77,7 @@ final class IdentityStore: IdentityLookup {
                 if reports[id] != report {
                     reports[id] = report
                 }
-            case .branchesChanged, .worktreesChanged, .commandFailed, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .refreshRequested:
+            case .branchesChanged, .worktreesChanged, .commandFailed, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .refreshRequested, .aiActivityChanged:
                 break
             }
         }

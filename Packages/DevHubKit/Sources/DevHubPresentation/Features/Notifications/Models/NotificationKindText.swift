@@ -21,6 +21,7 @@ enum NotificationKindText {
         case .crashes: "App crashes on a simulator"
         case .scripts: "Script notifications"
         case .utilities: "Utils: compressed videos"
+        case .aiSessions: "AI sessions"
         }
     }
 
@@ -42,6 +43,7 @@ enum NotificationKindText {
         case .crashes: "The app you launched from DevHub crashed on a simulator. DevHub reads the new crash report of macOS. A click opens the run bar with the report."
         case .scripts: "A script printed a notify line. It shows even while the panel is open and when the main switch is off."
         case .utilities: "A video finished compressing or could not be compressed. A click opens the Utils tab."
+        case .aiSessions: "A Claude Code or Copilot CLI session needs your permission or asked a question, or a turn of one minute or longer finished. A click opens the AI tab."
         }
     }
 
@@ -57,6 +59,7 @@ enum NotificationKindText {
         case .crashes: "Crash"
         case .scripts: "Script"
         case .utilities: "Utils"
+        case .aiSessions: "AI"
         }
     }
 

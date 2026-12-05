@@ -18,6 +18,7 @@ enum NotificationTargetCodec {
         case .inbox: [Keys.target: "inbox"]
         case .utilities: [Keys.target: "utilities"]
         case .git: [Keys.target: "git"]
+        case .aiSessions: [Keys.target: "aiSessions"]
         }
     }
 
@@ -39,6 +40,8 @@ enum NotificationTargetCodec {
             return .utilities
         case "git":
             return .git
+        case "aiSessions":
+            return .aiSessions
         default:
             return nil
         }

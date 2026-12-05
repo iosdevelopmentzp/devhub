@@ -50,6 +50,16 @@ import Testing
         #expect(ActivityRowMapper.openHint(for: .reviewQueue, words: .gitHub) == "Open the pull requests that wait for your review")
         #expect(ActivityRowMapper.openHint(for: .worktree(path: "/w"), words: .gitHub) == "Open the Worktrees tab")
         #expect(ActivityRowMapper.openHint(for: .build, words: .gitHub) == "Open the run bar in the Simulators tab")
+        #expect(ActivityRowMapper.openHint(for: .aiSessions, words: .gitHub) == "Open the AI tab")
+    }
+
+    @Test func anAISessionEventShowsTheAIShortTitle() {
+        let source = ActivityEvent(id: UUID(), title: "Claude Code needs your permission", detail: "example-app", date: .now, outcome: .info, kind: .aiSessions, target: .aiSessions)
+
+        let model = ActivityRowMapper.model(for: source, words: .gitHub)
+
+        #expect(model.kindTitle == "AI")
+        #expect(model.openHint == "Open the AI tab")
     }
 
     private func event(_ outcome: ActivityEvent.Outcome) -> ActivityEvent {

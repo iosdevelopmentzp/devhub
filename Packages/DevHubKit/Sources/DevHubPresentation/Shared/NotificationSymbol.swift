@@ -20,6 +20,8 @@ enum NotificationSymbol: String, CaseIterable {
     case inbox = "📥"
     case crash = "💥"
     case video = "🎬"
+    case needsYou = "🙋"
+    case aiSession = "🤖"
 
     static func title(_ title: String, symbol: NotificationSymbol?, showsEmoji: Bool) -> String {
         guard showsEmoji, let symbol else { return title }

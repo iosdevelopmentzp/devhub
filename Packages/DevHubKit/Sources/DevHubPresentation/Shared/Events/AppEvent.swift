@@ -20,4 +20,5 @@ enum AppEvent {
     case pullRequestReviewed(iid: Int)
     case configChanged
     case refreshRequested(RefreshTarget)
+    case aiActivityChanged
 }

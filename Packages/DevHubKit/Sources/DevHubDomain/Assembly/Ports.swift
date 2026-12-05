@@ -44,6 +44,8 @@ package struct Ports: Sendable {
     package let updates: any UpdateRepository
     package let redactionWords: any RedactionWordsRepository
     package let tracker: any IssueTrackerRepository
+    package let aiActivity: any AIActivityRepository
+    package let screenState: any ScreenStateRepository
 
     package init(
         usage: any ClaudeUsageRepository,
@@ -88,7 +90,9 @@ package struct Ports: Sendable {
         videoCompression: any VideoCompressionRepository,
         updates: any UpdateRepository,
         redactionWords: any RedactionWordsRepository,
-        tracker: any IssueTrackerRepository
+        tracker: any IssueTrackerRepository,
+        aiActivity: any AIActivityRepository,
+        screenState: any ScreenStateRepository
     ) {
         self.usage = usage
         self.copilotUsage = copilotUsage
@@ -133,5 +137,7 @@ package struct Ports: Sendable {
         self.updates = updates
         self.redactionWords = redactionWords
         self.tracker = tracker
+        self.aiActivity = aiActivity
+        self.screenState = screenState
     }
 }

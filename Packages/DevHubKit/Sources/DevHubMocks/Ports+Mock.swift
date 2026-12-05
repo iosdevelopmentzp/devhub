@@ -47,7 +47,9 @@ extension Ports {
             videoCompression: MockVideoCompressionRepository(),
             updates: MockUpdateRepository(),
             redactionWords: MockRedactionWordsRepository(),
-            tracker: MockIssueTrackerRepository()
+            tracker: MockIssueTrackerRepository(),
+            aiActivity: MockAIActivityRepository(),
+            screenState: MockScreenStateRepository()
         )
     }
 }

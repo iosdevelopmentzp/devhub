@@ -38,6 +38,8 @@ extension AppEvent {
             "configChanged"
         case .refreshRequested(let target):
             "refreshRequested(\(target.rawValue))"
+        case .aiActivityChanged:
+            "aiActivityChanged"
         }
     }
 

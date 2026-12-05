@@ -48,6 +48,17 @@ import Testing
         #expect(Set(stores.map(ObjectIdentifier.init)).count == 25)
     }
 
+    @Test func theTrackingSettingStartsAndStopsTheAIActivityReader() {
+        let assembly = PresentationAssembly.preview()
+
+        assembly.settings.values.tracksAISessions = false
+        assembly.settings.values.tracksAISessions = true
+        #expect(assembly.aiActivity.isTracking)
+
+        assembly.settings.values.tracksAISessions = false
+        #expect(assembly.aiActivity.isTracking == false)
+    }
+
     @Test func runsOnMainActor() {
         MainActor.assertIsolated()
     }

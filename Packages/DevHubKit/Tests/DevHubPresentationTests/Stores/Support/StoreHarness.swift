@@ -385,6 +385,8 @@ final class StoreHarness {
 
     lazy var aiSessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)
 
+    lazy var aiActivity = AIActivityStore(repository: ports.aiActivity, activity: activity, notifier: notifier, events: events)
+
     lazy var aiLaunch = AILaunchStore(
         startAISession: useCases.startAISession,
         folders: ports.aiSessionFolders,

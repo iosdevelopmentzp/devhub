@@ -70,6 +70,7 @@ package final class PresentationAssembly {
     let tickets: TicketsStore
     let aiSessions: AISessionsStore
     let aiLaunch: AILaunchStore
+    let aiActivity: AIActivityStore
     let updates: UpdateStore
     let commandLine: CommandLineStore
     let appActions: AppActions
@@ -395,6 +396,8 @@ package final class PresentationAssembly {
             now: { .now },
             makeID: { UUID().uuidString.lowercased() }
         )
+        aiActivity = AIActivityStore(repository: ports.aiActivity, activity: activity, notifier: notifier, events: events)
+        settings.onTracksAISessionsChange = { [aiActivity] in aiActivity.setTracking($0) }
         updates = UpdateStore(repository: ports.updates, toaster: toaster, activity: activity, checkInterval: .seconds(300), statusInterval: .seconds(1), now: { .now })
         commandLine = CommandLineStore(
             runner: ports.commandLine,

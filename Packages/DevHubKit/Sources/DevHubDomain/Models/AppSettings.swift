@@ -23,6 +23,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
     package var windowMode = WindowMode.panel
     package var diffFontSize = DiffFontSizePolicy.standard
     package var diffSyntaxColors = true
+    package var tracksAISessions = true
 
     package init(
         showDockIcon: Bool = false,
@@ -46,7 +47,8 @@ package struct AppSettings: Hashable, Codable, Sendable {
         notificationEmoji: Bool = true,
         windowMode: WindowMode = WindowMode.panel,
         diffFontSize: Int = DiffFontSizePolicy.standard,
-        diffSyntaxColors: Bool = true
+        diffSyntaxColors: Bool = true,
+        tracksAISessions: Bool = true
     ) {
         self.showDockIcon = showDockIcon
         self.showUsageStrip = showUsageStrip
@@ -70,6 +72,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
         self.windowMode = windowMode
         self.diffFontSize = diffFontSize
         self.diffSyntaxColors = diffSyntaxColors
+        self.tracksAISessions = tracksAISessions
     }
 }
 
@@ -99,7 +102,8 @@ extension AppSettings {
             notificationEmoji: try container.decodeIfPresent(Bool.self, forKey: .notificationEmoji) ?? defaults.notificationEmoji,
             windowMode: (try? container.decodeIfPresent(WindowMode.self, forKey: .windowMode)) ?? defaults.windowMode,
             diffFontSize: DiffFontSizePolicy.clamped((try? container.decodeIfPresent(Int.self, forKey: .diffFontSize)) ?? defaults.diffFontSize),
-            diffSyntaxColors: try container.decodeIfPresent(Bool.self, forKey: .diffSyntaxColors) ?? defaults.diffSyntaxColors
+            diffSyntaxColors: try container.decodeIfPresent(Bool.self, forKey: .diffSyntaxColors) ?? defaults.diffSyntaxColors,
+            tracksAISessions: try container.decodeIfPresent(Bool.self, forKey: .tracksAISessions) ?? defaults.tracksAISessions
         )
     }
 
