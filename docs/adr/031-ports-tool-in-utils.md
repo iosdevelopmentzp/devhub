@@ -60,4 +60,4 @@ Every read is a process through `ShellRunner`; parsing runs in the repository, o
 
 | Commit | What it did |
 |---|---|
-| `6a5e29d` | build step on `feat/utils-ports`: models, policy, port, stop use case, `lsof` repository and parsers, mock, spy, store, row mapper, views, tests |
+| `0baeac3` | F6: `ListeningPortRepository` over `lsof` and `ps`, the parsers, `ListeningPortPolicy`, `StopListeningProcessUseCase`, `ListeningPortsStore`, the Ports tool in Utils. |
