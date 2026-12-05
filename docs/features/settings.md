@@ -38,6 +38,9 @@ Each section is explained under "Actions".
 | Window | "Menu bar panel" (default): DevHub opens under the menu bar icon and closes on a click outside it. "Normal window": one window with a title bar, a Dock icon and a main menu (DevHub, File, Edit, Window). The close button and ⌘W hide it, DevHub keeps running. The menu bar icon, the global shortcut and the Dock icon show it on the current desktop. It opens at launch when it was open when DevHub quit. The change applies at once |
 | Show Dock icon | Panel mode only. On: DevHub shows a Dock icon (activation policy `regular`). Off: menu bar only (`accessory`). Window mode always shows the Dock icon |
 | Open DevHub from anywhere | The global shortcut: Off, ⌥⌘D (default), ⌃⌥Space, ⌃⌥D. Panel mode: opens or closes the panel. Window mode: shows the window on the current desktop, or hides it when it is in front |
+| Keep the Mac awake during builds | On (default): the Mac does not go to sleep while a build of DevHub runs, and can sleep 30 seconds after it ends (ADR 030). The display follows Keep Display On of the Home chip |
+| Keep the Mac awake during test runs | On (default): the same for a test run of the Tests tab |
+| Keep the Mac awake while an AI session works | On (default): the same while a Claude Code or Copilot CLI session works. A session that waits for you does not count |
 | Syntax colours in diffs | On (default): Swift code in every diff (requests, Git changes, commits, stashes) gets the colours of the Xcode light theme for keywords, types, strings, numbers, comments, attributes and directives (ADR 019). Off: one colour per line as before |
 
 ### Notifications

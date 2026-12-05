@@ -53,6 +53,18 @@ import DevHubTestSupport
         #expect(harness.lastActivity?.outcome == .failure)
     }
 
+    @Test func aRunPostsItsStartAndItsEnd() async throws {
+        await prepare()
+        harness.spies.testRuns.runResult = .success(TestRunReport(status: .passed, resultBundlePath: nil))
+
+        store.run(worktreeID: worktree.id)
+        try await finished()
+
+        try await waitUntil { [harness, worktree] in harness.posted.contains { $0.label == "testRunChanged(\(worktree.id), false)" } }
+        let labels = harness.posted.map(\.label).filter { $0.hasPrefix("testRunChanged") }
+        #expect(labels == ["testRunChanged(\(worktree.id), true)", "testRunChanged(\(worktree.id), false)"])
+    }
+
     @Test func writeFixPromptSavesTheFailedTestsOfTheLastRun() async throws {
         await prepare()
         harness.spies.testRuns.runEvents = [

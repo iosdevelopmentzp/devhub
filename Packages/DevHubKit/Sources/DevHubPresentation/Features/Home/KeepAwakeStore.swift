@@ -7,10 +7,18 @@ import DevHubDomain
 final class KeepAwakeStore {
     private(set) var isActive = false
     private(set) var keepsDisplayOn: Bool
+    private(set) var heldReason: KeepAwakeReason?
 
     @ObservationIgnored private let preventer: any SleepPreventing
     @ObservationIgnored private let activity: ActivityLog
     @ObservationIgnored private let store: any KeyValueStore
+    @ObservationIgnored private var settings: SettingsStore?
+    @ObservationIgnored private weak var ai: (any AIActivityLookup)?
+    @ObservationIgnored private var wait: (@Sendable (Duration) async throws -> Void)?
+    @ObservationIgnored private var subscription: SubscriptionToken?
+    @ObservationIgnored private var buildIDs: Set<String> = []
+    @ObservationIgnored private var testIDs: Set<Worktree.ID> = []
+    @ObservationIgnored private var releaseTask: Task<Void, Never>?
 
     init(preventer: any SleepPreventing, activity: ActivityLog, store: any KeyValueStore) {
         self.preventer = preventer
@@ -19,41 +27,130 @@ final class KeepAwakeStore {
         keepsDisplayOn = store.bool(forKey: Keys.keepsDisplayOn)
     }
 
+    var isAwake: Bool {
+        heldReason != nil
+    }
+
+    func connect(events: AppEvents, settings: SettingsStore, ai: any AIActivityLookup, wait: @escaping @Sendable (Duration) async throws -> Void) {
+        self.settings = settings
+        self.ai = ai
+        self.wait = wait
+        subscription = events.subscribe { [weak self] event in
+            guard let self else { return }
+            receive(event)
+        }
+        update(releasesAtOnce: false)
+    }
+
     func toggle() {
         if isActive {
-            stop()
+            turnOff()
         } else {
-            start()
+            turnOn()
         }
     }
 
     func toggleDisplay() {
         keepsDisplayOn.toggle()
         store.set(keepsDisplayOn, forKey: Keys.keepsDisplayOn)
-        guard isActive else { return }
+        guard let reason = heldReason else { return }
         preventer.allowSleep()
-        isActive = false
-        start()
+        heldReason = nil
+        hold(reason)
     }
 
-    private func start() {
+    private func receive(_ event: AppEvent) {
+        switch event {
+        case .buildStarted(let id):
+            buildIDs.insert(id)
+        case .buildFinished(let id, _):
+            buildIDs.remove(id)
+        case .testRunChanged(let id, let isRunning):
+            if isRunning {
+                testIDs.insert(id)
+            } else {
+                testIDs.remove(id)
+            }
+        case .aiActivityChanged:
+            break
+        default:
+            return
+        }
+        update(releasesAtOnce: false)
+    }
+
+    private func turnOn() {
+        isActive = true
+        update(releasesAtOnce: false)
+        guard heldReason == .manual else { return }
+        activity.log(onTitle, detail: onDetail, outcome: .info)
+    }
+
+    private func turnOff() {
+        isActive = false
+        update(releasesAtOnce: true)
+        let detail = heldReason.map { "The Mac stays awake \(KeepAwakeReasonText.whileText($0))" } ?? "The Mac can sleep again"
+        activity.log("Keep Mac awake: off", detail: detail, outcome: .info)
+    }
+
+    private func update(releasesAtOnce: Bool) {
+        let allowed = settings.map { KeepAwakePolicy.allowedReasons($0.values) } ?? [.manual]
+        let active = KeepAwakePolicy.activeReasons(
+            isManualOn: isActive,
+            isBuilding: buildIDs.isEmpty == false,
+            isTesting: testIDs.isEmpty == false,
+            aiStates: ai?.activities.map(\.state) ?? []
+        )
+        switch KeepAwakePolicy.decision(active: active, allowed: allowed) {
+        case .hold(let reason):
+            cancelRelease()
+            hold(reason)
+        case .release:
+            release(atOnce: releasesAtOnce)
+        }
+    }
+
+    private func hold(_ reason: KeepAwakeReason) {
+        guard heldReason != reason else { return }
+        if heldReason != nil {
+            preventer.allowSleep()
+            heldReason = nil
+        }
         do {
-            try preventer.preventSleep(reason: reason, keepsDisplayOn: keepsDisplayOn)
-            isActive = true
-            activity.log(onTitle, detail: onDetail, outcome: .info)
+            try preventer.preventSleep(reason: KeepAwakeReasonText.assertionName(reason, keepsDisplayOn: keepsDisplayOn), keepsDisplayOn: keepsDisplayOn)
+            heldReason = reason
         } catch {
+            if reason == .manual {
+                isActive = false
+            }
             activity.log("Could not keep the Mac awake", detail: error.localizedDescription, outcome: .failure)
         }
     }
 
-    private func stop() {
-        preventer.allowSleep()
-        isActive = false
-        activity.log("Keep Mac awake: off", detail: "The Mac can sleep again", outcome: .info)
+    private func release(atOnce: Bool) {
+        guard heldReason != nil else { return }
+        guard atOnce == false, let wait else {
+            cancelRelease()
+            allowSleep()
+            return
+        }
+        guard releaseTask == nil else { return }
+        releaseTask = Task { [weak self, wait] in
+            guard let self else { return }
+            guard (try? await wait(KeepAwakePolicy.releaseDelay)) != nil, Task.isCancelled == false else { return }
+            releaseTask = nil
+            allowSleep()
+        }
     }
 
-    private var reason: String {
-        keepsDisplayOn ? "DevHub: Keep Mac awake with the display on" : "DevHub: Keep Mac awake"
+    private func cancelRelease() {
+        releaseTask?.cancel()
+        releaseTask = nil
+    }
+
+    private func allowSleep() {
+        preventer.allowSleep()
+        heldReason = nil
     }
 
     private var onTitle: String {

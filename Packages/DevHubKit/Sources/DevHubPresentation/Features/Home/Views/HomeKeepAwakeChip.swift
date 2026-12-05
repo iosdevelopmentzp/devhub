@@ -1,4 +1,5 @@
 import SwiftUI
+import DevHubDomain
 import DevHubUI
 
 struct HomeKeepAwakeChip: View {
@@ -20,7 +21,7 @@ struct HomeKeepAwakeChip: View {
         }
         .menuStyle(.button)
         .buttonStyle(.bordered)
-        .tint(model.isActive ? model.tint.color : nil)
+        .tint(model.isAwake ? model.tint.color : nil)
         .controlSize(.small)
         .fixedSize()
         .hint(model.chipHint)
@@ -37,6 +38,7 @@ struct HomeKeepAwakeChip: View {
 #Preview {
     HStack(spacing: Space.s) {
         HomeKeepAwakeChip(model: .preview, toggle: {}, toggleDisplay: {})
+        HomeKeepAwakeChip(model: KeepAwakeCardMapper.model(isActive: false, keepsDisplayOn: false, heldReason: .build), toggle: {}, toggleDisplay: {})
         HomeKeepAwakeChip(model: KeepAwakeCardMapper.model(isActive: false, keepsDisplayOn: false), toggle: {}, toggleDisplay: {})
     }
     .padding(Space.gutter)

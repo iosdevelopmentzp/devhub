@@ -16,6 +16,7 @@ final class TestRunsStore {
     @ObservationIgnored private let activity: ActivityLog
     @ObservationIgnored private let notifier: Notifier
     @ObservationIgnored private let prompts: any ReviewPromptRepository
+    @ObservationIgnored private let events: AppEvents
     @ObservationIgnored private var tasks: [Worktree.ID: Task<Void, Never>] = [:]
     @ObservationIgnored private var subscription: SubscriptionToken?
 
@@ -40,6 +41,7 @@ final class TestRunsStore {
         self.activity = activity
         self.notifier = notifier
         self.prompts = prompts
+        self.events = events
         subscription = events.subscribe { [weak self] event in
             guard let self else { return }
             switch event {
@@ -104,7 +106,9 @@ final class TestRunsStore {
                 notifier.notify(.tests, symbol: .warning, title: "Tests did not run: \(worktree.displayName)", body: error.localizedDescription, target: .worktree(path: worktree.path))
             }
             tasks[id] = nil
+            events.post(.testRunChanged(worktreeID: id, isRunning: false))
         }
+        events.post(.testRunChanged(worktreeID: id, isRunning: true))
     }
 
     func writeFixPrompt(worktreeID id: Worktree.ID) async -> String? {

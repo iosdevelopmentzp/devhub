@@ -50,6 +50,8 @@ final class GitHiddenFilesStore {
                 diffs = [:]
                 expandedIDs = []
                 loadedPath = nil
+            case .testRunChanged:
+                break
             case .worktreesChanged, .simulatorsChanged, .commandFailed, .buildStarted, .buildFinished, .appLaunched, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .configChanged, .appStateReported, .refreshRequested, .aiActivityChanged, .checkoutChanged:
                 break
             }

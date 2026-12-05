@@ -40,6 +40,12 @@ struct SettingsGeneralSection: View {
                 .fixedSize()
             }
             .hint(WindowModeText.shortcutHint(for: settings.values.windowMode))
+            SettingsToggleRow("Keep the Mac awake during builds", detail: nil, isOn: $settings.values.keepsAwakeDuringBuilds)
+                .hint("The Mac does not go to sleep while a build runs. It can sleep again 30 seconds after the build ends. The display follows Keep Display On of the Keep awake chip on Home.")
+            SettingsToggleRow("Keep the Mac awake during test runs", detail: nil, isOn: $settings.values.keepsAwakeDuringTests)
+                .hint("The Mac does not go to sleep while tests run. It can sleep again 30 seconds after the run ends. The display follows Keep Display On of the Keep awake chip on Home.")
+            SettingsToggleRow("Keep the Mac awake while an AI session works", detail: nil, isOn: $settings.values.keepsAwakeWhileAIWorks)
+                .hint("The Mac does not go to sleep while a Claude Code or Copilot session works. A session that waits for you does not count. The display follows Keep Display On of the Keep awake chip on Home.")
             SettingsToggleRow("Syntax colours in diffs", detail: nil, isOn: $settings.values.diffSyntaxColors)
                 .hint("Swift code in every diff (requests, Git changes, commits, stashes) gets the colours of the Xcode light theme: keywords, types, strings, numbers, comments, attributes and directives.")
         }

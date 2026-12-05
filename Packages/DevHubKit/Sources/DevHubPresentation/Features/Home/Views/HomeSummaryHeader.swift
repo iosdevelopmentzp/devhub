@@ -19,7 +19,7 @@ struct HomeSummaryHeader: View {
                 Spacer(minLength: Space.s)
                 icons(model)
                 HomeKeepAwakeChip(
-                    model: KeepAwakeCardMapper.model(isActive: keepAwake.isActive, keepsDisplayOn: keepAwake.keepsDisplayOn),
+                    model: KeepAwakeCardMapper.model(isActive: keepAwake.isActive, keepsDisplayOn: keepAwake.keepsDisplayOn, heldReason: keepAwake.heldReason),
                     toggle: { keepAwake.toggle() },
                     toggleDisplay: { keepAwake.toggleDisplay() }
                 )

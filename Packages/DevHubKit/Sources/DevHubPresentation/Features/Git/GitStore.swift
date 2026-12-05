@@ -100,6 +100,8 @@ final class GitStore {
             case .refreshRequested(.git):
                 guard state != nil, isBusy == false else { return }
                 Task { await self.refresh() }
+            case .testRunChanged:
+                break
             case .simulatorsChanged, .commandFailed, .buildStarted, .buildFinished, .appLaunched, .worktreeCheckoutPrepared, .worktreeBootstrapping, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .configChanged, .appStateReported, .refreshRequested, .aiActivityChanged:
                 break
             }

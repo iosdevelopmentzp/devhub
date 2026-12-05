@@ -29,6 +29,9 @@ import Testing
         #expect(settings.aiTextFullContext.isEmpty)
         #expect(settings.tracksAISessions)
         #expect(settings.showsWaitingAIInMenuBar)
+        #expect(settings.keepsAwakeDuringBuilds)
+        #expect(settings.keepsAwakeDuringTests)
+        #expect(settings.keepsAwakeWhileAIWorks)
         for place in AITextPlace.allCases {
             #expect(settings.usesFullContext(place) == AITextCommandPolicy.usesFullContextByDefault(place))
         }

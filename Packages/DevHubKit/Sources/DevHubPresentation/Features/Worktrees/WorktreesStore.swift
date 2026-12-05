@@ -72,6 +72,8 @@ final class WorktreesStore: WorktreeLookup {
             case .configChanged:
                 guard gitSettings != loadedSettings else { return }
                 Task { await self.refresh() }
+            case .testRunChanged:
+                break
             case .worktreesChanged, .simulatorsChanged, .commandFailed, .buildStarted, .buildFinished, .appLaunched, .mockSetChanged, .pullRequestsChanged, .pullRequestChecksChanged, .pullRequestReviewed, .appStateReported, .refreshRequested, .aiActivityChanged, .checkoutChanged:
                 break
             }

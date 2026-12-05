@@ -3,6 +3,7 @@ import DevHubUI
 
 struct KeepAwakeCardModel: Equatable {
     var isActive: Bool
+    var isAwake: Bool
     var title: String
     var subtitle: String
     var systemImage: String

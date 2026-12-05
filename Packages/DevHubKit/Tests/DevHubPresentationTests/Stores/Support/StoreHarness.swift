@@ -13,6 +13,7 @@ final class StoreHarness {
     let activity: ActivityLog
     let session: ProjectSession
     let listeningPortWaits = CallbackRecorder<Duration>()
+    let keepAwakeWait = ManualWait()
     private(set) var posted: [AppEvent] = []
     private(set) var copied: [String] = []
     private(set) var requestedFileNames: [String] = []

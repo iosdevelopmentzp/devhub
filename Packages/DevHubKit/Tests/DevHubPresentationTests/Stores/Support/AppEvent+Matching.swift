@@ -42,6 +42,8 @@ extension AppEvent {
             "refreshRequested(\(target.rawValue))"
         case .aiActivityChanged:
             "aiActivityChanged"
+        case .testRunChanged(let id, let isRunning):
+            "testRunChanged(\(id), \(isRunning))"
         }
     }
 

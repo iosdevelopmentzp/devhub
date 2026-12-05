@@ -22,4 +22,5 @@ enum AppEvent {
     case configChanged
     case refreshRequested(RefreshTarget)
     case aiActivityChanged
+    case testRunChanged(worktreeID: Worktree.ID, isRunning: Bool)
 }

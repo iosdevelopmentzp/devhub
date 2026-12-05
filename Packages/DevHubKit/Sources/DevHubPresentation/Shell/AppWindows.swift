@@ -513,7 +513,7 @@ package final class AppWindows: NSObject, NSWindowDelegate {
                 isCIFailed: failedRequests.isEmpty == false,
                 isCIWaiting: onHold.isEmpty == false,
                 isAIWaiting: settings.values.showsWaitingAIInMenuBar && assembly.aiActivity.waitingCount > 0,
-                isKeepingAwake: assembly.keepAwake.isActive
+                isKeepingAwake: assembly.keepAwake.isAwake
             )
             statusItem.button?.image = StatusItemImage.image(for: state)
             statusItem.button?.toolTip = StatusItemHint.text(for: state, failedRequests: failedRequests, onHold: onHold, words: assembly.codeHostRemote.words)

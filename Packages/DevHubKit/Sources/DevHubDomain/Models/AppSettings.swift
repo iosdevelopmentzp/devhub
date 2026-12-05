@@ -24,6 +24,9 @@ package struct AppSettings: Hashable, Codable, Sendable {
     package var diffFontSize = DiffFontSizePolicy.standard
     package var diffSyntaxColors = true
     package var tracksAISessions = true
+    package var keepsAwakeDuringBuilds = true
+    package var keepsAwakeDuringTests = true
+    package var keepsAwakeWhileAIWorks = true
     package var showsWaitingAIInMenuBar = true
 
     package init(
@@ -50,6 +53,9 @@ package struct AppSettings: Hashable, Codable, Sendable {
         diffFontSize: Int = DiffFontSizePolicy.standard,
         diffSyntaxColors: Bool = true,
         tracksAISessions: Bool = true,
+        keepsAwakeDuringBuilds: Bool = true,
+        keepsAwakeDuringTests: Bool = true,
+        keepsAwakeWhileAIWorks: Bool = true,
         showsWaitingAIInMenuBar: Bool = true
     ) {
         self.showDockIcon = showDockIcon
@@ -75,6 +81,9 @@ package struct AppSettings: Hashable, Codable, Sendable {
         self.diffFontSize = diffFontSize
         self.diffSyntaxColors = diffSyntaxColors
         self.tracksAISessions = tracksAISessions
+        self.keepsAwakeDuringBuilds = keepsAwakeDuringBuilds
+        self.keepsAwakeDuringTests = keepsAwakeDuringTests
+        self.keepsAwakeWhileAIWorks = keepsAwakeWhileAIWorks
         self.showsWaitingAIInMenuBar = showsWaitingAIInMenuBar
     }
 }
@@ -107,6 +116,9 @@ extension AppSettings {
             diffFontSize: DiffFontSizePolicy.clamped((try? container.decodeIfPresent(Int.self, forKey: .diffFontSize)) ?? defaults.diffFontSize),
             diffSyntaxColors: try container.decodeIfPresent(Bool.self, forKey: .diffSyntaxColors) ?? defaults.diffSyntaxColors,
             tracksAISessions: try container.decodeIfPresent(Bool.self, forKey: .tracksAISessions) ?? defaults.tracksAISessions,
+            keepsAwakeDuringBuilds: try container.decodeIfPresent(Bool.self, forKey: .keepsAwakeDuringBuilds) ?? defaults.keepsAwakeDuringBuilds,
+            keepsAwakeDuringTests: try container.decodeIfPresent(Bool.self, forKey: .keepsAwakeDuringTests) ?? defaults.keepsAwakeDuringTests,
+            keepsAwakeWhileAIWorks: try container.decodeIfPresent(Bool.self, forKey: .keepsAwakeWhileAIWorks) ?? defaults.keepsAwakeWhileAIWorks,
             showsWaitingAIInMenuBar: try container.decodeIfPresent(Bool.self, forKey: .showsWaitingAIInMenuBar) ?? defaults.showsWaitingAIInMenuBar
         )
     }
