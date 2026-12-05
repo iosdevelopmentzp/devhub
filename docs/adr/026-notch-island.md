@@ -243,7 +243,6 @@ Size: about 23 source files, about 1,200 lines, and about 8 test files. The isla
 - An island that always shows something (a clock, the usage, the branch). It would cover the menu bar all day. The menu bar icon and its title do this.
 - The compact view under the notch. It would cover the centre of the title bar of the front window, where Xcode shows its own activity.
 - The left side area, alone or together with the right one. It cannot be measured without the Accessibility permission. It can come later as a choice in Settings.
-- A capsule in the menu bar of a screen without a notch. The owner chose "nothing" for such a screen. It can come later.
 - The Accessibility permission to measure the menus. The island must need no permission.
 - A global event monitor for the pointer.
 - A pulse, a spinner, a clock that counts, or a progress bar that moves with every build line.
@@ -355,6 +354,33 @@ This ADR does not edit `docs/ui-redesign-plan.md` or ADR 022: the task of this s
 
 **Report.** One message: the eight answers with one line each about what was seen, the branch and its last commit. A "no" on fact 1, 2 or 5 stops phase 19 until the owner decides.
 
+## Results of the island trial (2026-12-05)
+
+Branch `experiment/island-trial` (local, not merged), macOS 26.4, the laptop screen and an external 3440 × 1440 display without a notch. Every fact of "Steps and time" is a yes, so nothing stops phase 19.
+
+| # | Fact | Result |
+|---|---|---|
+| 1 | A panel at `.statusBar` draws over the menu bar and AppKit does not move it | yes (frame 219 × 32 at level 25) |
+| 2 | A SwiftUI button in a panel that is never key works on the first click, the front app keeps the keyboard | yes (the hosting view returns `acceptsFirstMouse` true) |
+| 3 | Hover works under the notch | yes (`NSTrackingArea` with `.activeAlways`) |
+| 4 | `CGWindowListCopyWindowInfo` gives the menu bar item bounds without a dialog | yes (all items belong to Control Center on macOS 26, no names; 3 ms) |
+| 5 | The panel shows over a full-screen app and over the pulled-down menu bar | yes |
+| 6 | Desktops, Mission Control, Stage Manager | yes: it stays in place, is not a thumbnail and not part of a stage |
+| 7 | The panel stays after `NSApp.hide(nil)` | yes (`canHide` false) |
+| 8 | `sharingType = .none` keeps it out of a screen share | yes, in a screenshot and in the owner's screen share |
+
+The capsule on the external display was visible at the top centre, covered no menu (the app menus ended near x 360 of 3440, the first status item was 772 pt to the right), and the hover card, the keyboard and a full-screen app were fine. The owner checked steps 2, 3, 5, 6 and 8 by hand.
+
+The free room right of the notch on the owner's laptop is 23 pt, less than the 34 pt of D3, so there only the announce line and the card show; the owner accepts this, because they work on the external display most of the time. `safeAreaInsets.top` is 32 while the menu bar strip is 33 pt on that laptop.
+
+**What phase 19 changes because of the trial:**
+
+1. **A screen without a notch gets a capsule** centred in its menu bar strip. Height: `frame.maxY - visibleFrame.maxY` (30 pt on the external display), or `NSStatusBar.system.thickness` while the menu bar is hidden. Width: icon 34 + text up to 64 + 14. Centre: `screen.frame.midX`; the card opens centred under it. Before it shows, `CGWindowListCopyWindowInfo` must find no status item (layer 25) under the capsule; else the capsule moves left of the first item, or there is no compact view. The app menus on the left cannot be measured; on a narrow screen (1440 pt or less) the capsule may cover a long app menu, so phase 19 adds a rule for that width.
+2. **Which display:** one island, on the display with the active menu bar (owner decision). Settings → Island → "Show on": Active display (default), Notch display only, Off.
+3. **Following the active display without a timer and without Accessibility:** listen to `NSWorkspace.didActivateApplicationNotification`, `NSWorkspace.activeSpaceDidChangeNotification` and `NSApplication.didChangeScreenParametersNotification`; on each, take `NSScreen.main`, and while DevHub is not active fall back to the screen under `NSEvent.mouseLocation`. Not proven yet: the window list has one "Menubar" window per screen with the same alpha, so it cannot tell the active one, and during the trial `NSScreen.main` was the external display, which was also `screens[0]`. Phase 19 checks first, with the owner, that `NSScreen.main` follows a click on the other display while DevHub is in the background.
+4. **One panel that moves between screens**, not one panel per screen.
+5. Keep from the trial: `acceptsFirstMouse` true on the hosting view, `NSTrackingArea` with `.activeAlways`, `sharingType = .none`.
+
 ## Steps and time
 
 Time means the work time of one AI session, with builds and tests.
@@ -390,7 +416,7 @@ The owner answered the questions of this ADR on 2026-12-05.
 | 3 | The announce line under the notch for 4 seconds? | Yes, with a switch |
 | 4 | A session that finished: until seen, or 4 seconds only? | Until seen |
 | 5 | Show the count of working sessions all the time? | No |
-| 6 | A screen without a notch: nothing or the capsule? | Nothing |
+| 6 | A screen without a notch: nothing or the capsule? | Nothing at first; changed after the island trial: a capsule centred in the menu bar of a screen without a notch, and the island shows on the display with the active menu bar (Settings: Active display, Notch display only, Off) |
 | 7 | Step 0 now? | Yes, after the bench runs of wave 2. The orchestrator gives the start |
 | 8 | Keep the macOS notification when the island shows the event? | Yes, keep both at first |
 

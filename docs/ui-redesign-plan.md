@@ -871,6 +871,8 @@ Steps: a pure policy for line heights and hit testing, with tests; the line cach
 
 **Branch** `feat/island`. **After** phases 13, 16 and 16a, and the island trial. **Wiring** yes. **Size** medium (about 23 new source files, about 8 changed files, about 8 test files).
 
+**After the island trial (2026-12-05).** Read "Results of the island trial" in ADR 026 first: a screen without a notch gets a capsule centred in its menu bar, the island shows on the display with the active menu bar (Settings: Active display, Notch display only, Off), one panel moves between screens, and the first check with the owner is that `NSScreen.main` follows a click on the other display while DevHub is in the background. Where this paragraph and the brief below differ ("no island on a screen without a notch"), this paragraph wins.
+
 **Goal.** While something of the work needs the owner or runs, a small black area at the right of the notch shows it: an icon and a short text. A hover opens the details with the step chain and the actions. A click opens DevHub at the place. With nothing to show there is no window and no work. The island is on by default; the owner turns it off in Settings or in the right-click menu of the island.
 
 **Skills.** `panel-window`. Read this ADR in full, with the answers of the island trial, and ADR 022 D8, D10, D11 and D14.
