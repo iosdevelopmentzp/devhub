@@ -100,3 +100,4 @@ The work is one squash commit on `main`. Its row lands in the next commit, as in
 
 | Commit | What it did |
 |---|---|
+| `bb400df` | The review screen without full rebuilds: `DiffAnalysisPolicy` and `PullRequestDetailsMemo` (diffs analysed once, off the main actor, models kept per request), drafts and the file filter as view state, equatable file and sidebar rows, `StableHeight` in DevHubUI, the bench switches `DEVHUB_BENCH_PR` and `DEVHUB_SCROLL_BENCH` (Debug only). |
