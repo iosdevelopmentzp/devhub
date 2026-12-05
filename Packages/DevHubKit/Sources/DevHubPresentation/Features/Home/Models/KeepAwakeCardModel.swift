@@ -7,6 +7,9 @@ struct KeepAwakeCardModel: Equatable {
     var subtitle: String
     var systemImage: String
     var tint: Tint
+    var keepsDisplayOn: Bool
+    var displayTitle: String
+    var displayNote: String
 
-    static let preview = KeepAwakeCardMapper.model(isActive: true)
+    static let preview = KeepAwakeCardMapper.model(isActive: true, keepsDisplayOn: true)
 }

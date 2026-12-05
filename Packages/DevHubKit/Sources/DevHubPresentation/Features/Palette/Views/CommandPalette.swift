@@ -124,6 +124,7 @@ struct CommandPalette: View {
                 sessions: sessions.scoped,
                 favoriteSessionIDs: sessions.favoriteIDs,
                 isKeepAwakeOn: keepAwake.isActive,
+                keepsDisplayOn: keepAwake.keepsDisplayOn,
                 projects: session.projects,
                 selectedProjectID: session.selectedProjectID,
                 requestNumber: words.reference
@@ -178,6 +179,8 @@ struct CommandPalette: View {
             appActions.openSettings()
         case .toggleKeepAwake:
             keepAwake.toggle()
+        case .toggleKeepDisplayOn:
+            keepAwake.toggleDisplay()
         case .selectProject(let id):
             session.selectedProjectID = id
         case .runInCommandLine(let command):

@@ -3,7 +3,7 @@ import Foundation
 
 package final class SpySleepPreventer: SleepPreventing, @unchecked Sendable {
     package enum Call: Hashable {
-        case preventSleep(reason: String)
+        case preventSleep(reason: String, keepsDisplayOn: Bool)
         case allowSleep
     }
 
@@ -22,9 +22,9 @@ package final class SpySleepPreventer: SleepPreventing, @unchecked Sendable {
         set { lock.withLock { _preventError = newValue } }
     }
 
-    package func preventSleep(reason: String) throws {
+    package func preventSleep(reason: String, keepsDisplayOn: Bool) throws {
         try lock.withLock {
-            _calls.append(.preventSleep(reason: reason))
+            _calls.append(.preventSleep(reason: reason, keepsDisplayOn: keepsDisplayOn))
             if let _preventError { throw _preventError }
         }
     }

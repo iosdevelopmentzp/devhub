@@ -26,9 +26,11 @@ struct HomeView: View {
 
                 TodayCard(items: todayItems) { appActions.open($0) }
 
-                KeepAwakeCard(model: KeepAwakeCardMapper.model(isActive: keepAwake.isActive)) {
-                    keepAwake.toggle()
-                }
+                KeepAwakeCard(
+                    model: KeepAwakeCardMapper.model(isActive: keepAwake.isActive, keepsDisplayOn: keepAwake.keepsDisplayOn),
+                    toggle: { keepAwake.toggle() },
+                    toggleDisplay: { keepAwake.toggleDisplay() }
+                )
 
                 ConfigIssuesSection()
 

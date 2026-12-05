@@ -18,6 +18,7 @@ import Testing
             sessions: [AISessionFixture.session],
             favoriteSessionIDs: [],
             isKeepAwakeOn: false,
+            keepsDisplayOn: false,
             projects: [ProjectSample.app, ProjectSample.other],
             selectedProjectID: ProjectSample.app.id,
             requestNumber: CodeHostWords.gitHub.reference
@@ -85,6 +86,14 @@ import Testing
 
         #expect(items.first { $0.command == .toggleKeepAwake }?.title == "Keep Mac awake")
         #expect(PaletteMapper.items(from: awake) { $0.id }.first { $0.command == .toggleKeepAwake }?.title == "Let the Mac sleep")
+    }
+
+    @Test func keepDisplayOnItemNamesTheNextState() {
+        var displayOn = sources
+        displayOn.keepsDisplayOn = true
+
+        #expect(items.first { $0.command == .toggleKeepDisplayOn }?.title == "Keep Display On")
+        #expect(PaletteMapper.items(from: displayOn) { $0.id }.first { $0.command == .toggleKeepDisplayOn }?.title == "Let the Display Sleep")
     }
 
     @Test func favoriteSessionsComeFirstWithAStar() {

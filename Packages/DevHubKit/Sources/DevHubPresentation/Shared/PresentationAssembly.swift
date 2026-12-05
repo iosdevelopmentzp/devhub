@@ -98,7 +98,7 @@ package final class PresentationAssembly {
         workspace = WorkspaceActions(settings: settings, activity: activity, opener: ports.opener, files: ports.textFiles)
         notifier = Notifier(repository: ports.notifications, settings: settings, activity: activity)
         xcodes = XcodeSelectionStore(repository: ports.xcodes, environment: ports.toolEnvironment, session: session, config: config, activity: activity, events: events)
-        keepAwake = KeepAwakeStore(preventer: ports.sleep, activity: activity)
+        keepAwake = KeepAwakeStore(preventer: ports.sleep, activity: activity, store: store)
         usage = UsageStore(repository: ports.usage, copilotRepository: ports.copilotUsage)
         usage.providers = initialSettings.usageProviders
         settings.onUsageProvidersChange = { [usage] in usage.providers = $0 }

@@ -7,7 +7,7 @@ enum PaletteMapper {
 
     static func items(from sources: PaletteSources, actionTitle: (CatalogAction) -> String) -> [PaletteItem] {
         tabItems(sources) + projectItems(sources) + actionItems(sources, title: actionTitle) + simulatorItems(sources) + branchItems(sources)
-            + worktreeItems(sources) + pullRequestItems(sources) + sessionItems(sources) + newSessionItems(sources) + [keepAwakeItem(sources), settingsItem]
+            + worktreeItems(sources) + pullRequestItems(sources) + sessionItems(sources) + newSessionItems(sources) + [keepAwakeItem(sources), keepDisplayOnItem(sources), settingsItem]
     }
 
     static func commandLineItem(query: String, folder: String) -> PaletteItem? {
@@ -67,7 +67,7 @@ enum PaletteMapper {
     private static let settingsItem = PaletteItem(id: "settings", title: "Settings", subtitle: "Open the settings of DevHub", systemImage: "gearshape", section: "Tabs", command: .openSettings)
 
     private static func keepAwakeItem(_ sources: PaletteSources) -> PaletteItem {
-        let card = KeepAwakeCardMapper.model(isActive: sources.isKeepAwakeOn)
+        let card = KeepAwakeCardMapper.model(isActive: sources.isKeepAwakeOn, keepsDisplayOn: sources.keepsDisplayOn)
         return PaletteItem(
             id: "keepAwake",
             title: sources.isKeepAwakeOn ? "Let the Mac sleep" : "Keep Mac awake",
@@ -75,6 +75,18 @@ enum PaletteMapper {
             systemImage: card.systemImage,
             section: "Actions",
             command: .toggleKeepAwake
+        )
+    }
+
+    private static func keepDisplayOnItem(_ sources: PaletteSources) -> PaletteItem {
+        let card = KeepAwakeCardMapper.model(isActive: sources.isKeepAwakeOn, keepsDisplayOn: sources.keepsDisplayOn)
+        return PaletteItem(
+            id: "keepDisplayOn",
+            title: sources.keepsDisplayOn ? "Let the Display Sleep" : KeepAwakeCardMapper.displayTitle,
+            subtitle: card.displayNote,
+            systemImage: "display",
+            section: "Actions",
+            command: .toggleKeepDisplayOn
         )
     }
 

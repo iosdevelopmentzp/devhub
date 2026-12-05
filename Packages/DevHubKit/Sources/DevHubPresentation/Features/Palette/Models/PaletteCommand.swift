@@ -17,6 +17,7 @@ enum PaletteCommand: Hashable {
     case startSession(provider: AIProvider, folder: String)
     case openSettings
     case toggleKeepAwake
+    case toggleKeepDisplayOn
     case selectProject(Project.ID)
     case runInCommandLine(String)
 }

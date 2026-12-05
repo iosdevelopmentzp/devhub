@@ -17,6 +17,8 @@ When DevHub crashed since the last look (macOS writes `~/Library/Logs/Diagnostic
    - Four buttons: Finder, Xcode, Terminal and the code host (for example "GitHub").
 2. **Today.** One line per thing that needs you, in this order, each a button that opens the place: requests that wait for your review (opens the Pull Requests tab in the "To review" scope), your open requests with failed checks (one request opens its details, several open the "Mine" scope), your requests with a CircleCI approval job on hold ("approve-release of #12 waits for your approval"; one opens the request, several open the "Mine" scope), the base branch whose latest CircleCI run failed ("CI of dev failed: build-and-test", opens the Git tab), finished worktrees that are safe to clean (opens Worktrees), booted simulators (opens Simulators). With nothing to show, the card says "Nothing waits for you". The request lines use the open requests that DevHub reads every 5 minutes.
 3. **Keep Mac awake.** A switch. While it is on, DevHub holds a `PreventUserIdleSystemSleep` power assertion, so the Mac does not go to sleep when idle. The display can still turn off. Turning the switch off or quitting DevHub releases the assertion. The menu bar icon shows a cup while the switch is on.
+   - **Keep Display On.** A second, smaller switch under it. When it is on, Keep Mac awake holds a `PreventUserIdleDisplaySleep` assertion instead: the display stays on too, and the Mac does not sleep. Use it for simulator screenshots while an AI session works, because a dark display gives black screenshots. The card icon becomes a display while both switches are on. A change while Keep Mac awake is on replaces the assertion at once. The choice is saved and stays after a restart. The ⌘K palette has the same item ("Keep Display On", or "Let the Display Sleep" when it is on).
+   - A grey line under the second switch says that closing the lid still puts the Mac to sleep. A power assertion does not stop the sleep on lid close: this is how macOS works.
 4. **Config problems.** This part appears only when a `.devhub` file has an error. Each row shows the file and the reason. A Reload button reads the config again.
 5. **Quick actions.** A grid of tiles, four per line. A tile is a built-in action or a config action. A running action shows a small spinner on its tile. The result of a config action (output view, failure) appears under the grid.
 6. **Scripts.** One row per action with the `home.scripts` placement. A row shows the icon, title, subtitle, file name, "ran 5 min ago" or "never run", the number of inputs and the config layer (`project`, `user` or `global`). The header shows the scripts folder of the first layer that exists. Favorite scripts come first, then the other scripts in the saved order; a new script joins the end of the list in config order.
@@ -119,6 +121,7 @@ The three config layers and their merge rules are in [Where files live](../exten
 | `app.settings` | Settings values that Home uses: `editor`, `terminal` |
 | `scripts.order.<project id>` | The order of the script rows |
 | `scripts.favorites.<project id>` | The favorite scripts, in their order |
+| `keepAwake.keepsDisplayOn` | Whether Keep Mac awake also keeps the display on |
 
 The events are saved under `app.recentEvents` and come back after a restart (30 days, 500 events at most).
 

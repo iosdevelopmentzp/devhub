@@ -6,12 +6,12 @@ final class IOKitSleepPreventer: SleepPreventing, @unchecked Sendable {
     private let lock = NSLock()
     private var assertionID: IOPMAssertionID?
 
-    func preventSleep(reason: String) throws {
+    func preventSleep(reason: String, keepsDisplayOn: Bool) throws {
         try lock.withLock {
             guard assertionID == nil else { return }
             var id = IOPMAssertionID(0)
             let result = IOPMAssertionCreateWithName(
-                kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+                Self.assertionType(keepsDisplayOn: keepsDisplayOn),
                 IOPMAssertionLevel(kIOPMAssertionLevelOn),
                 reason as CFString,
                 &id
@@ -29,5 +29,10 @@ final class IOKitSleepPreventer: SleepPreventing, @unchecked Sendable {
             IOPMAssertionRelease(assertionID)
             self.assertionID = nil
         }
+    }
+
+    static func assertionType(keepsDisplayOn: Bool) -> CFString {
+        guard keepsDisplayOn else { return kIOPMAssertionTypePreventUserIdleSystemSleep as CFString }
+        return kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString
     }
 }
