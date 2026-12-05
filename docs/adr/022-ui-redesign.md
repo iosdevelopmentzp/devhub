@@ -335,5 +335,6 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 | `3b6a515` | Phase 5: Logs and Network on the blocks of phase 1; the Logs toolbar folds into two rows instead of widening the screen. Bench put off. |
 | `6e309ff` | Phase 3a: the AI launch core of ADR 025. |
 | `2112a85` | Phase 7: the work context and the header chip of ADR 023 step 2. |
-| `d9a12f1` | Phase 8: the build source of ADR 023 step 3 in the Run bar and the Worktrees rows. Bench put off. |
 | `036e57a` | Phase 12: PR details in the panel and the request window: the fixed header, anchor chips, Needs attention, section cards, threads on the shared comment blocks, folded checks, the AI touchpoints for threads and failed jobs. Bench put off. |
+| `d9a12f1` | Phase 8: the build source of ADR 023 step 3 in the Run bar and the Worktrees rows. Bench put off. |
+| `2b7a118` | Phase 9: the new Home (notice bar, project card with the branch flow, Today, action tiles with columns from a minimum width, script cards with forms) and custom tabs on the same cards. Bench put off. |
