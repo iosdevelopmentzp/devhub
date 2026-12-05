@@ -107,3 +107,4 @@ The wiring of the late step:
 
 | Commit | What it did |
 |---|---|
+| `f1e1493` | Step 1 (F2): `FileAIActivityRepository`, the activity and notice policies, `AIActivityStore`, `ScreenStateRepository`, the notifications `.aiSessions`, `ActivityTarget.aiSessions`. |
