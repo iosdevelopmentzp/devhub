@@ -21,4 +21,10 @@ struct MockConfigRepository: ConfigRepository {
     func existingFolder(projectPath: String) async -> String? {
         projectPath + "/" + ConfigPaths.folderName
     }
+
+    func writePrompt(_ text: String, key: String, layer: ConfigLayer, projectPath: String) async throws -> String {
+        projectPath + "/" + ConfigPaths.folderName + "/" + ConfigPaths.promptFile(key: key)
+    }
+
+    func removePrompt(key: String, layer: ConfigLayer, projectPath: String) async throws {}
 }

@@ -9,6 +9,8 @@ package struct ConfigLayerFiles: Hashable, Sendable {
     package var scriptFiles: [ScriptFile] = []
     package var tabFiles: [ConfigFile] = []
     package var readIssues: [ConfigIssue] = []
+    package var aiFile: ConfigFile? = nil
+    package var aiPromptFiles: [ConfigFile] = []
 
     package init(
         layer: ConfigLayer,
@@ -18,7 +20,9 @@ package struct ConfigLayerFiles: Hashable, Sendable {
         actionFiles: [ConfigFile] = [],
         scriptFiles: [ScriptFile] = [],
         tabFiles: [ConfigFile] = [],
-        readIssues: [ConfigIssue] = []
+        readIssues: [ConfigIssue] = [],
+        aiFile: ConfigFile? = nil,
+        aiPromptFiles: [ConfigFile] = []
     ) {
         self.layer = layer
         self.directory = directory
@@ -28,5 +32,7 @@ package struct ConfigLayerFiles: Hashable, Sendable {
         self.scriptFiles = scriptFiles
         self.tabFiles = tabFiles
         self.readIssues = readIssues
+        self.aiFile = aiFile
+        self.aiPromptFiles = aiPromptFiles
     }
 }

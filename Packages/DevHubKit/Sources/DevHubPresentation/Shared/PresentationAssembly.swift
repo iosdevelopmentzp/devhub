@@ -69,6 +69,7 @@ package final class PresentationAssembly {
     let videoCompression: VideoCompressionStore
     let tickets: TicketsStore
     let aiSessions: AISessionsStore
+    let aiLaunch: AILaunchStore
     let updates: UpdateStore
     let commandLine: CommandLineStore
     let appActions: AppActions
@@ -376,6 +377,24 @@ package final class PresentationAssembly {
         videoCompression = VideoCompressionStore(repository: ports.videoCompression, store: store, activity: activity, notifier: notifier, toaster: toaster, now: { .now })
         tickets = TicketsStore(repository: ports.tracker, config: config, activity: activity, toaster: toaster, events: events, store: store, now: { .now })
         aiSessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)
+        aiLaunch = AILaunchStore(
+            startAISession: useCases.startAISession,
+            folders: ports.aiSessionFolders,
+            configFiles: ports.config,
+            config: config,
+            session: session,
+            settings: settings,
+            checkouts: worktrees,
+            favorites: aiSessions,
+            activity: activity,
+            operations: operations,
+            toaster: toaster,
+            workspace: workspace,
+            events: events,
+            store: store,
+            now: { .now },
+            makeID: { UUID().uuidString.lowercased() }
+        )
         updates = UpdateStore(repository: ports.updates, toaster: toaster, activity: activity, checkInterval: .seconds(300), statusInterval: .seconds(1), now: { .now })
         commandLine = CommandLineStore(
             runner: ports.commandLine,
@@ -413,10 +432,14 @@ package final class PresentationAssembly {
             session: session,
             config: config,
             workspace: workspace,
+            aiLaunch: aiLaunch,
             videoCompression: videoCompression,
             toaster: toaster,
             output: output,
             commandLine: commandLine
         )
+        Task { [aiLaunch] in
+            await aiLaunch.cleanOldSessions()
+        }
     }
 }

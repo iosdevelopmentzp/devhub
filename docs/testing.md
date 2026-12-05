@@ -98,6 +98,7 @@ Every spy follows the same shape:
 | `attacher` | `SpyXcodeAttacher` | `XcodeAttaching` |
 | `projectDetector` | `SpyProjectDetector` | `ProjectDetecting` |
 | `reviewPrompts` | `SpyReviewPromptRepository` | `ReviewPromptRepository` |
+| `aiSessionFolders` | `SpyAISessionFolderRepository` (`mainThreadCalls` counts calls made on the main thread) | `AISessionFolderRepository` |
 | `config` | `SpyConfigRepository` | `ConfigRepository` |
 | `scripts` | `SpyScriptRunner` | `ScriptRunning` |
 | `tools` | `SpyToolLocator` | `ToolLocating` |

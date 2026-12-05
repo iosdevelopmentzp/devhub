@@ -55,7 +55,7 @@ The Claude line is always there. The Copilot line appears only when DevHub found
 | Copy resume command | Copies the command with the folder | `cd '<folder>' && claude --resume <id>` (or `copilot`) |
 | Copy session ID | Copies the ID | none |
 | Show folder in Finder | Opens the folder. Off when the folder is missing | none |
-| New → Claude Code in `<project>`, Copilot CLI in `<project>` (toolbar) | Opens the terminal of Settings in the project folder and starts a new session. The session appears in the list after its first prompt. A worktree row has the same items under "Start AI Session Here", for the worktree folder, and the ⌘K palette lists "Start Claude Code in `<project>`" | `claude` or `copilot` |
+| New → Claude Code in `<project>`, Copilot CLI in `<project>` (toolbar) | Starts a new session through the AI launch code (below, touchpoint `session`): a session folder, a session name ("Session · <branch>"), no prompt. The session appears in the list after its first prompt. A worktree row has the same items under "Start AI Session Here", for the worktree folder, and the ⌘K palette lists "Start Claude Code in `<project>`" | `claude --add-dir <session folder> --name <name> --session-id <uuid>` or `copilot --add-dir <session folder>` |
 | Refresh | Reads the sessions again | none |
 
 How Resume and New open the terminal:
@@ -90,11 +90,28 @@ DevHub reads the usage every 5 minutes, and when the panel opens and the last re
 
 The tokens are read for one request and then dropped. The Output panel shows the `security` and `gh auth token` commands, but not their output.
 
+## AI launch
+
+One launch code starts every AI session from a problem (ADR 025): "Fix with AI" in the request details and the request row menu (review threads), in the test run panel of Worktrees (failed tests), over the build issues of the Run bar (build errors), in the crash block (a crash), "New" in this tab, "Start AI Session Here" and an `ai` config action. The buttons of today keep their look: a click picks the tool, and the launch runs at once.
+
+Steps of a launch (`StartAISessionUseCase`):
+
+1. **Checkout.** A request launch runs in the worktree of its source branch; DevHub creates the worktree and runs the bootstrap when there is none. That launch is an operation card with Stop. The other launches run in the checkout of the problem.
+2. **Session folder.** `~/.devhub/sessions/<project folder>/<date>-<time>-<touchpoint>-<short id>/`. DevHub writes the attachments there (the build log, a copy of the crash report, pictures of failed tests), then `prompt.md` and `launch.json`. Every text file passes the log redaction rules.
+3. **Prompt.** Three parts: the facts that DevHub writes from the data (the error list, the failed tests, the crash frames, the threads), the instruction (the default of the touchpoint, or `ai.prompts`), and the attachment list with full paths and sizes.
+4. **Command.** The command of the tool from `ai.commands`, with `{flags}` = `--add-dir <session folder> --name <session name> [--remote-control <name>] --session-id <uuid>` for Claude Code, `--add-dir <session folder>` for Copilot CLI.
+5. **Terminal.** The terminal of Settings, as for every terminal run (cmux too).
+6. **Record.** DevHub saves the launch (touchpoint, a key of the problem, tool, checkout, session ID and name, time, folder; the last 100 per project) and writes one activity line: "Started Claude Code: Fix 3 build errors" with "⌂ main · cmux · 1 attachment".
+
+A failed step is a red activity line ("Could not prepare the session", "Could not open cmux", "Could not find the checkout"), and the session folder that was started is removed. The click only sets the state "Preparing" on the main actor; the prompt, the redaction, the file writes and the process run off it.
+
+Session folders older than 14 days (`ai.launch.keepDays`) go when the app starts, and the oldest go while all of them are over 500 MB. The folder of a favourite session stays.
+
+The new button block (`AILaunchPoint`: the split capsule, the launch card, the row menu `AILaunchMenuItems`) exists in `Features/AILaunch/` and is placed by the screen phases of the UI redesign. Its card shows the tool, "Runs in", the session name, Remote Control, the attachments with ticks, the prompt that can be changed, "Copy Prompt" and "Save as My Default". `DEVHUB_AI_LAUNCH_CARD=buildErrors` (or `reviewThreads`) opens the card over the panel on the mock ports, for pictures.
+
 ## Config
 
-The AI tab reads no `.devhub` field.
-
-The `ai.reviewCommand` field belongs to the Pull Requests tab ("Fix threads with AI"), not to this tab. See [extensions §2](../extensions.md#2-projectjson).
+The session list reads no `.devhub` field. The AI launch reads `ai.commands`, `ai.launch`, `ai.prompts`, `~/.devhub/ai.json` and the `ai/<key>.md` files: [extensions §11](../extensions.md#11-ai-launch).
 
 The terminal app comes from Settings → Tools → Terminal ([Settings](settings.md)).
 
@@ -105,6 +122,8 @@ The terminal app comes from Settings → Tools → Terminal ([Settings](settings
 | `claude.scope` | `This project` or `All` | `AISessionsStore` |
 | `ai.provider` | `copilot`, `claude` or `both` | `AISessionsStore` |
 | `ai.favorites` | The IDs of the favorite sessions | `AISessionsStore` |
+| `ai.launch.records` | The last 100 AI launches of each project | `AILaunchStore` |
+| `ai.launch.defaults` | The tool of a plain click, Remote Control, "Check the prompt before each launch" | `AILaunchStore` |
 | `app.settings` → `showUsageStrip` | Shows the usage chip in the header | `SettingsStore` |
 | `app.settings` → `showUsageInMenuBar` | Shows the session usage next to the menu bar icon | `SettingsStore` |
 
@@ -117,3 +136,5 @@ The terminal app comes from Settings → Tools → Terminal ([Settings](settings
 5. The usage chip needs a Claude Code login on this Mac. An expired token shows an error until Claude Code refreshes it.
 6. macOS can ask to allow `/usr/bin/security` to read the `copilot-cli` keychain item.
 7. Resume was checked by tests only: a headless snapshot cannot click a button.
+8. A Copilot CLI launch has no session ID, so its button has no "Session exists" state.
+9. The Settings section of the AI launch (the default tool, Remote Control, "Check the prompt before each launch", the prompt list, the session files) comes in phase 16a. Until then "Use as Default" in the launch card sets the tool.

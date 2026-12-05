@@ -52,9 +52,13 @@ DevHubData/
     Copilot/        CopilotSessionRepository(root:), CopilotSessionParser, CopilotEventScanner, WorkspaceYAMLParser,
                     GitHubCopilotUsageRepository, CopilotUsageParser, CopilotTokenReader, CopilotTokenParser
     AI/             CompositeAISessionRepository (Claude and Copilot sessions in one list),
-                    ShellAITextRepository(shell:folder:home:) (one-shot `claude -p` or `copilot -p`, prompt in a temporary file)
-    Config/         FileConfigRepository(home:pollInterval:), ConfigFolderReader, ConfigWatcher, ExampleConfigWriter,
-                    ShellScriptRunner
+                    ShellAITextRepository(shell:folder:home:) (one-shot `claude -p` or `copilot -p`, prompt in a temporary file),
+                    FileAISessionFolderRepository(root:) (the session folders of an AI launch under `~/.devhub/sessions`;
+                    every text write and every redacted copy passes `LogRedactor`; a copy over its byte limit returns nil;
+                    a name cannot leave its folder and `remove` touches only folders under the root; ADR 025)
+    Config/         FileConfigRepository(home:pollInterval:) (also `writePrompt` and `removePrompt` for `ai/<key>.md`),
+                    ConfigFolderReader (also `ai.json` of the global layer and `ai/*.md` of each layer), ConfigWatcher,
+                    ExampleConfigWriter, ShellScriptRunner
     Network/        NetworkRequestRedactor
     Network/MockServer/  NWMockServerRepository(session:) (actor, one LocalMockServer per udid), LocalMockServer
                     (NWListener on 127.0.0.1), HTTPRequestParser, MockHTTPRequest, MockHTTPResponse,
@@ -320,7 +324,13 @@ app-wide ones). Never change a key name: saved data would be lost.
 - Every failure becomes a domain error with a user-facing message; raw stderr goes into the `.command(String)`
   case, trimmed. No silent `catch`: a swallowed error is a `nil` or an empty list only when the port says so.
 - Secrets: a token is read for one request and dropped; `security` output is never recorded; app log lines pass
-  through `LogRedactor` before they leave the repository; nothing of that is written to disk.
+  through `LogRedactor` before they leave the repository; nothing of that is written to disk. The one place that
+  writes logs to disk on purpose is the session folder of an AI launch, and it writes them only through
+  `FileAISessionFolderRepository`, which masks every text file first.
+- Work off the main actor: with `NonisolatedNonsendingByDefault` a nonisolated `async` function runs on the caller's
+  actor. A repository that reads or writes files wraps the work in `Task.detached` (as `FileConfigRepository` and
+  `FileAISessionFolderRepository` do), and a use case called from a store that must not block marks its entry point
+  `@concurrent` (`StartAISessionUseCase`).
 - A variable that a tool reads from the user's shell (`JIRA_API_TOKEN` in `~/.zshrc`) does not reach a menu bar app.
   `LoginShellVariables` (`Shell/`) reads named variables from `zsh -lc` that sources `~/.zshrc` with its output in
   `/dev/null`, behind a marker (`LoginShellVariablesParser`), with a timeout; after one timeout it stops trying for

@@ -60,6 +60,34 @@ struct FileConfigRepository: ConfigRepository {
         }.value
     }
 
+    func writePrompt(_ text: String, key: String, layer: ConfigLayer, projectPath: String) async throws -> String {
+        let file = try promptPath(key: key, layer: layer, projectPath: projectPath)
+        try await Task.detached {
+            let folder = (file as NSString).deletingLastPathComponent
+            try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+            try (text.trimmingCharacters(in: .whitespacesAndNewlines) + "\n").write(toFile: file, atomically: true, encoding: .utf8)
+        }.value
+        return file
+    }
+
+    func removePrompt(key: String, layer: ConfigLayer, projectPath: String) async throws {
+        let file = try promptPath(key: key, layer: layer, projectPath: projectPath)
+        try await Task.detached {
+            guard FileManager.default.fileExists(atPath: file) else { return }
+            try FileManager.default.removeItem(atPath: file)
+        }.value
+    }
+
+    private func promptPath(key: String, layer: ConfigLayer, projectPath: String) throws -> String {
+        guard key.isEmpty == false, key.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else {
+            throw ConfigError.invalid("\(key) is not a prompt key.")
+        }
+        guard let info = layers(projectPath).first(where: { $0.layer == layer }) else {
+            throw ConfigError.invalid("No \(layer.rawValue) layer for \(projectPath).")
+        }
+        return info.directory + "/" + ConfigPaths.promptFile(key: key)
+    }
+
     private func layers(_ projectPath: String) -> [ConfigLayerInfo] {
         ConfigPaths.layers(projectPath: ProjectPath(projectPath).expanded, home: home.path)
     }

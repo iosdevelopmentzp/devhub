@@ -24,6 +24,7 @@ package struct UseCases: Sendable {
     package let readSimulatorStatus: ReadSimulatorStatusUseCase
     package let followNetworkSource: FollowNetworkSourceUseCase
     package let checkTools: CheckToolsUseCase
+    package let startAISession: StartAISessionUseCase
 
     package init(ports: Ports) {
         updateBranch = UpdateBranchUseCase(git: ports.git)
@@ -51,5 +52,6 @@ package struct UseCases: Sendable {
         readSimulatorStatus = ReadSimulatorStatusUseCase(scripts: ports.scripts, tools: ports.tools)
         followNetworkSource = FollowNetworkSourceUseCase(sources: ports.networkSource, tools: ports.tools)
         checkTools = CheckToolsUseCase(scripts: ports.scripts, tools: ports.tools)
+        startAISession = StartAISessionUseCase(folders: ports.aiSessionFolders, opener: ports.opener)
     }
 }

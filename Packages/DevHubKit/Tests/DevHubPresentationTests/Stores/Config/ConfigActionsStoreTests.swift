@@ -37,6 +37,23 @@ import DevHubTestSupport
         #expect(store.lastRun(of: "clean") != nil)
     }
 
+    @Test func anAIRunStartsALaunchWithTheExpandedPrompt() async throws {
+        _ = harness.aiLaunch
+        let action = ConfigSample.action("triage", run: .ai("Look at {branch} and tell me what blocks it.", tool: .copilot))
+        await load([action])
+
+        store.request(action, item: ActionItemContext(branch: "feature/ABC-1"), slot: "pullRequests.row:1")
+        try await finish("triage")
+        try await waitUntil { harness.spies.opener.calls.count == 1 }
+
+        guard case let .runInTerminal(_, path, command) = try #require(harness.spies.opener.calls.first) else { return }
+        #expect(path == ProjectSample.path)
+        #expect(command.hasPrefix("copilot --add-dir '/sessions/App/"))
+        #expect(harness.spies.aiSessionFolders.writtenTexts["prompt.md"] == "Look at feature/ABC-1 and tell me what blocks it.\n")
+        #expect(store.runs["triage"]?.status == .succeeded)
+        try await waitUntil { harness.aiLaunch.records.first?.sessionName == "Triage · feature/ABC-1" }
+    }
+
     @Test func aRowSimulatorGetsTheContainersOfTheApp() async throws {
         let action = ConfigSample.action("clean")
         harness.spies.launcher.containersResult = AppContainers(app: "/sim/Bundle/App.app", data: "/sim/Data/App")

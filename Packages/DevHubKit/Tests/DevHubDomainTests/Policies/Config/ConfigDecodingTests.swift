@@ -110,7 +110,7 @@ import Testing
     }
 
     @Test func aRunWithoutAKnownShapeNamesTheShapes() {
-        #expect(describe(["id": "x", "title": "X", "run": ["shell": "ls"]]).contains("script, command, terminal, open or copy"))
+        #expect(describe(["id": "x", "title": "X", "run": ["shell": "ls"]]).contains("script, command, terminal, open, copy or ai"))
     }
 
     @Test func aCopyRunRoundTripsThroughCodable() throws {

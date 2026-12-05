@@ -24,6 +24,7 @@ package struct Ports: Sendable {
     package let attacher: any XcodeAttaching
     package let projectDetector: any ProjectDetecting
     package let reviewPrompts: any ReviewPromptRepository
+    package let aiSessionFolders: any AISessionFolderRepository
     package let textFiles: any TextFileRepository
     package let config: any ConfigRepository
     package let scripts: any ScriptRunning
@@ -68,6 +69,7 @@ package struct Ports: Sendable {
         attacher: any XcodeAttaching,
         projectDetector: any ProjectDetecting,
         reviewPrompts: any ReviewPromptRepository,
+        aiSessionFolders: any AISessionFolderRepository,
         textFiles: any TextFileRepository,
         config: any ConfigRepository,
         scripts: any ScriptRunning,
@@ -111,6 +113,7 @@ package struct Ports: Sendable {
         self.attacher = attacher
         self.projectDetector = projectDetector
         self.reviewPrompts = reviewPrompts
+        self.aiSessionFolders = aiSessionFolders
         self.textFiles = textFiles
         self.config = config
         self.scripts = scripts

@@ -23,6 +23,7 @@ final class AppActions {
     @ObservationIgnored private let session: ProjectSession
     @ObservationIgnored private let config: ConfigStore
     @ObservationIgnored private let workspace: WorkspaceActions
+    @ObservationIgnored private let aiLaunch: AILaunchStore
     @ObservationIgnored private let videoCompression: VideoCompressionStore
     @ObservationIgnored private let toaster: Toaster
     @ObservationIgnored private let output: OutputPanelState
@@ -46,6 +47,7 @@ final class AppActions {
         session: ProjectSession,
         config: ConfigStore,
         workspace: WorkspaceActions,
+        aiLaunch: AILaunchStore,
         videoCompression: VideoCompressionStore,
         toaster: Toaster,
         output: OutputPanelState,
@@ -68,6 +70,7 @@ final class AppActions {
         self.session = session
         self.config = config
         self.workspace = workspace
+        self.aiLaunch = aiLaunch
         self.videoCompression = videoCompression
         self.toaster = toaster
         self.output = output
@@ -352,53 +355,48 @@ final class AppActions {
     func fixThreads(with provider: AIProvider, _ summary: PullRequestSummary) {
         Task { [weak self] in
             guard let self else { return }
-            guard let promptPath = await pullRequestDetails.writeReviewPrompt(for: summary) else { return }
-            guard let path = await checkoutPath(creatingWorktreeFor: summary.sourceBranch) else { return }
-            runAICommand(provider, promptPath: promptPath, at: path, title: "Started \(AISessionRowMapper.toolTitle(for: provider)) on the threads of \(pullRequests.words.reference(summary.iid))")
+            await pullRequestDetails.load(summary.id)
+            let words = pullRequests.words
+            let reference = words.reference(summary.iid)
+            guard let threads = pullRequestDetails.details[summary.id]?.threads else {
+                aiLaunch.skip("Cannot read the threads of \(reference)", detail: pullRequestDetails.errors[summary.id] ?? "", outcome: .failure)
+                return
+            }
+            guard threads.isEmpty == false else {
+                aiLaunch.skip("\(reference) has no open threads", detail: "Nothing to fix")
+                return
+            }
+            aiLaunch.launch(AILaunchRequestMapper.reviewThreads(summary, threads: threads, reference: reference, noun: words.request), choice: AILaunchChoice(tool: provider))
         }
     }
 
     func fixTests(with provider: AIProvider, worktreeID: Worktree.ID) {
-        Task { [weak self] in
-            guard let self else { return }
-            guard let promptPath = await testRuns.writeFixPrompt(worktreeID: worktreeID) else { return }
-            runAICommand(provider, promptPath: promptPath, at: worktreeID, title: "Started \(AISessionRowMapper.toolTitle(for: provider)) on the failed tests")
+        guard let run = testRuns.runs[worktreeID], run.isRunning == false, let worktree = worktrees.worktree(atPath: worktreeID) else { return }
+        guard run.failures.isEmpty == false || run.issues.isEmpty == false else {
+            aiLaunch.skip("Nothing to fix in \(worktree.displayName)", detail: "The last run has no failed test and no compiler error.")
+            return
         }
+        aiLaunch.launch(AILaunchRequestMapper.tests(run: run, worktree: worktree), choice: AILaunchChoice(tool: provider))
     }
 
     func fixBuild(with provider: AIProvider) {
-        Task { [weak self] in
-            guard let self else { return }
-            guard let promptPath = await build.writeFixPrompt(), let path = build.lastSourcePath else { return }
-            runAICommand(provider, promptPath: promptPath, at: path, title: "Started \(AISessionRowMapper.toolTitle(for: provider)) on the build errors")
+        guard build.issues.contains(where: { $0.severity == .error }), let path = build.lastSourcePath else {
+            aiLaunch.skip("Nothing to fix", detail: "The last build has no compiler error.")
+            return
         }
+        let branch = worktrees.worktree(atPath: path)?.branch
+        aiLaunch.launch(AILaunchRequestMapper.build(scheme: build.state.scheme, checkoutPath: path, branch: branch, issues: build.issues, log: build.log), choice: AILaunchChoice(tool: provider))
     }
 
     func fixCrash(with provider: AIProvider, id: CrashReport.ID) {
+        guard let report = crashes.crash(id) else { return }
         let path = build.lastSourcePath ?? ProjectPath(session.selectedProject.path).expanded
-        Task { [weak self] in
-            guard let self else { return }
-            guard let promptPath = await crashes.writeFixPrompt(id: id, checkoutName: path.abbreviatingHome), let report = crashes.crash(id) else { return }
-            runAICommand(provider, promptPath: promptPath, at: path, title: "Started \(AISessionRowMapper.toolTitle(for: provider)) on the crash of \(report.processName)")
-        }
+        aiLaunch.launch(AILaunchRequestMapper.crash(report, checkoutPath: path, branch: worktrees.worktree(atPath: path)?.branch), choice: AILaunchChoice(tool: provider))
     }
 
     func openCrashReport(_ id: CrashReport.ID) {
         guard let report = crashes.crash(id) else { return }
         _ = workspace.openTarget(report.path, relativeTo: "/")
-    }
-
-    private func runAICommand(_ provider: AIProvider, promptPath: String, at path: String, title: String) {
-        let template = git.gitSettings.pullRequests.aiCommands[provider] ?? GitSettingsPolicy.aiCommands(nil)[provider] ?? ""
-        workspace.runInTerminal(ReviewPromptBuilder.command(promptPath: promptPath, template: template), at: path, title: title)
-    }
-
-    private func checkoutPath(creatingWorktreeFor branch: String) async -> String? {
-        if let path = worktrees.checkoutPath(forBranch: branch) {
-            return path
-        }
-        guard await worktrees.createAndBootstrap(branch: BranchName(branch, remote: worktrees.gitSettings.remote).remoteRef) else { return nil }
-        return worktrees.checkoutPath(forBranch: branch)
     }
 
     // MARK: Workspace
@@ -454,7 +452,7 @@ final class AppActions {
     }
 
     func startAISession(_ provider: AIProvider, at path: String) {
-        workspace.runInTerminal(provider.executable, at: path, title: "Started a \(AISessionRowMapper.title(for: provider)) session")
+        aiLaunch.launch(AILaunchRequestMapper.session(path: path, branch: worktrees.worktree(atPath: path)?.branch), choice: AILaunchChoice(tool: provider))
     }
 
     func open(_ url: URL?) {

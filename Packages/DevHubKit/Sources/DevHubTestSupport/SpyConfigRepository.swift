@@ -8,6 +8,8 @@ package final class SpyConfigRepository: ConfigRepository, @unchecked Sendable {
         case createExample(projectPath: String)
         case existingFolder(projectPath: String)
         case createStarter(projectPath: String, projectJSON: String)
+        case writePrompt(String, key: String, layer: ConfigLayer, projectPath: String)
+        case removePrompt(key: String, layer: ConfigLayer, projectPath: String)
     }
 
     private let lock = NSLock()
@@ -58,6 +60,14 @@ package final class SpyConfigRepository: ConfigRepository, @unchecked Sendable {
 
     package func existingFolder(projectPath: String) async -> String? {
         record(.existingFolder(projectPath: projectPath)) { _existingFolderResult }
+    }
+
+    package func writePrompt(_ text: String, key: String, layer: ConfigLayer, projectPath: String) async throws -> String {
+        record(.writePrompt(text, key: key, layer: layer, projectPath: projectPath)) { "\(projectPath)/.devhub/ai/\(key).md" }
+    }
+
+    package func removePrompt(key: String, layer: ConfigLayer, projectPath: String) async throws {
+        record(.removePrompt(key: key, layer: layer, projectPath: projectPath)) {}
     }
 
     package func emitChange() {

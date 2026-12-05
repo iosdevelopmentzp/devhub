@@ -6,6 +6,7 @@ extension View {
 
     func inject(_ assembly: PresentationAssembly) -> some View {
         self
+            .aiLaunchDebugOverlay()
             .environment(assembly.commandLog)
             .environment(assembly.commandLine)
             .environment(assembly.session)
@@ -65,11 +66,21 @@ extension View {
             .environment(assembly.network)
             .environment(assembly.messaging)
             .environment(assembly.aiSessions)
+            .environment(assembly.aiLaunch)
             .environment(assembly.updates)
             .environment(assembly.appActions)
             .modifier(CodeHostWordsModifier(remote: assembly.codeHostRemote))
             .modifier(DiffFontSizeModifier(settings: assembly.settings))
             .environment(\.hintCenter, assembly.hints)
             .environment(\.copyToPasteboard, { value, label in assembly.toaster.copy(value, label: label) })
+    }
+
+    @ViewBuilder
+    private func aiLaunchDebugOverlay() -> some View {
+        #if DEBUG
+        overlay { AILaunchDebugOverlay() }
+        #else
+        self
+        #endif
     }
 }

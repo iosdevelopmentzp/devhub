@@ -28,6 +28,7 @@ extension Ports {
             attacher: MockXcodeAttacher(),
             projectDetector: MockProjectDetector(),
             reviewPrompts: MockReviewPromptRepository(),
+            aiSessionFolders: MockAISessionFolderRepository(),
             textFiles: MockTextFileRepository(),
             config: MockConfigRepository(),
             scripts: MockScriptRunner(),

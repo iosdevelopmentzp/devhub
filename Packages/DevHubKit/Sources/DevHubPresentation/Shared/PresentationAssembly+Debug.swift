@@ -12,6 +12,14 @@ package extension PresentationAssembly {
         settings.values.windowMode = mode
     }
 
+    func debugOpenLaunchCard(_ key: String) {
+        guard let touchpoint = AILaunchTouchpoint(rawValue: key) else {
+            activity.log("Debug launch card", detail: "Expected a touchpoint key such as buildErrors, got \(key).", outcome: .failure)
+            return
+        }
+        aiLaunch.debugOpenCard(Self.previewLaunchRequest(touchpoint))
+    }
+
     func debugSetUpdateState(_ rawValue: String) {
         updates.debugApply(rawValue)
     }

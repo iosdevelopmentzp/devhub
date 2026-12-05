@@ -31,6 +31,13 @@ extension PresentationAssembly {
         return assembly
     }
 
+    static func previewLaunchRequest(_ touchpoint: AILaunchTouchpoint) -> AILaunchRequest {
+        switch touchpoint {
+        case .reviewThreads: MockData.aiLaunchReviewThreads
+        default: MockData.aiLaunchBuildErrors
+        }
+    }
+
     private static func seedReview(of assembly: PresentationAssembly) {
         var fingerprints = ReviewChangePolicy.fingerprints(of: MockData.pullRequestDiffs)
         if let first = MockData.pullRequestDiffs.first {

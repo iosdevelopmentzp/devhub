@@ -12,6 +12,7 @@ package final class SpyWorkspaceOpener: WorkspaceOpening, @unchecked Sendable {
 
     private let lock = NSLock()
     private var _calls: [Call] = []
+    private var _mainThreadCalls = 0
     private var _openTerminalResult: String? = nil
     private var _runInTerminalResult: String? = nil
     private var _openInEditorResult: String? = nil
@@ -22,6 +23,10 @@ package final class SpyWorkspaceOpener: WorkspaceOpening, @unchecked Sendable {
 
     package var calls: [Call] {
         lock.withLock { _calls }
+    }
+
+    package var mainThreadCalls: Int {
+        lock.withLock { _mainThreadCalls }
     }
 
     package var openTerminalResult: String? {
@@ -70,8 +75,12 @@ package final class SpyWorkspaceOpener: WorkspaceOpening, @unchecked Sendable {
     }
 
     private func record<Value>(_ call: Call, _ value: () throws -> Value) rethrows -> Value {
-        try lock.withLock {
+        let isMain = pthread_main_np() != 0
+        return try lock.withLock {
             _calls.append(call)
+            if isMain {
+                _mainThreadCalls += 1
+            }
             return try value()
         }
     }

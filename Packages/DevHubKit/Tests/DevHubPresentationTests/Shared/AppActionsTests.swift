@@ -46,29 +46,36 @@ import Testing
         #expect(assembly.git.selectedCheckoutPath == "/tmp/worktree")
     }
 
-    @Test func fixThreadsWritesThePromptAndStartsClaudeInTheWorktree() async throws {
+    @Test func fixThreadsLaunchesInTheWorktreeThroughASessionFolder() async throws {
         let (ports, spies) = Ports.spies()
         let assembly = spyAssembly(ports)
         let thread = ReviewThread(id: "t1", noteID: 1, author: "lee", body: "Rename", filePath: "a.swift", line: 3, isOnOldLine: false, replies: [])
         spies.git.webURLResult = URL(string: "https://gitlab.example.com/team/app")
         spies.codeHost.detailsResult = .success(PullRequestDetails(description: "", threads: [thread]))
-        spies.reviewPrompts.saveResult = .success("/tmp/prompts/mr-21.md")
         spies.worktrees.listResult = .success([WorktreeSample.main, WorktreeSample.feature])
         await assembly.worktrees.refresh()
 
         assembly.appActions.fixThreads(with: .claude, PullRequestSummaryFixture.open)
 
-        let command = "claude \"$(cat '/tmp/prompts/mr-21.md')\""
-        try await waitUntil {
-            spies.opener.calls.contains(.runInTerminal(AppSettings().terminal, path: WorktreeSample.feature.path, command: command))
+        try await waitUntil { spies.opener.calls.count == 1 }
+        guard case let .runInTerminal(app, path, command) = spies.opener.calls[0] else {
+            Issue.record("Expected a terminal run")
+            return
         }
+        #expect(app == AppSettings().terminal)
+        #expect(path == WorktreeSample.feature.path)
+        #expect(command.hasPrefix("claude --add-dir '/sessions/"))
+        #expect(command.hasSuffix("/prompt.md')\""))
+        #expect(spies.aiSessionFolders.writtenTexts["prompt.md"]?.contains("> Rename") == true)
+        #expect(spies.reviewPrompts.calls.isEmpty)
+        try await waitUntil { assembly.aiLaunch.steps.isEmpty }
 
         assembly.appActions.fixThreads(with: .copilot, PullRequestSummaryFixture.open)
 
-        let copilot = "copilot -i \"$(cat '/tmp/prompts/mr-21.md')\""
-        try await waitUntil {
-            spies.opener.calls.contains(.runInTerminal(AppSettings().terminal, path: WorktreeSample.feature.path, command: copilot))
-        }
+        try await waitUntil { spies.opener.calls.count == 2 }
+        guard case let .runInTerminal(_, _, copilot) = spies.opener.calls[1] else { return }
+        #expect(copilot.hasPrefix("copilot --add-dir '/sessions/"))
+        #expect(copilot.contains(" -i \"$(cat '/sessions/"))
         #expect(spies.worktrees.calls.contains { if case .create = $0 { true } else { false } } == false)
     }
 
@@ -105,14 +112,19 @@ import Testing
         #expect(spies.reviewPrompts.calls.isEmpty)
     }
 
-    @Test func startAISessionRunsTheToolInTheFolder() async throws {
+    @Test func startAISessionRunsTheToolWithoutAPromptInTheFolder() async throws {
         let (ports, spies) = Ports.spies()
         let assembly = spyAssembly(ports)
 
         assembly.appActions.startAISession(.copilot, at: "/tmp/DevHubTests/wt")
 
-        try await waitUntil { spies.opener.calls == [.runInTerminal(AppSettings().terminal, path: "/tmp/DevHubTests/wt", command: "copilot")] }
-        try await waitUntil { assembly.activity.events.first?.title == "Started a Copilot session" }
+        try await waitUntil { spies.opener.calls.count == 1 }
+        guard case let .runInTerminal(app, path, command) = spies.opener.calls[0] else { return }
+        #expect(app == AppSettings().terminal)
+        #expect(path == "/tmp/DevHubTests/wt")
+        #expect(command.hasPrefix("copilot --add-dir '/sessions/"))
+        #expect(command.contains("prompt.md") == false)
+        try await waitUntil { assembly.activity.events.first?.title == "Started Copilot CLI: New session" }
     }
 
     @Test func toggleWatchFlipsTheWatchAndShowsAToast() {

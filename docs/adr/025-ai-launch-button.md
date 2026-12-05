@@ -364,6 +364,8 @@ The click shows the "Preparing" state at once, and steps 1 to 5 run off the main
 
 All four Claude Code flags are in the help text of `claude` 2.1.337. The wiring phase checks with a real run that the flags and the prompt argument work together in one command, and it fixes the order in a test of the command rule.
 
+Phase 3a (2026-12-05): the real run did not happen and stays open. The order comes from the help text of `claude` 2.1.337: `--add-dir <directories...>` takes several values, so it never stands right before the prompt. The flags are `--add-dir <folder> --name <name>`, then `--remote-control <name>` when it is on, then `--session-id <uuid>`, which takes one value and comes last. `AILaunchCommandPolicyTests` pins this order. A `session` launch has no prompt and runs `<tool> <flags>`.
+
 **Session name.** From `ai.launch.sessionName`. Examples: "Fix build · feature/ABC-123-short-title", "Fix threads · #12", "Investigate unit-tests · #12", "Fix crash · Example App". The same name is the name in Claude Code, the Remote Control name, and the workspace name in cmux when the cmux tool is used.
 
 **Remote Control.** Off by default, because it makes the session reachable from the other devices of the user through the account of the tool. One switch in Settings turns it on for every Claude Code launch; `ai.launch.remoteControl` does the same for a project; the launch card has the switch for one run. Copilot CLI has no such mode, and the card hides the switch.
@@ -387,6 +389,8 @@ What follows for the launch:
 2. The cmux case of `TerminalCommandPolicy` is the default case: `open -a cmux <file>`. The fallback with the clipboard is not needed and is not built.
 3. Every launch opens a new workspace and selects it. A launch in the background is not possible with way A.
 4. The workspace title is "Terminal", not the session name. Claude Code sets the terminal title from `--name`; whether cmux shows that title on the workspace was not checked. Phase 3a looks at it once and writes the result here. The session name is in Claude Code and in the AI tab in every case.
+
+   Phase 3a (2026-12-05): not checked, still open. The check opens a cmux window, and the picture runs of that session were blocked, so it did not run.
 
 **The `cmux` command line tool, a later option (way B).** The tool is inside the app (`cmux.app/Contents/Resources/bin/cmux`) and talks to the running app. Its help text (0.65.2) lists `new-workspace` with `--name`, `--cwd`, `--command` and `--focus`. It would give a workspace with the session name, a launch that stays in the background, and "go to the workspace of this session" in place of a second session. It is not needed for the launch, and it is not part of this ADR. It is a new executable: it needs the risk analysis of `.claude/rules/dependencies.md` and the owner's "yes" (`Scripts/allowed-tools.txt`, `docs/DEPENDENCIES.md`). Not checked: whether the tool needs a password for its connection, the first version with `--command`, the licence, and whether it sends data anywhere. It would stay behind `TerminalCommandPolicy`, so the launch code would not change.
 

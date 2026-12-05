@@ -27,6 +27,7 @@ package extension Ports {
             attacher: spies.attacher,
             projectDetector: spies.projectDetector,
             reviewPrompts: spies.reviewPrompts,
+            aiSessionFolders: spies.aiSessionFolders,
             textFiles: spies.textFiles,
             config: spies.config,
             scripts: spies.scripts,

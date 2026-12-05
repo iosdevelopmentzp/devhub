@@ -3,8 +3,16 @@
   "kind": "xcode",
   "ai": {
     "commands": {
-      "claude": "claude \"$(cat {prompt})\"",
-      "copilot": "copilot -i \"$(cat {prompt})\""
+      "claude": "claude {flags} \"$(cat {prompt})\"",
+      "copilot": "copilot {flags} -i \"$(cat {prompt})\""
+    },
+    "launch": {
+      "remoteControl": false,
+      "keepDays": 14
+    },
+    "prompts": {
+      "buildErrors": "Make the build pass. Keep each change small. Build again to check.",
+      "crash": { "label": "Find the cause", "attach": ["crashReport"] }
     }
   },
   "xcode": {

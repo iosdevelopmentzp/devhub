@@ -6,6 +6,7 @@ package struct ResolvedConfig: Hashable, Sendable {
     package var tabs: [TabConfig]
     package var issues: [ConfigIssue]
     package var layers: [ConfigLayerInfo]
+    package var aiLayers: [AILaunchLayerConfig] = []
 
     package static let empty = ResolvedConfig(project: .empty, actions: [], tabs: [], issues: [], layers: [])
 
@@ -18,12 +19,14 @@ package struct ResolvedConfig: Hashable, Sendable {
         actions: [ResolvedAction],
         tabs: [TabConfig],
         issues: [ConfigIssue],
-        layers: [ConfigLayerInfo]
+        layers: [ConfigLayerInfo],
+        aiLayers: [AILaunchLayerConfig] = []
     ) {
         self.project = project
         self.actions = actions
         self.tabs = tabs
         self.issues = issues
         self.layers = layers
+        self.aiLayers = aiLayers
     }
 }

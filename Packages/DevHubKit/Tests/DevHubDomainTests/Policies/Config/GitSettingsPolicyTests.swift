@@ -74,7 +74,7 @@ import Testing
             isDraft: false,
             deleteSourceBranch: true,
             squash: false,
-            aiCommands: [.claude: #"claude "$(cat {prompt})""#, .copilot: #"copilot -i "$(cat {prompt})""#],
+            aiCommands: [.claude: #"claude {flags} "$(cat {prompt})""#, .copilot: #"copilot {flags} -i "$(cat {prompt})""#],
             aiTextCommands: AITextCommandPolicy.commands(nil)
         ))
     }
@@ -125,7 +125,7 @@ import Testing
             isDraft: true,
             deleteSourceBranch: false,
             squash: true,
-            aiCommands: [.claude: "codex {prompt}", .copilot: #"copilot -i "$(cat {prompt})""#],
+            aiCommands: [.claude: "codex {prompt}", .copilot: #"copilot {flags} -i "$(cat {prompt})""#],
             aiTextCommands: AITextCommandPolicy.commands(nil),
             reviewQueue: .assigned
         ))
@@ -148,15 +148,6 @@ import Testing
 
     @Test func theReviewQueueIsOpenByDefault() {
         #expect(GitSettingsPolicy.settings(for: ProjectConfig()).pullRequests.reviewQueue == .open)
-    }
-
-    @Test func aiCommandsComeFromTheCommandsMapBeforeTheOldReviewCommand() {
-        let both = AIConfig(reviewCommand: "old {prompt}", commands: ["claude": "new {prompt}", "copilot": "cop {prompt}", "other": "x"])
-        let blank = AIConfig(reviewCommand: " ", commands: ["copilot": " "])
-
-        #expect(GitSettingsPolicy.aiCommands(both) == [.claude: "new {prompt}", .copilot: "cop {prompt}"])
-        #expect(GitSettingsPolicy.aiCommands(blank) == [.claude: GitSettingsPolicy.defaultReviewCommand, .copilot: GitSettingsPolicy.defaultCopilotCommand])
-        #expect(GitSettingsPolicy.aiCommands(nil)[.copilot] == #"copilot -i "$(cat {prompt})""#)
     }
 
     @Test func theTemplateDependsOnTheHost() {

@@ -66,6 +66,11 @@ extension ConfigActionsStore {
             ))
             guard let open else { return 0 }
             return self.open(open, placeholders: placeholders, folder: folder) ? 0 : 1
+        case let .ai(template, tool):
+            let prompt = PlaceholderExpander.expand(template, values: placeholders, encodesForURL: false)
+            let request = AILaunchRequestMapper.action(title: config.title, prompt: prompt, folder: folder, branch: item.branch ?? placeholders["branch"], actionID: action.id, values: placeholders)
+            events.requestAILaunch(request, choice: AILaunchChoice(tool: tool, instruction: prompt, context: AILaunchPromptContext.none))
+            return 0
         }
     }
 

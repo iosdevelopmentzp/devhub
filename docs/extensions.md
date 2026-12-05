@@ -14,12 +14,14 @@ Each layer may contain:
 
 ```
 project.json        (project and user layers only)
+ai.json             (global layer only) the content of the `ai` object (section 11)
+ai/<key>.md         the prompt of one AI launch touchpoint (section 11)
 actions/*.json      one action per file, or an array of actions in one file
 scripts/*           executable files with a header (section 4)
 tabs/*.json         custom tabs
 ```
 
-Items merge by `id`. The user layer wins over the project layer; the project layer wins over the global layer. `project.json` files merge field by field (objects merge, other values are replaced; the user layer wins). Unknown keys are ignored. A wrong type is an error with the key path, for example `run: run needs one of script, command, terminal or open.` DevHub watches the three folders and their `actions`, `scripts` and `tabs` subfolders and reloads on change; a folder that appears later is picked up within a few seconds. A file that fails to decode shows an inline error with the file name and the reason; the other files load.
+Items merge by `id`. The user layer wins over the project layer; the project layer wins over the global layer. `project.json` files merge field by field (objects merge, other values are replaced; the user layer wins). Unknown keys are ignored. A wrong type is an error with the key path, for example `run: run needs one of script, command, terminal or open.` DevHub watches the three folders and their `actions`, `scripts`, `tabs` and `ai` subfolders and reloads on change; a folder that appears later is picked up within a few seconds. A file that fails to decode shows an inline error with the file name and the reason; the other files load.
 
 ## 2. `project.json`
 
@@ -63,8 +65,10 @@ All fields optional. Missing values are detected (see "default").
 | `git.pullRequests.defaults.deleteSourceBranch` | bool | `true` | the "Delete source branch" box of the new request form |
 | `git.pullRequests.defaults.squash` | bool | `false` | the Squash box of the new request form |
 | `git.pullRequests.reviewQueue` | `open` or `assigned` | `open` | which open requests wait for your review (the "needs your review" tag, the Reviewing list, the review count in the menu bar and its notification). `open`: every open request that is not a draft, not yours and not approved by you. `assigned`: only those that also name you as a reviewer or an assignee, or ask for a review from one of your GitHub teams in the owner organization of the repository. GitHub removes a team from the review requests once a member of it reviews, so the request leaves the queue then. DevHub reads your teams with `gh api user/teams` (needs the `read:org` scope). GitLab has no teams here, so `assigned` takes only the requests that name you. On GitHub the Reviewing list asks for `review-requested:@me` and the rule filters it |
-| `ai.commands` | object | `{ "claude": "claude \"$(cat {prompt})\"", "copilot": "copilot -i \"$(cat {prompt})\"" }` | one command per AI tool (`claude`, `copilot`). "Fix with AI" (review threads, failed tests, build errors) runs the command of the chosen tool in a terminal inside the checkout; `{prompt}` becomes the quoted path of the prompt file |
+| `ai.commands` | object | `{ "claude": "claude {flags} \"$(cat {prompt})\"", "copilot": "copilot {flags} -i \"$(cat {prompt})\"" }` | one command per AI tool (`claude`, `copilot`) for every AI launch (section 11): "Fix with AI", a new session, an `ai` action. DevHub runs it in the terminal of Settings inside the checkout. `{prompt}` becomes the quoted path of `prompt.md` in the session folder; `{flags}` becomes the session flags (section 11.4). A command without `{flags}` keeps working, but the session name, Remote Control and the session folder are not passed |
 | `ai.reviewCommand` | string | — | the old name of `ai.commands.claude`; read when `ai.commands.claude` is missing |
+| `ai.launch` | object | — | section 11.2 |
+| `ai.prompts` | object | — | section 11.3 |
 | `ai.textCommands` | object | `{ "claude": "claude -p \"$(cat {prompt})\" --output-format text --setting-sources project,local --no-session-persistence", "copilot": "copilot -p \"$(cat {prompt})\" -s --no-ask-user --no-color --stream off" }` | one command per AI tool (`claude`, `copilot`) for "Write with AI" (commit message, new request) and "Explain" (request details). DevHub runs it once with `/bin/sh -c` in the main checkout, without a terminal, and reads its standard output as the answer; `{prompt}` becomes the quoted path of the prompt file. The command must print only the answer and must not wait for input. An empty value keeps the default. The default of `claude` loads only the setup of the project, not your global hooks, plugins and MCP servers (ADR 027); "Full context" of a place in Settings → AI usage runs `claude -p "$(cat {prompt})" --output-format text` there instead. A command that you set here is run as written |
 | `launch.profiles[]` | [profile] | `[]` | section 5 |
 | `launch.identity.variable` | string | — | the environment variable that carries the identity of a launch (a device or account ID). The identity panel of a simulator chooses the value. Without `launch.identity` the panel is hidden |
@@ -114,7 +118,7 @@ All fields optional. Missing values are detected (see "default").
 | `icon` | SF Symbol name | `terminal` | |
 | `tint` | `gray` `red` `orange` `yellow` `green` `teal` `blue` `indigo` `purple` `pink` | `gray` | icon tile colour |
 | `placements` | [placement] | `["home.scripts"]` | where the action appears; `palette` is always added |
-| `run` | one of `script`, `command`, `terminal`, `open`, `copy` | required | section 3.1 |
+| `run` | one of `script`, `command`, `terminal`, `open`, `copy`, `ai` | required | section 3.1 |
 | `cwd` | `checkout` \| `main` \| `project` \| path | `checkout` | working folder; a relative path starts at the project folder; `checkout` is the checkout chosen in the Git tab (the project folder when none is chosen); `main` is the project folder |
 | `inputs` | [input] | `[]` | section 3.2 |
 | `confirm` | string | — | inline confirmation text; the action runs after the user confirms. A `confirm` on the chosen option of a `choice` input (section 3.2) wins over this text |
@@ -130,6 +134,7 @@ All fields optional. Missing values are detected (see "default").
 | `{ "terminal": "make lint" }` | opens the configured terminal in `cwd` and runs the text; placeholders are expanded, the `DEVHUB_*` variables are not exported |
 | `{ "open": "https://ci.example.com/{branch}" }` | URL or path, placeholders expanded (percent-encoded inside a URL, slashes kept), opened with the default app |
 | `{ "copy": "{env} coins {user} {amount}", "open": "slack://channel?team=T0&id=C0" }` | puts the text on the clipboard with the placeholders expanded, then opens `open` when it is set (same rules as the `open` run). No process runs. The prompt shows the rendered text under the inputs before the user presses Copy. Every copy lands in the Recent list of its custom tab with Resend |
+| `{ "ai": "Read {pr_url}. Tell me what blocks the merge.", "tool": "claude" }` | starts an AI session in the terminal of Settings, in `cwd`, through the same launch code as "Fix with AI" (section 11): a session folder, a session name ("<title> · <branch>"), the flags of `ai.commands`. The text is the whole prompt, with the placeholders expanded; it gets no fact part. `tool` (`claude` or `copilot`) is optional; without it the tool of `ai.launch.tool`, then of Settings, then `claude` is used |
 
 ### 3.2 Inputs
 
@@ -378,3 +383,106 @@ Other lines:
 DevHub removes the `Authorization`, `Cookie`, `Set-Cookie` and `Proxy-Authorization` headers and masks tokens, as for mock server requests. The rows get a `script` tag; the details, Copy as cURL and Mock This work as for other rows. While the mock server runs for the simulator, DevHub hides the script rows whose host is `127.0.0.1` or `localhost`: the mock server lists those requests itself, with exact timing. The tab keeps the last 2,000 script requests in memory.
 
 `docs/examples/devhub/network/source.sh` is a working example for an app that appends one JSON request object per line to `Library/Caches/network.jsonl`.
+
+## 11. AI launch
+
+An AI launch starts Claude Code or Copilot CLI in the terminal of Settings for one problem that DevHub shows: build errors, failed tests, a crash, the open review threads of a request (ADR 025). DevHub writes a prompt, puts the files of the problem into a session folder, and runs the command of the tool from `ai.commands`. The place where a problem shows and the button starts a session is a **touchpoint**. Each touchpoint has a key, a default prompt and a list of attachments.
+
+### 11.1 Touchpoints
+
+| Key | Problem | Attachments (names for `attach`) | Runs in |
+|---|---|---|---|
+| `buildErrors` | the build failed | `issues` (in the prompt), `buildLog` (file) | the checkout that was built |
+| `failedTests` | a test run has failed tests or compiler errors | `failedTests`, `issues` (in the prompt), `resultBundle` (link), `testPictures` (copies), `buildLog` (file) | that worktree |
+| `crash` | the app that DevHub launched crashed | `crashReport` (copy), `appLog` (file), `screenshot` (off by default) | the checkout of that build |
+| `reviewThreads` | a request has open threads | `diffLines` (in the prompt), `links` | the worktree of the source branch; DevHub creates it when there is none |
+| `reviewThread` | one comment needs a change | `diffLines`, `links` | the worktree of the source branch |
+| `ciJob` | one CI job failed | `jobLog`, `failedTests`, `links`, `ciArtifacts` (off by default) | the worktree of the source branch |
+| `ciChecks` | the checks of a request failed | `jobLog`, `failedTests`, `links` | the worktree of the source branch |
+| `conflicts` | a rebase or a merge stopped on conflicts | none | the active checkout |
+| `session` | a new session with no prompt | none | the checkout of the place |
+| `baseBranchCI`, `review`, `ticket`, `logs`, `networkRequest`, `failedCommand` | the later touchpoints of ADR 025 D3 | see ADR 025 D5 | see ADR 025 D3 |
+
+The keys exist for every touchpoint of ADR 025. Today the buttons of `buildErrors`, `failedTests`, `crash`, `reviewThreads` and `session` launch through this code; the other touchpoints get their place in the screen phases of the UI redesign.
+
+### 11.2 `ai.launch`
+
+| Field | Type | Default | Effect |
+|---|---|---|---|
+| `ai.launch.tool` | `claude` \| `copilot` | the tool of Settings, else `claude` | the tool of a plain click |
+| `ai.launch.remoteControl` | bool | the switch of Settings, else `false` | Claude Code sessions start with Remote Control: the session is reachable from the other devices of the user through the account of the tool |
+| `ai.launch.sessionName` | string | `{label} · {subject}` | the name of the session in Claude Code and for Remote Control; `{label}` is the short action ("Fix build"), `{subject}` the branch, the request or the app; cut at 60 characters |
+| `ai.launch.keepDays` | number | `14` | how long a session folder stays (11.5) |
+
+### 11.3 `ai.prompts`
+
+`ai.prompts.<key>` is a string or an object. A string is the same as `{ "prompt": "<string>" }`.
+
+| Field | Type | Default | Effect |
+|---|---|---|---|
+| `prompt` | string | the built-in instruction of the touchpoint | replaces the "What to do" part of the prompt; placeholders are expanded |
+| `context` | `full` \| `none` | `full` | `full`: the facts, your text, the attachment list. `none`: only your text; put `{facts}` and `{attachments}` where you need them. Use `none` for a prompt that calls a skill of your own |
+| `label` | string | the built-in label | the verb on the button and the label of the session name |
+| `tool` | `claude` \| `copilot` | `ai.launch.tool` | the tool of a plain click at this touchpoint |
+| `attach` | [attachment name] | every attachment of the touchpoint that is on by default | which attachments have a tick when the launch card opens; `[]` attaches nothing and leaves the lists out of the facts |
+| `commands` | object | `ai.commands` | the command of each tool at this touchpoint, for example `claude {flags} --permission-mode plan "$(cat {prompt})"` |
+| `enabled` | bool | `true` | `false` hides the button at this touchpoint |
+
+```json
+{
+  "ai": {
+    "launch": { "tool": "claude", "remoteControl": false },
+    "prompts": {
+      "buildErrors": "Make the build pass. Follow the build notes in AGENTS.md of this repository.",
+      "ciJob": { "label": "Triage", "prompt": "Find out why {job} failed. Do not change files.", "attach": ["jobLog"] },
+      "networkRequest": { "enabled": false }
+    }
+  }
+}
+```
+
+**A prompt as a file.** A file `ai/<key>.md` in a `.devhub` folder is the "What to do" part of that touchpoint, with no JSON. In one layer a `prompt` in the JSON wins over the file; a file in a nearer layer wins over JSON in a farther layer. "Save as My Default" in the launch card writes this file: "For This Project" into `~/.devhub/projects/<project folder name>/ai/`, "For Every Project" into `~/.devhub/ai/`. "Customize This Prompt…" writes the current text into the user layer of the project and opens it.
+
+**The global file.** The global layer has no `project.json`, so `~/.devhub/ai.json` holds the content of its `ai` object (the same fields as above, without the `ai` key). Its fields merge with the `ai` objects of the other layers one by one; the nearest layer wins.
+
+**Placeholders.** The lower-case context variables of section 3.4 that DevHub knows at the touchpoint (`{branch}`, `{base_branch}`, `{checkout_path}`, `{worktree_path}`, `{scheme}`, `{bundle_id}`), and:
+
+| Placeholder | Value | Touchpoints |
+|---|---|---|
+| `{facts}` | the fact part that DevHub writes | all |
+| `{attachments}` | the attachment list | all |
+| `{session_dir}` | the session folder | all |
+| `{errors}`, `{failures}`, `{threads}` | the error list, the failed tests, the threads, as text | where they exist |
+| `{log}` | the path of the log file in the session folder | `buildErrors`, `failedTests`, `crash` |
+| `{pr}`, `{pr_number}`, `{pr_url}`, `{pr_title}` | the request in the words of the host (`#12` or `!12`), its number, address and title | `reviewThreads` |
+
+A placeholder that the touchpoint does not have stays as written, and the activity log shows a red line "Unknown placeholders in the prompt of <key>".
+
+**The tool of a launch**, the first that is set wins: the choice in the launch card for one run, `ai.prompts.<key>.tool`, `ai.launch.tool`, Settings ("Use as Default" in the card), `claude`.
+
+### 11.4 The command
+
+DevHub fills `{flags}` of `ai.commands`:
+
+| Tool | Flags, in this order |
+|---|---|
+| Claude Code | `--add-dir <session folder> --name <session name>`, `--remote-control <session name>` when Remote Control is on, then `--session-id <new UUID>` |
+| Copilot CLI | `--add-dir <session folder>` |
+
+`--add-dir` of Claude Code takes several folders, so it never stands right before the prompt; `--session-id` takes one value and comes last. The prompt is read from the file by the shell (`"$(cat {prompt})"`); it is never on the command line. A `session` launch has no prompt: DevHub runs `<tool> <flags>` without the command of `ai.commands`.
+
+### 11.5 Session folders
+
+`~/.devhub/sessions/<project folder name>/<date>-<time>-<key>-<short id>/` holds `prompt.md`, the attachment files and `launch.json` (the touchpoint, the tool, the checkout, the session name and ID, and how each attachment went). It is outside the checkout, so nothing lands in git. Every text file of the folder, the prompt too, passes the log redaction rules: tokens, passwords and keys are masked. A picture is copied as it is.
+
+| Attachment | How | Limit |
+|---|---|---|
+| short text (an error list, threads) | in the prompt | 8,000 characters, then a file; 200 error lines, then "and N more" |
+| a build log, a job log, app log lines, command output | a file | the last 20,000, 5,000, 2,000 and 5,000 lines |
+| a crash report | a copy `crash.ips` | 2 MB, else a link to the report |
+| pictures of failed tests | copies in `attachments/` | 10 pictures, 5 MB each |
+| the `.xcresult` bundle, a request address | a link | none |
+
+When the app starts, DevHub removes the session folders older than `ai.launch.keepDays` days, and the oldest ones while all folders are over 500 MB. The folder of a session that is a favourite in the AI tab stays.
+
+DevHub keeps a record of the last 100 launches of a project (touchpoint, a key of the problem, tool, checkout, session ID and name, time, folder). While the problem is the same, the button resumes that session (`claude --resume <id>`); Copilot CLI gives no session ID, so its launches have no resume.

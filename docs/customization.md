@@ -10,7 +10,7 @@ This page is the map of everything a project can change through its `.devhub/` f
 | only for me, in one project | `~/.devhub/projects/<project folder name>/` | wins over the project layer |
 | for every project on this Mac | `~/.devhub/` | the global layer; the other layers win |
 
-Each layer holds `project.json` (not the global layer), `actions/*.json`, `scripts/*` and `tabs/*.json`. Items merge by `id`, `project.json` merges field by field. DevHub watches the folders and reloads on save; a broken file shows its error inline and the other files still load. Settings → "Create .devhub Example" writes the example folder into a project.
+Each layer holds `project.json` (not the global layer), `actions/*.json`, `scripts/*`, `tabs/*.json` and `ai/<key>.md`; the global layer holds `ai.json` in place of the `ai` object of `project.json`. Items merge by `id`, `project.json` merges field by field. DevHub watches the folders and reloads on save; a broken file shows its error inline and the other files still load. Settings → "Create .devhub Example" writes the example folder into a project.
 
 ## 2. From a need to a mechanism
 
@@ -43,7 +43,12 @@ Each layer holds `project.json` (not the global layer), `actions/*.json`, `scrip
 | set git rules: remote, base branch, protected branches, ticket pattern and link, worktree folder and bootstrap | `git.*` | §2 |
 | list the Jira tickets of the project in Utils → Tickets, with Start, Move to and a branch name | `tracker.*` (`kind`, `project`, `statuses`, `startStatus`, `filter`, `branchFormat`); the `jira` tool of jira-cli with your own login | §2, [utils](features/utils.md#tickets) |
 | tune pull requests: targets, template, stale days, hidden files, defaults | `git.pullRequests.*` | §2 |
-| change which AI tool "Fix with AI" and "Write with AI" run | `ai.commands`, `ai.textCommands` | §2 |
+| change which AI tool "Fix with AI" and "Write with AI" run | `ai.commands`, `ai.textCommands`; the tool of a plain click is `ai.launch.tool` | §2, §11.2 |
+| change the prompt of "Fix with AI" for build errors, failed tests, a crash or review threads | `ai.prompts.<key>` in `project.json` (or `~/.devhub/ai.json`), or a file `ai/<key>.md`; `context: "none"` sends only your text, for a prompt that calls a skill of your own | §11.3 |
+| start an AI session in plan mode at one place | `ai.prompts.<key>.commands` with `--permission-mode plan` | §11.3 |
+| hide one AI button | `ai.prompts.<key>.enabled: false` | §11.3 |
+| name the sessions or turn on Remote Control for Claude Code | `ai.launch.sessionName`, `ai.launch.remoteControl` | §11.2 |
+| add an own AI button with a prompt of its own | an action with `run: { "ai": "<prompt>" }` and any placement | §3.1, §11 |
 | filter the log stream | `logs.process`, `logs.subsystem` | §2 |
 
 ## 3. Worked example: a tab of chat commands

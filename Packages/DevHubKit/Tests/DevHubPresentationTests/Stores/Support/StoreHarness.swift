@@ -385,6 +385,25 @@ final class StoreHarness {
 
     lazy var aiSessions = AISessionsStore(repository: ports.aiSessions, session: session, worktrees: worktrees, store: store)
 
+    lazy var aiLaunch = AILaunchStore(
+        startAISession: useCases.startAISession,
+        folders: ports.aiSessionFolders,
+        configFiles: ports.config,
+        config: config,
+        session: session,
+        settings: settings,
+        checkouts: worktrees,
+        favorites: aiSessions,
+        activity: activity,
+        operations: operations,
+        toaster: toaster,
+        workspace: workspace,
+        events: events,
+        store: store,
+        now: { Date(timeIntervalSince1970: 1_800_000_000) },
+        makeID: { "11111111-2222-3333-4444-555555555555" }
+    )
+
     lazy var commandLine = CommandLineStore(
         runner: ports.commandLine,
         environment: CommandLineEnvironment(

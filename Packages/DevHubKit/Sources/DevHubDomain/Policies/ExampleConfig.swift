@@ -19,8 +19,16 @@ Copy this folder into a project as `.devhub/` and adjust the values. Every field
   "kind": "xcode",
   "ai": {
     "commands": {
-      "claude": "claude \"$(cat {prompt})\"",
-      "copilot": "copilot -i \"$(cat {prompt})\""
+      "claude": "claude {flags} \"$(cat {prompt})\"",
+      "copilot": "copilot {flags} -i \"$(cat {prompt})\""
+    },
+    "launch": {
+      "remoteControl": false,
+      "keepDays": 14
+    },
+    "prompts": {
+      "buildErrors": "Make the build pass. Keep each change small. Build again to check.",
+      "crash": { "label": "Find the cause", "attach": ["crashReport"] }
     }
   },
   "xcode": {
@@ -153,6 +161,17 @@ Copy this folder into a project as `.devhub/` and adjust the values. Every field
   "placements": ["pullRequests.row"],
   "run": { "open": "{pr_url}/files" },
   "when": { "host": "github" }
+}
+"""#, isExecutable: false),
+        ExampleFile(path: "actions/triage-request.json", text: #"""
+{
+  "id": "triage-request",
+  "title": "Triage with Claude",
+  "icon": "sparkles",
+  "tint": "indigo",
+  "placements": ["pullRequests.row", "palette"],
+  "run": { "ai": "Read {pr_url}. Tell me what blocks the merge and what I must do next. Do not change files.", "tool": "claude" },
+  "cwd": "checkout"
 }
 """#, isExecutable: false),
         ExampleFile(path: "network/source.sh", text: #"""

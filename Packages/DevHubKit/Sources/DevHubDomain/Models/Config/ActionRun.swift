@@ -6,9 +6,10 @@ package enum ActionRun: Hashable, Sendable, Codable {
     case terminal(String)
     case open(String)
     case copy(String, open: String?)
+    case ai(String, tool: AIProvider?)
 
     private enum CodingKeys: String, CodingKey {
-        case script, command, terminal, open, copy
+        case script, command, terminal, open, copy, ai, tool
     }
 
     package init(from decoder: any Decoder) throws {
@@ -23,9 +24,11 @@ package enum ActionRun: Hashable, Sendable, Codable {
             self = .copy(value, open: try container.decodeIfPresent(String.self, forKey: .open))
         } else if let value = try container.decodeIfPresent(String.self, forKey: .open) {
             self = .open(value)
+        } else if let value = try container.decodeIfPresent(String.self, forKey: .ai) {
+            self = .ai(value, tool: try container.decodeIfPresent(AIProvider.self, forKey: .tool))
         } else {
             throw DecodingError.dataCorrupted(
-                DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "run needs one of script, command, terminal, open or copy.")
+                DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "run needs one of script, command, terminal, open, copy or ai.")
             )
         }
     }
@@ -40,6 +43,9 @@ package enum ActionRun: Hashable, Sendable, Codable {
         case let .copy(value, open):
             try container.encode(value, forKey: .copy)
             try container.encodeIfPresent(open, forKey: .open)
+        case let .ai(value, tool):
+            try container.encode(value, forKey: .ai)
+            try container.encodeIfPresent(tool, forKey: .tool)
         }
     }
 

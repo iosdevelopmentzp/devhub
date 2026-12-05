@@ -1,0 +1,9 @@
+{
+  "id": "triage-request",
+  "title": "Triage with Claude",
+  "icon": "sparkles",
+  "tint": "indigo",
+  "placements": ["pullRequests.row", "palette"],
+  "run": { "ai": "Read {pr_url}. Tell me what blocks the merge and what I must do next. Do not change files.", "tool": "claude" },
+  "cwd": "checkout"
+}

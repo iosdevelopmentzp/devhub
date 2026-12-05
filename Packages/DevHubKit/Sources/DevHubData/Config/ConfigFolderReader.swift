@@ -10,7 +10,12 @@ enum ConfigFolderReader {
         guard files.exists else { return files }
         if info.layer != .global {
             files.projectFile = readText("project.json", in: info, issues: &files.readIssues)
+        } else {
+            files.aiFile = readText(ConfigPaths.aiFile, in: info, issues: &files.readIssues)
         }
+        files.aiPromptFiles = entries(in: info.directory + "/" + ConfigPaths.aiFolder)
+            .filter { $0.hasSuffix(".md") }
+            .compactMap { readText(ConfigPaths.aiFolder + "/" + $0, in: info, issues: &files.readIssues) }
         files.actionFiles = textFiles(in: "actions", info: info, issues: &files.readIssues)
         files.tabFiles = textFiles(in: "tabs", info: info, issues: &files.readIssues)
         files.scriptFiles = scriptFiles(info: info)

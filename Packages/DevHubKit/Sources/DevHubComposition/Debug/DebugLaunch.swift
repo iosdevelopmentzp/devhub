@@ -101,6 +101,9 @@ enum DebugLaunch {
         if environment["DEVHUB_SHOW_OUTPUT"] == "1" {
             assembly.debugShowOutput()
         }
+        if let key = environment["DEVHUB_AI_LAUNCH_CARD"] {
+            assembly.debugOpenLaunchCard(key)
+        }
         if let command = environment["DEVHUB_COMMAND_LINE"] {
             Task {
                 await assembly.debugRunCommandLine(command)

@@ -8,8 +8,6 @@ package enum GitSettingsPolicy {
     package static let defaultStaleDays = 14
     package static let defaultPageSize = 30
     package static let maxPageSize = 100
-    package static let defaultReviewCommand = "claude \"$(cat {prompt})\""
-    package static let defaultCopilotCommand = "copilot -i \"$(cat {prompt})\""
 
     package static func settings(for config: ProjectConfig) -> GitSettings {
         let git = config.git
@@ -56,7 +54,7 @@ package enum GitSettingsPolicy {
             isDraft: config?.defaults?.draft ?? false,
             deleteSourceBranch: config?.defaults?.deleteSourceBranch ?? true,
             squash: config?.defaults?.squash ?? false,
-            aiCommands: aiCommands(ai),
+            aiCommands: AILaunchCommandPolicy.commands(ai),
             aiTextCommands: AITextCommandPolicy.commands(ai),
             reviewQueue: ReviewQueuePolicy.rule(config?.reviewQueue),
             pageSize: config?.pageSize.map { min(max($0, 1), maxPageSize) } ?? defaultPageSize
@@ -71,13 +69,6 @@ package enum GitSettingsPolicy {
             guard patterns.isEmpty == false else { return nil }
             return PullRequestFileGroup(name: name, patterns: patterns, isHiddenByDefault: config.hidden ?? false)
         }
-    }
-
-    package static func aiCommands(_ ai: AIConfig?) -> [AIProvider: String] {
-        [
-            .claude: meaningful(ai?.commands?[AIProvider.claude.rawValue]) ?? meaningful(ai?.reviewCommand) ?? defaultReviewCommand,
-            .copilot: meaningful(ai?.commands?[AIProvider.copilot.rawValue]) ?? defaultCopilotCommand,
-        ]
     }
 
     private static func meaningful(_ value: String?) -> String? {

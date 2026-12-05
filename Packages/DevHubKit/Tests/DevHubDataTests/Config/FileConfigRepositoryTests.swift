@@ -48,6 +48,39 @@ import Testing
         #expect(await repository.load(projectPath: project.url.path).project.name == nil)
     }
 
+    @Test func theGlobalAIFileAndThePromptFilesOfEachLayerAreRead() async throws {
+        _ = try home.write(#"{ "launch": { "tool": "copilot" } }"#, to: ".devhub/ai.json")
+        _ = try home.write("Global crash prompt", to: ".devhub/ai/crash.md")
+        _ = try project.write("Project build prompt", to: ".devhub/ai/buildErrors.md")
+        _ = try project.write("not a prompt", to: ".devhub/ai/notes.txt")
+
+        let resolved = await repository.load(projectPath: project.url.path)
+
+        #expect(resolved.issues.isEmpty)
+        #expect(resolved.project.ai?.launch?.tool == .copilot)
+        #expect(resolved.aiLayers.first { $0.layer == .global }?.promptFiles == ["crash": "Global crash prompt"])
+        #expect(resolved.aiLayers.first { $0.layer == .project }?.promptFiles == ["buildErrors": "Project build prompt"])
+    }
+
+    @Test func aPromptFileIsWrittenIntoTheLayerAndRemoved() async throws {
+        let user = try await repository.writePrompt("My prompt\n\n", key: "buildErrors", layer: .user, projectPath: project.url.path)
+        let global = try await repository.writePrompt("Every project", key: "crash", layer: .global, projectPath: project.url.path)
+
+        #expect(user == home.path(".devhub/projects/\(project.url.lastPathComponent)/ai/buildErrors.md"))
+        #expect(try String(contentsOfFile: user, encoding: .utf8) == "My prompt\n")
+        #expect(global == home.path(".devhub/ai/crash.md"))
+
+        try await repository.removePrompt(key: "buildErrors", layer: .user, projectPath: project.url.path)
+
+        #expect(FileManager.default.fileExists(atPath: user) == false)
+    }
+
+    @Test func aPromptKeyCannotBeAPath() async {
+        await #expect(throws: ConfigError.self) {
+            try await repository.writePrompt("x", key: "../escape", layer: .user, projectPath: project.url.path)
+        }
+    }
+
     @Test func createExampleWritesTheFilesAndRefusesTwice() async throws {
         let folder = try await repository.createExample(projectPath: project.url.path)
 
