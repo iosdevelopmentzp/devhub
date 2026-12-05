@@ -277,3 +277,4 @@ Answered on 2026-12-05 by the orchestrator session, to which the owner gave the 
 
 | Commit | What it did |
 |---|---|
+| `d5761c4` | Step 1 (redesign phase 3): `BranchStatus`, `BranchStatusPolicy`, `BranchStatusStore` with one lookup for Git, Home and the Run bar, the base distance in the worktree list from one `for-each-ref`, `BranchPathMapper` and `BranchPathView`; `BranchPullRequestStore` removed. Bench: within the run spread of the baseline (two values of 54x300 worse, the same blocks of 8x1500 better; the code does not run in the request window). |
