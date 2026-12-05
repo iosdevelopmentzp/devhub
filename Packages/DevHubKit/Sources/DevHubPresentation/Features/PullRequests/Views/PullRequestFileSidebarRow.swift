@@ -14,51 +14,51 @@ struct PullRequestFileSidebarRow: View, Equatable {
     }
 
     var body: some View {
-        RowContainer(verticalPadding: 5, isHighlighted: isSelected) { _ in
-            HStack(alignment: .top, spacing: 8) {
+        RowContainer(verticalPadding: Space.xs + 1, isHighlighted: isSelected) { _ in
+            HStack(alignment: .top, spacing: Space.s) {
                 Text(model.letter)
-                    .font(.caption.monospaced().weight(.bold))
+                    .font(Typo.mono.weight(.bold))
                     .foregroundStyle(model.isViewed ? Color.secondary : model.letterTint.color)
-                    .frame(width: 14)
+                    .frame(width: Space.gutter)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: Space.xs) {
                         Text(model.fileName)
-                            .font(.callout.weight(.medium))
+                            .font(Typo.rowTitle)
                             .foregroundStyle(model.isViewed ? .secondary : .primary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                         if model.isChanged {
                             Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.caption2)
+                                .font(Typo.micro)
                                 .foregroundStyle(.orange)
                                 .hint("Changed since your review")
                         }
                         if let threadCountText = model.threadCountText {
                             Label(threadCountText, systemImage: "bubble.left")
-                                .font(.caption2)
+                                .font(Typo.meta)
                                 .foregroundStyle(.orange)
                                 .fixedSize()
                                 .hint("Open threads on this file")
                         }
                     }
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.s - 2) {
                         Text(model.folder)
-                            .font(.caption2.monospaced())
+                            .font(Typo.mono)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.head)
                         Spacer(minLength: 2)
                         Text(model.additionsText)
-                            .font(.caption2.monospaced())
+                            .font(Typo.mono)
                             .foregroundStyle(.green)
                         Text(model.deletionsText)
-                            .font(.caption2.monospaced())
+                            .font(Typo.mono)
                             .foregroundStyle(.red)
                     }
                 }
                 Image(systemName: model.isViewed ? "checkmark.circle.fill" : "circle")
-                    .font(.caption)
+                    .font(Typo.label)
                     .foregroundStyle(model.isViewed ? Color.green : Color.secondary.opacity(0.5))
                     .padding(.top, 2)
                     .hint(model.isViewed ? "Viewed. Click to clear the mark." : "Not viewed yet. Click to mark the file as viewed.")

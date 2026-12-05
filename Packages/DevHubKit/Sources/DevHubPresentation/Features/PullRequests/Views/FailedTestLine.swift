@@ -7,12 +7,12 @@ struct FailedTestLine: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.s - 2) {
                 Image(systemName: "xmark")
-                    .font(.caption2.weight(.bold))
+                    .font(Typo.micro)
                     .foregroundStyle(.red)
                 Text(model.title)
-                    .font(.caption.monospaced())
+                    .font(Typo.mono)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .hintWhenTruncated(model.title)
@@ -24,9 +24,9 @@ struct FailedTestLine: View {
                 if model.message != nil {
                     Button(action: onToggle) {
                         Image(systemName: model.isMessageOpen ? "chevron.down" : "chevron.right")
-                            .font(.caption2.weight(.semibold))
+                            .font(Typo.micro)
                             .foregroundStyle(.secondary)
-                            .frame(width: 12, height: 12)
+                            .frame(width: Space.m, height: Space.m)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -35,11 +35,11 @@ struct FailedTestLine: View {
             }
             if model.isMessageOpen, let message = model.message {
                 Text(message)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 16)
+                    .padding(.leading, Space.l)
             }
         }
     }

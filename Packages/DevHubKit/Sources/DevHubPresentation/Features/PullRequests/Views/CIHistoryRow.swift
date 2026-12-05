@@ -7,42 +7,42 @@ struct CIHistoryRow: View {
     let onToggleTestMessage: (_ testID: String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.s - 2) {
                 Button(action: onToggle) {
                     Image(systemName: model.isOpen ? "chevron.down" : "chevron.right")
-                        .font(.caption2.weight(.semibold))
+                        .font(Typo.micro)
                         .foregroundStyle(.secondary)
-                        .frame(width: 12, height: 12)
+                        .frame(width: Space.m, height: Space.m)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(model.failedJobs.isEmpty)
                 .hint(model.toggleHint)
                 Text(model.title)
-                    .font(.caption.weight(.semibold))
+                    .font(Typo.label.weight(.semibold))
                     .lineLimit(1)
                     .hintWhenTruncated(model.title)
                 ModelTag(model: model.statusTag)
                 if let timeText = model.timeText {
                     Text(timeText)
-                        .font(.caption2)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                 }
                 Text(model.summaryText)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
             }
             if model.isOpen {
                 ForEach(model.failedJobs) { job in
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.s - 2) {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.caption)
+                                .font(Typo.meta)
                                 .foregroundStyle(.red)
-                                .frame(width: 16)
+                                .frame(width: Space.l)
                             Text(job.title)
-                                .font(.caption)
+                                .font(Typo.meta)
                                 .lineLimit(1)
                                 .hintWhenTruncated(job.title)
                         }
@@ -50,10 +50,10 @@ struct CIHistoryRow: View {
                             FailedTestLine(model: test) {
                                 onToggleTestMessage(test.id)
                             }
-                            .padding(.leading, 24)
+                            .padding(.leading, Space.xl)
                         }
                     }
-                    .padding(.leading, 18)
+                    .padding(.leading, Space.l)
                 }
             }
         }

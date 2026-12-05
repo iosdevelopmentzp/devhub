@@ -29,18 +29,51 @@ enum PullRequestDetailsMapper {
         let expandedCount = visible.filter { review.expandedFiles.contains($0.id) }.count
         let changed = Set(review.changedSinceReview)
         let shown = review.showsOnlyChangedSinceReview && changed.isEmpty == false ? visible.filter { changed.contains($0.path) } : visible
-        let threadRows = details.threads.map { ReviewThreadRowMapper.model(for: $0, diffs: visible, webURL: summary.webURL, isBusy: review.busyThreads.contains($0.id), memo: review.memo) }
+        let threadContext = ReviewThreadContext(summary: summary, username: context.username, words: words)
+        let threadRows = details.threads.map { ReviewThreadRowMapper.model(for: $0, diffs: visible, context: threadContext, isBusy: review.busyThreads.contains($0.id), isResolved: false, memo: review.memo) }
+        let openIDs = Set(details.threads.map(\.id))
+        let resolvedRows = review.resolvedThreads
+            .filter { openIDs.contains($0.id) == false }
+            .map { ReviewThreadRowMapper.model(for: $0, diffs: visible, context: threadContext, isBusy: false, isResolved: true, memo: review.memo) }
+        let groups = PipelineJobLaunchMapper.attaching(to: PipelineJobRowMapper.groups(for: details.jobs, review: review, words: words, now: context.now), summary: summary, words: words)
+        let failedLinks = details.jobs.isEmpty ? details.failedJobs.map { PullRequestDetailsModel.JobLink(title: jobTitle($0), url: $0.webURL) } : []
+        let duration = (details.pipelineDuration ?? summary.pipeline?.duration).map { DurationFormat.text(TimeInterval($0)) }
+        let pipelineTag = summary.pipeline.map { PullRequestTagMapper.pipelineTag($0, subject: "\(words.checksTitle) of the last commit", words: words) }
+        let ciNotice = ciNotice(review: review)
+        let reviewNotice = reviewNotice(review: review, words: words)
+        let hasChecks = pipelineTag != nil || groups.isEmpty == false || failedLinks.isEmpty == false || ciNotice != nil || review.ciHistory.isEmpty == false
+        let threadsLaunch = summary.state == .opened && details.threads.isEmpty == false
+            ? AILaunchRequestMapper.reviewThreads(summary, threads: details.threads, reference: words.reference(summary.iid), noun: words.request)
+            : nil
+        let attention = PullRequestDetailsAttentionMapper.attention(
+            for: PullRequestDetailsAttentionMapper.Input(
+                summary: summary,
+                username: context.username,
+                threadCount: details.threads.count,
+                failedJobCount: PullRequestDetailsChecksMapper.failedJobCount(in: groups, links: failedLinks),
+                ciNotice: ciNotice,
+                reviewNotice: reviewNotice,
+                checksLaunch: PipelineJobLaunchMapper.checksRequest(groups: groups, links: failedLinks, summary: summary, words: words),
+                threadsLaunch: threadsLaunch
+            ),
+            words: words
+        )
         return PullRequestDetailsModel(
             content: .loaded(
                 PullRequestDetailsModel.Loaded(
-                    pipelineTag: summary.pipeline.map { PullRequestTagMapper.pipelineTag($0, subject: "\(words.checksTitle) of the last commit", words: words) },
+                    anchors: PullRequestDetailsAnchorMapper.chips(threadCount: details.threads.count, hasChecks: hasChecks, fileCount: visible.count, words: words),
+                    attention: attention,
+                    hasChecks: hasChecks,
+                    checksFoldedText: PullRequestDetailsChecksMapper.foldedText(for: groups, durationText: duration),
+                    stages: PipelineStageMapper.steps(for: groups),
+                    pipelineTag: pipelineTag,
                     pipelineURL: summary.pipeline?.webURL,
-                    pipelineDurationText: (details.pipelineDuration ?? summary.pipeline?.duration).map { "took \(DurationFormat.text(TimeInterval($0)))" },
+                    pipelineDurationText: duration.map { "took \($0)" },
                     canCancelPipeline: summary.pipeline.map { $0.id != nil && PipelineStatePolicy.isActive($0.status) } ?? false,
-                    ciNotice: ciNotice(review: review),
-                    failedJobs: details.jobs.isEmpty ? details.failedJobs.map { PullRequestDetailsModel.JobLink(title: jobTitle($0), url: $0.webURL) } : [],
+                    ciNotice: ciNotice,
+                    failedJobs: failedLinks,
                     jobsTitle: PipelineJobRowMapper.title(for: details.jobs, words: words),
-                    jobGroups: PipelineJobRowMapper.groups(for: details.jobs, review: review, words: words, now: context.now),
+                    jobGroups: PipelineStageMapper.failedFirst(groups),
                     autoRerun: autoRerun(review: review),
                     ciDiagnosticsHint: review.hasCIProvider ? ciDiagnosticsHint : nil,
                     ciHistoryTitle: review.ciHistory.isEmpty ? nil : "Previous CircleCI runs \(review.ciHistory.count)",
@@ -49,15 +82,18 @@ enum PullRequestDetailsMapper {
                     reviewLines: PullRequestReviewMapper.lines(for: summary, username: context.username, words: words),
                     description: description(details.description, memo: review.memo),
                     threadsTitle: details.threads.isEmpty ? "No open threads" : "Open threads \(details.threads.count)",
-                    canFixThreads: details.threads.isEmpty == false && summary.state == .opened,
-                    threads: threadRows,
-                    commentBox: commentBox(summary: summary, review: review, words: words),
+                    threadCount: details.threads.count,
+                    threadsLaunch: threadsLaunch,
+                    threads: threadRows + resolvedRows,
+                    commentBox: commentBox(summary: summary, review: review, username: context.username, words: words),
                     filesTitle: "Files \(visible.count) · +\(additions) −\(deletions)" + (viewedCount > 0 ? " · \(viewedCount) viewed" : ""),
+                    fileCount: visible.count,
+                    filesStatsText: "+\(additions) −\(deletions)" + (viewedCount > 0 ? " · \(viewedCount) viewed" : ""),
                     hiddenFilesTitle: hiddenFilesTitle(count: hidden.count, shown: review.showsHiddenFiles),
                     hiddenFilesHint: hidden.isEmpty ? nil : hiddenFilesHint(count: hidden.count, shown: review.showsHiddenFiles),
                     hideSuggestion: hideSuggestion(HiddenFilePolicy.suggestedPaths(in: paths, hidden: hidden.union(grouped))),
                     fileGroups: PullRequestFileGroupChipMapper.models(for: groupMatches, groups: context.fileGroups, toggled: review.toggledGroups),
-                    reviewNotice: reviewNotice(review: review, words: words),
+                    reviewNotice: reviewNotice,
                     people: PullRequestPeopleMapper.model(summary: summary, context: context),
                     explain: PullRequestExplainMapper.model(summary: summary, review: review, context: context),
                     showsHiddenFiles: review.showsHiddenFiles,
@@ -139,7 +175,7 @@ enum PullRequestDetailsMapper {
 
     static let onlyFlakyHint = "On: re-run confirmed flaky failures, unless the project allows one diagnostic re-run. Jobs without test results stop the plan. Off: re-run after every failure."
 
-    static func commentBox(summary: PullRequestSummary, review: PullRequestReviewState, words: CodeHostWords) -> PullRequestCommentBoxModel {
+    static func commentBox(summary: PullRequestSummary, review: PullRequestReviewState, username: String?, words: CodeHostWords) -> PullRequestCommentBoxModel {
         let reference = words.reference(summary.iid)
         return PullRequestCommentBoxModel(
             requestID: summary.id,
@@ -147,7 +183,8 @@ enum PullRequestDetailsMapper {
             placeholder: "Comment on \(reference)…",
             isBusy: review.isCommentBusy,
             canRequestChanges: summary.permissions.canRequestChanges && summary.state == .opened,
-            requestChangesHint: "Send the comment as a review that asks for changes before \(reference) can merge"
+            requestChangesHint: "Send the comment as a review that asks for changes before \(reference) can merge",
+            avatarName: username
         )
     }
 

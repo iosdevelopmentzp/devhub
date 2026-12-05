@@ -12,6 +12,7 @@ final class PullRequestDetailStore {
     private(set) var viewedFiles: [PullRequestSummary.ID: Set<PullRequestFileDiff.ID>] = [:]
     private(set) var focus: DiffFocus?
     private(set) var busyThreads: Set<ReviewThread.ID> = []
+    private(set) var resolvedThreads: [PullRequestSummary.ID: [ReviewThread]] = [:]
     private(set) var showsThreadsInDiff = true
     private(set) var openDiffThreads: Set<ReviewThread.ID> = []
     private(set) var shownHiddenFiles: Set<PullRequestSummary.ID> = []
@@ -137,6 +138,7 @@ final class PullRequestDetailStore {
         onlyChangedSinceReview = []
         fingerprints = [:]
         openDiffThreads = []
+        resolvedThreads = [:]
         shownHiddenFiles = []
         toggledGroups = [:]
         commentDrafts = [:]
@@ -207,6 +209,7 @@ final class PullRequestDetailStore {
             commitsSinceHostReview: hostReviewCommits(of: id),
             showsOnlyChangedSinceReview: onlyChangedSinceReview.contains(id),
             find: finds[id] ?? .initial,
+            resolvedThreads: resolvedThreads[id] ?? [],
             syntaxMemo: syntaxMemo,
             memo: memo(of: id)
         )
@@ -492,7 +495,13 @@ final class PullRequestDetailStore {
     }
 
     func resolveThread(_ threadID: ReviewThread.ID, of id: PullRequestSummary.ID) {
-        run(threadID, of: id, action: "Resolve a thread of \(remote.words.reference(id))", "Resolved a thread of \(remote.words.reference(id))") { [repository] in
+        let thread = details[id]?.threads.first { $0.id == threadID }
+        run(threadID, of: id, action: "Resolve a thread of \(remote.words.reference(id))", "Resolved a thread of \(remote.words.reference(id))", onSuccess: { [weak self] in
+            guard let self else { return }
+            guard let thread else { return }
+            resolvedThreads[id, default: []].removeAll { $0.id == thread.id }
+            resolvedThreads[id, default: []].append(thread)
+        }) { [repository] in
             try await repository.resolveThread(id: threadID, repository: $0)
         }
     }
@@ -500,7 +509,7 @@ final class PullRequestDetailStore {
     func reply(_ body: String, to threadID: ReviewThread.ID, of id: PullRequestSummary.ID) {
         let text = body.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.isEmpty == false else { return }
-        run(threadID, of: id, action: "Reply in a thread of \(remote.words.reference(id))", "Replied in a thread of \(remote.words.reference(id))") { [repository] in
+        run(threadID, of: id, action: "Reply in a thread of \(remote.words.reference(id))", "Replied in a thread of \(remote.words.reference(id))", onSuccess: {}) { [repository] in
             try await repository.reply(threadID: threadID, body: text, iid: id, repository: $0)
         }
     }
@@ -654,7 +663,7 @@ final class PullRequestDetailStore {
         }
     }
 
-    private func run(_ threadID: ReviewThread.ID, of id: PullRequestSummary.ID, action: String, _ title: String, _ work: @escaping @Sendable (CodeHost) async throws -> Void) {
+    private func run(_ threadID: ReviewThread.ID, of id: PullRequestSummary.ID, action: String, _ title: String, onSuccess: @escaping () -> Void, _ work: @escaping @Sendable (CodeHost) async throws -> Void) {
         guard busyThreads.contains(threadID) == false else { return }
         busyThreads.insert(threadID)
         Task { [weak self] in
@@ -665,6 +674,7 @@ final class PullRequestDetailStore {
                     try await work(url)
                 }
                 activity.log(title, detail: "", outcome: .success)
+                onSuccess()
                 busyThreads.remove(threadID)
                 await reload(id)
             } catch {

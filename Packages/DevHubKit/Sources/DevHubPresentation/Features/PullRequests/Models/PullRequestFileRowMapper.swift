@@ -104,7 +104,7 @@ enum PullRequestFileRowMapper {
                 DiffThreadModel(
                     id: thread.id,
                     author: thread.author,
-                    summary: CommentText.firstLine(String(thread.body.characters)),
+                    summary: thread.summary,
                     repliesText: thread.repliesText,
                     isOpen: open.contains(thread.id),
                     thread: row

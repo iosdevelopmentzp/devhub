@@ -52,7 +52,9 @@ import DevHubTestSupport
 
         #expect(loaded.description.map { String($0.characters) } == "Adds login.")
         #expect(loaded.threadsTitle == "Open threads 1")
-        #expect(loaded.canFixThreads == (summary.state == .opened))
+        #expect(loaded.threadsLaunch?.touchpoint == .reviewThreads)
+        #expect(loaded.threadsLaunch?.count == 1)
+        #expect(loaded.threadCount == 1)
         #expect(loaded.threads.map(\.id) == ["1"])
         #expect(loaded.threads.map(\.canShowInDiff) == [false])
         #expect(loaded.threads.map(\.isBusy) == [false])
@@ -79,7 +81,8 @@ import DevHubTestSupport
 
         #expect(loaded.description == nil)
         #expect(loaded.threadsTitle == "No open threads")
-        #expect(loaded.canFixThreads == false)
+        #expect(loaded.threadsLaunch == nil)
+        #expect(loaded.threadCount == 0)
         #expect(loaded.filesTitle == "Files 0 · +0 −0")
     }
 
@@ -181,9 +184,94 @@ import DevHubTestSupport
         let loaded = try loaded(PullRequestDetailsMapper.model(summary: reviewed, details: withJobs, diffs: [], error: nil, review: review(expanded: []), context: context()))
 
         #expect(loaded.reviewLines.map(\.title) == ["Approved by", "Waiting for"])
-        #expect(loaded.reviewLines[1].tags.map(\.text) == ["lee"])
+        #expect(loaded.reviewLines[1].people.map(\.name) == ["lee"])
         #expect(loaded.jobGroups.map(\.title) == ["test"])
         #expect(loaded.jobsTitle == "Pipeline 1")
+    }
+
+    @Test func aThreadResolvedInThisSessionFoldsAfterTheOpenOnesAndIsNotCounted() throws {
+        var state = review(expanded: [])
+        state.resolvedThreads = [
+            ReviewThread(id: "2", noteID: nil, author: "kim", body: "Done?", filePath: nil, line: nil, isOnOldLine: false, replies: []),
+            details.threads[0],
+        ]
+
+        let loaded = try loaded(PullRequestDetailsMapper.model(summary: summary, details: details, diffs: files, error: nil, review: state, context: context()))
+
+        #expect(loaded.threads.map(\.id) == ["1", "2"])
+        #expect(loaded.threads.map(\.isResolved) == [false, true])
+        #expect(loaded.threads[1].launch == nil)
+        #expect(loaded.threadCount == 1)
+        #expect(loaded.anchors.first { $0.id == .conversation }?.count == "1")
+    }
+
+    @Test func failedStagesComeFirstWhileTheDiagramKeepsThePipelineOrder() throws {
+        let jobs = PullRequestDetails(description: "", threads: [], jobs: [
+            PipelineJob(name: "compile", stage: "build", webURL: nil, id: "1", status: .success),
+            PipelineJob(name: "unit", stage: "test", webURL: nil, id: "2", status: .failed),
+            PipelineJob(name: "ship", stage: "deploy", webURL: nil, id: "3", status: .pending),
+        ])
+
+        let loaded = try loaded(PullRequestDetailsMapper.model(summary: summary, details: jobs, diffs: [], error: nil, review: review(expanded: []), context: context()))
+
+        #expect(loaded.jobGroups.map(\.id) == ["test", "build", "deploy"])
+        #expect(loaded.stages.map(\.id) == ["build", "test", "deploy"])
+        #expect(loaded.stages.map(\.state) == [.done, .failed, .idle])
+        #expect(loaded.checksFoldedText == nil)
+        #expect(loaded.hasChecks)
+        #expect(loaded.jobGroups[0].jobs.map { $0.launch?.touchpoint } == [.ciJob])
+        #expect(loaded.jobGroups[1].jobs.map { $0.launch } == [nil])
+        #expect(loaded.attention?.items.map(\.id) == ["checks"])
+        #expect(loaded.attention?.launch?.touchpoint == .ciChecks)
+        #expect(loaded.attention?.launch?.count == 1)
+    }
+
+    @Test func allGreenChecksFold() throws {
+        let finished = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened, pipeline: PipelineInfo(status: .success, webURL: nil, updatedAt: nil))
+        let jobs = PullRequestDetails(description: "", threads: [], pipelineDuration: 540, jobs: [
+            PipelineJob(name: "compile", stage: "build", webURL: nil, id: "1", status: .success),
+            PipelineJob(name: "unit", stage: "test", webURL: nil, id: "2", status: .success),
+        ])
+
+        let loaded = try loaded(PullRequestDetailsMapper.model(summary: finished, details: jobs, diffs: [], error: nil, review: review(expanded: []), context: context()))
+
+        #expect(loaded.checksFoldedText?.hasPrefix("2 passed · ") == true)
+        #expect(loaded.attention == nil)
+    }
+
+    @Test func withoutAnyChecksThereIsNoChecksSection() throws {
+        let plain = PullRequestSummaryFixture.request(iid: 7, source: "x", state: .opened)
+
+        let loaded = try loaded(PullRequestDetailsMapper.model(summary: plain, details: details, diffs: files, error: nil, review: review(expanded: []), context: context()))
+
+        #expect(loaded.hasChecks == false)
+        #expect(loaded.anchors.map(\.id) == [.overview, .conversation, .files])
+        #expect(loaded.anchors.last?.count == "2")
+        #expect(loaded.fileCount == 2)
+        #expect(loaded.filesStatsText == "+5 −1")
+    }
+
+    @Test func openThreadsNeedAttentionAndLaunchTheThreadsTouchpoint() throws {
+        let loaded = try loaded(PullRequestDetailsMapper.model(summary: summary, details: details, diffs: files, error: nil, review: review(expanded: []), context: context()))
+
+        #expect(loaded.attention?.items.map(\.id) == ["threads"])
+        #expect(loaded.attention?.launch?.touchpoint == .reviewThreads)
+        #expect(loaded.threads[0].launch?.touchpoint == .reviewThread)
+        #expect(loaded.threads[0].isOwn == false)
+    }
+
+    @Test func theTouchpointsDoNotDependOnTheCommentDraft() throws {
+        let failing = PullRequestDetails(description: "", threads: details.threads, jobs: [PipelineJob(name: "unit", stage: "test", webURL: nil, id: "2", status: .failed)])
+        var typed = review(expanded: [])
+        typed.commentDraft = "Looks good, one more thing"
+
+        let before = try loaded(PullRequestDetailsMapper.model(summary: summary, details: failing, diffs: files, error: nil, review: review(expanded: []), context: context()))
+        let after = try loaded(PullRequestDetailsMapper.model(summary: summary, details: failing, diffs: files, error: nil, review: typed, context: context()))
+
+        #expect(before.attention == after.attention)
+        #expect(before.threadsLaunch == after.threadsLaunch)
+        #expect(before.threads.map(\.launch) == after.threads.map(\.launch))
+        #expect(before.jobGroups.flatMap(\.jobs).map(\.launch) == after.jobGroups.flatMap(\.jobs).map(\.launch))
     }
 
     private func context(hiddenFiles: [String] = [], fileGroups: [PullRequestFileGroup] = []) -> PullRequestRowContext {
@@ -326,12 +414,13 @@ import DevHubTestSupport
     @Test func theCommentBoxNeedsTextAndOffersRequestChangesOnlyWhenAllowed() {
         var state = review(expanded: [])
         state.commentDraft = "Saved"
-        let empty = PullRequestDetailsMapper.commentBox(summary: summary, review: state, words: .gitHub)
+        let empty = PullRequestDetailsMapper.commentBox(summary: summary, review: state, username: "me", words: .gitHub)
         #expect(empty.requestID == 7)
         #expect(empty.draft == "Saved")
         #expect(empty.canSend("  ") == false)
         #expect(empty.canRequestChanges == false)
         #expect(empty.placeholder == "Comment on #7…")
+        #expect(empty.avatarName == "me")
 
         let allowed = PullRequestSummaryFixture.request(
             iid: 7,
@@ -339,12 +428,12 @@ import DevHubTestSupport
             state: .opened,
             permissions: PullRequestPermissions(canMerge: false, canApprove: true, canRevokeApproval: false, canSetAutoMerge: false, canRequestChanges: true)
         )
-        let ready = PullRequestDetailsMapper.commentBox(summary: allowed, review: state, words: .gitHub)
+        let ready = PullRequestDetailsMapper.commentBox(summary: allowed, review: state, username: "me", words: .gitHub)
         #expect(ready.canSend("Fix"))
         #expect(ready.canRequestChanges)
 
         state.isCommentBusy = true
-        #expect(PullRequestDetailsMapper.commentBox(summary: allowed, review: state, words: .gitHub).canSend("Fix") == false)
+        #expect(PullRequestDetailsMapper.commentBox(summary: allowed, review: state, username: "me", words: .gitHub).canSend("Fix") == false)
     }
 
     @Test func theCircleCINoticeFollowsTheToolState() {

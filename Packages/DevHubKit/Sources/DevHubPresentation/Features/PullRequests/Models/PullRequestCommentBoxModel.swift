@@ -9,6 +9,7 @@ struct PullRequestCommentBoxModel: Equatable {
     var isBusy: Bool
     var canRequestChanges: Bool
     var requestChangesHint: String
+    var avatarName: String?
 
     func canSend(_ text: String) -> Bool {
         isBusy == false && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
@@ -20,6 +21,7 @@ struct PullRequestCommentBoxModel: Equatable {
         placeholder: "Comment on #12…",
         isBusy: false,
         canRequestChanges: true,
-        requestChangesHint: "Send the comment as a review that asks for changes before #12 can merge"
+        requestChangesHint: "Send the comment as a review that asks for changes before #12 can merge",
+        avatarName: "alex"
     )
 }

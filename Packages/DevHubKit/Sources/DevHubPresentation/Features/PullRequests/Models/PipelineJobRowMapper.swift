@@ -51,7 +51,8 @@ enum PipelineJobRowMapper {
                         icon: PullRequestTagMapper.pipelineIcon(status),
                         tint: PullRequestTagMapper.pipelineTint(status),
                         statusText: counts(for: group.map(\.job)) ?? words.status(status),
-                        jobs: rows
+                        jobs: rows,
+                        status: status
                     )
                 )
             }
@@ -88,7 +89,8 @@ enum PipelineJobRowMapper {
             noteText: ciNote(for: job, review: review),
             detailsTitle: job.failureMessage == nil ? nil : "reason",
             detailsHint: isDetailsOpen ? "Hide the failure message" : "Show why this \(words.job) failed",
-            isDetailsOpen: isDetailsOpen
+            isDetailsOpen: isDetailsOpen,
+            status: job.status
         )
     }
 
@@ -115,7 +117,8 @@ enum PipelineJobRowMapper {
             isBusy: isBusy,
             rerunFailedHint: "Run the failed jobs of this workflow again (circleci workflow rerun --from-failed)",
             rerunAllHint: "Run the whole workflow again (circleci workflow rerun)",
-            cancelHint: "Stop this workflow (circleci workflow cancel)"
+            cancelHint: "Stop this workflow (circleci workflow cancel)",
+            status: workflow.status
         )
     }
 
@@ -164,7 +167,8 @@ enum PipelineJobRowMapper {
             artifacts: review.ciArtifacts[job.id].map(artifactsModel),
             downloadTitle: downloadTitle(download),
             downloadFolder: downloadFolder(download),
-            downloadFailure: downloadFailure(download)
+            downloadFailure: downloadFailure(download),
+            status: job.status
         )
     }
 

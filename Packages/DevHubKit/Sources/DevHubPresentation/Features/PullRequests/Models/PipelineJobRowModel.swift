@@ -1,4 +1,5 @@
 import Foundation
+import DevHubDomain
 import DevHubUI
 
 struct PipelineJobRowModel: Identifiable, Equatable {
@@ -63,6 +64,8 @@ struct PipelineJobRowModel: Identifiable, Equatable {
     var downloadTitle: String? = nil
     var downloadFolder: String? = nil
     var downloadFailure: String? = nil
+    var status = CheckStatus.success
+    var launch: AILaunchRequest? = nil
 
     static let preview = PipelineJobRowModel(
         id: "71",
@@ -83,7 +86,8 @@ struct PipelineJobRowModel: Identifiable, Equatable {
         isBusy: false,
         detailsTitle: "reason",
         detailsHint: "Hide the failure message",
-        isDetailsOpen: true
+        isDetailsOpen: true,
+        status: .failed
     )
 
     static let previewCircleCI = PipelineJobRowModel(
@@ -126,6 +130,7 @@ struct PipelineJobRowModel: Identifiable, Equatable {
             ArtifactRow(id: "test-results/junit.xml", path: "test-results/junit.xml", url: URL(string: "https://app.circleci.example.com/artifacts/0/test-results/junit.xml")),
             ArtifactRow(id: "screenshots/LoginTests.png", path: "screenshots/LoginTests.png", url: nil),
         ]),
-        downloadTitle: "Download All"
+        downloadTitle: "Download All",
+        status: .failed
     )
 }

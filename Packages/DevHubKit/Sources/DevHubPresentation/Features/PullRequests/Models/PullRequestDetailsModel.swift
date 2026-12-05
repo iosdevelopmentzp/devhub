@@ -1,4 +1,5 @@
 import Foundation
+import DevHubDomain
 import DevHubUI
 
 struct PullRequestDetailsModel: Equatable {
@@ -53,6 +54,11 @@ struct PullRequestDetailsModel: Equatable {
     }
 
     struct Loaded: Equatable {
+        var anchors: [PullRequestDetailsAnchorChip]
+        var attention: PullRequestDetailsAttention?
+        var hasChecks: Bool
+        var checksFoldedText: String?
+        var stages: [FlowStep]
         var pipelineTag: TagModel?
         var pipelineURL: URL?
         var pipelineDurationText: String?
@@ -69,10 +75,13 @@ struct PullRequestDetailsModel: Equatable {
         var reviewLines: [PullRequestReviewLineModel]
         var description: AttributedString?
         var threadsTitle: String
-        var canFixThreads: Bool
+        var threadCount: Int
+        var threadsLaunch: AILaunchRequest?
         var threads: [ReviewThreadRowModel]
         var commentBox: PullRequestCommentBoxModel
         var filesTitle: String
+        var fileCount: Int
+        var filesStatsText: String
         var hiddenFilesTitle: String?
         var hiddenFilesHint: String?
         var hideSuggestion: HideSuggestion?
@@ -96,6 +105,11 @@ struct PullRequestDetailsModel: Equatable {
     static let preview = PullRequestDetailsModel(
         content: .loaded(
             Loaded(
+                anchors: PullRequestDetailsAnchorMapper.chips(threadCount: 1, hasChecks: true, fileCount: 1, words: .gitLab),
+                attention: .preview,
+                hasChecks: true,
+                checksFoldedText: nil,
+                stages: PipelineStageMapper.steps(for: [.preview, .previewCircleCI]),
                 pipelineTag: TagModel("pipeline running", tint: .blue, systemImage: "play.circle.fill", hint: "Pipeline of the last commit. Click to open it."),
                 pipelineURL: URL(string: "https://gitlab.com/example/app/-/pipelines/1842"),
                 pipelineDurationText: "9 m 0 s",
@@ -111,14 +125,17 @@ struct PullRequestDetailsModel: Equatable {
                 ciHistory: [.preview],
                 reviewLines: [
                     .preview,
-                    PullRequestReviewLineModel(id: "waiting", title: "Waiting for", tags: [TagModel("sam", tint: .orange, systemImage: "hourglass", hint: "Review requested from sam, no answer yet")]),
+                    PullRequestReviewLineModel(id: "waiting", title: "Waiting for", people: [PullRequestReviewLineModel.Person(id: "sam", name: "sam", avatarName: "sam", systemImage: "hourglass", tint: .orange, hint: "Review requested from sam, no answer yet")]),
                 ],
                 description: AttributedString("Adds paid calls.\n\nTicket: ABC-2324"),
                 threadsTitle: "Open threads 1",
-                canFixThreads: true,
+                threadCount: 1,
+                threadsLaunch: nil,
                 threads: [.preview],
                 commentBox: .preview,
                 filesTitle: "Files 1 · +2 −1",
+                fileCount: 1,
+                filesStatsText: "+2 −1",
                 hiddenFilesTitle: "Show 2 hidden",
                 hiddenFilesHint: "2 files match git.pullRequests.hiddenFiles. Click to show them.",
                 hideSuggestion: HideSuggestion(text: "2 files look like tests, project files or lock files", actionTitle: "Hide Them", hint: "Hide LoginTests.swift and project.pbxproj in the requests of this project", paths: ["AppTests/LoginTests.swift", "App.xcodeproj/project.pbxproj"]),

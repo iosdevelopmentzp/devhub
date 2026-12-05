@@ -13,30 +13,30 @@ struct PullRequestFileHeader: View {
         HoverHitTestGate {
             content
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Space.xs)
         .background(Theme.base)
         .contextMenu { contextMenu }
     }
 
     private var content: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Image(systemName: model.isExpanded ? "chevron.down" : "chevron.right")
-                .font(.caption2.weight(.semibold))
+                .font(Typo.micro)
                 .foregroundStyle(.secondary)
-                .frame(width: 10)
+                .frame(width: Space.s + 2)
             Text(model.letter)
-                .font(.caption.monospaced().weight(.bold))
+                .font(Typo.mono.weight(.bold))
                 .foregroundStyle(model.isViewed ? Color.secondary : model.letterTint.color)
-                .frame(width: 16)
+                .frame(width: Space.l)
                 .hint(model.letterHint)
-            HStack(spacing: 6) {
+            HStack(spacing: Space.s - 2) {
                 Text(model.fileName)
-                    .font(.callout.weight(.medium))
+                    .font(Typo.rowTitle)
                     .foregroundStyle(model.isViewed ? .secondary : .primary)
                     .lineLimit(1)
                     .layoutPriority(1)
                 Text(model.detail)
-                    .font(.caption.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.head)
@@ -53,20 +53,20 @@ struct PullRequestFileHeader: View {
             }
             if let threadCountText = model.threadCountText {
                 Label(threadCountText, systemImage: "bubble.left")
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.orange)
                     .fixedSize()
                     .hint("Open threads on this file")
             }
             Text(model.additionsText)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .foregroundStyle(.green)
             Text(model.deletionsText)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .foregroundStyle(.red)
             Toggle("Viewed", isOn: Binding(get: { model.isViewed }, set: { _ in actions.toggleViewed(model.id) }))
                 .toggleStyle(.checkbox)
-                .font(.caption)
+                .font(Typo.meta)
                 .fixedSize()
                 .hint("Mark the file as viewed: it folds and its name turns grey. DevHub keeps the mark until it quits.")
             if let fullHint = model.fullHint {

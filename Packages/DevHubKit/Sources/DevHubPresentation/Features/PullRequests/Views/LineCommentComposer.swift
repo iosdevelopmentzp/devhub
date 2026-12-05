@@ -24,13 +24,13 @@ struct LineCommentComposer: View {
     }
 
     private var composer: some View {
-        VStack(alignment: .trailing, spacing: 6) {
+        VStack(alignment: .trailing, spacing: Space.s - 2) {
             TextField(model.placeholder, text: $text, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
-                .font(.caption)
+                .font(Typo.label)
                 .lineLimit(2...8)
                 .disabled(model.isBusy)
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 if model.isBusy {
                     ProgressView()
                         .controlSize(.small)
@@ -48,11 +48,11 @@ struct LineCommentComposer: View {
                 .hint("Start a review thread on this line (⌘Return)")
             }
         }
-        .padding(8)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.accentColor.opacity(0.5)))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(Space.s)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).strokeBorder(Color.accentColor.opacity(0.5)))
+        .padding(.horizontal, Space.s)
+        .padding(.vertical, Space.xs)
         .onChange(of: model.text) { _, saved in
             text = saved
         }

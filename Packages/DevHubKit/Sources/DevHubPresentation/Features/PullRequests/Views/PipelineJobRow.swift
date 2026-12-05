@@ -1,4 +1,5 @@
 import SwiftUI
+import DevHubDomain
 import DevHubUI
 
 struct PipelineJobRow: View {
@@ -17,131 +18,161 @@ struct PipelineJobRow: View {
 
     @State private var isConfirmingApprove = false
 
+    private static let detailIndent: CGFloat = Space.gutter + Space.l + Space.s
+    private static let logHeight: CGFloat = 240
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image(systemName: model.icon)
-                    .font(.caption)
-                    .foregroundStyle(model.tint.color)
-                    .frame(width: 16)
-                    .hint(model.statusText)
-                Text(model.title)
-                    .font(.caption)
-                    .lineLimit(1)
-                    .hintWhenTruncated(model.title)
-                Text(model.statusText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                if let durationText = model.durationText {
-                    Text(durationText)
-                        .font(.caption2.monospacedDigit())
+        VStack(alignment: .leading, spacing: Space.xs) {
+            RowContainer(verticalPadding: Space.xs) { isHovered in
+                summary(isHovered: isHovered)
+            }
+            Group {
+                if isConfirmingApprove {
+                    InlineConfirmation(
+                        "Approve \(model.title)? The jobs that wait for it start.",
+                        confirmTitle: "Approve",
+                        confirmRole: nil,
+                        systemImage: "checkmark.seal",
+                        tint: .green,
+                        onCancel: { isConfirmingApprove = false },
+                        onConfirm: {
+                            isConfirmingApprove = false
+                            onApprove()
+                        }
+                    )
+                }
+                if let noteText = model.noteText {
+                    Text(noteText)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
-                        .fixedSize()
-                        .hint("How long the \(words.job) ran")
                 }
-                if let allowedToFailText = model.allowedToFailText {
-                    Tag(allowedToFailText, tint: .orange, systemImage: "exclamationmark.triangle")
-                        .hint("A failure of this \(words.job) does not fail the \(words.checks)")
+                if model.isDetailsOpen {
+                    details
                 }
-                if let flakyTag = model.flakyTag {
-                    ModelTag(model: flakyTag)
+                if model.isArtifactsOpen, let artifacts = model.artifacts {
+                    artifactsView(artifacts)
                 }
-                if let detailsTitle = model.detailsTitle {
-                    detailsToggle(detailsTitle)
-                }
-                Spacer(minLength: 4)
-                if model.isBusy {
-                    ProgressView()
-                        .controlSize(.small)
-                }
-                if model.canApprove {
-                    IconButton(systemImage: "checkmark.seal", help: model.approveHint, tint: .green) {
-                        isConfirmingApprove = true
-                    }
-                    .disabled(model.isBusy || isConfirmingApprove)
-                }
-                if model.canShowArtifacts {
-                    IconButton(systemImage: model.isArtifactsOpen ? "paperclip.circle.fill" : "paperclip", help: model.isArtifactsOpen ? "Hide the artifacts" : "Show the artifacts of this job (circleci job artifact)") {
-                        onToggleArtifacts()
-                    }
-                }
-                if model.canShowLog {
-                    IconButton(systemImage: model.isLogOpen ? "doc.text.fill" : "doc.text", help: model.isLogOpen ? "Hide the log" : model.logHint) {
-                        onToggleLog()
-                    }
-                }
-                if model.canRetry {
-                    IconButton(systemImage: "arrow.clockwise", help: model.retryHint) {
-                        onRetry()
-                    }
-                    .disabled(model.isBusy)
-                }
-                if model.url != nil {
-                    IconButton(systemImage: "globe", help: "Open this \(words.job) in the browser") {
-                        appActions.open(model.url)
-                    }
+                if model.isLogOpen, let log = model.log {
+                    logView(log)
                 }
             }
-            if isConfirmingApprove {
-                InlineConfirmation(
-                    "Approve \(model.title)? The jobs that wait for it start.",
-                    confirmTitle: "Approve",
-                    confirmRole: nil,
-                    systemImage: "checkmark.seal",
-                    tint: .green,
-                    onCancel: { isConfirmingApprove = false },
-                    onConfirm: {
-                        isConfirmingApprove = false
-                        onApprove()
-                    }
-                )
-                .padding(.leading, 24)
+            .padding(.leading, Self.detailIndent)
+            .padding(.trailing, Space.gutter)
+        }
+        .animation(Motion.fold, value: isConfirmingApprove)
+        .animation(Motion.fold, value: model.isDetailsOpen)
+        .animation(Motion.fold, value: model.isArtifactsOpen)
+    }
+
+    @ViewBuilder
+    private var hoverActions: some View {
+        if model.canApprove {
+            IconButton(systemImage: "checkmark.seal", help: model.approveHint, tint: .green) {
+                isConfirmingApprove = true
             }
-            if let noteText = model.noteText {
-                Text(noteText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 24)
-            }
-            if model.isDetailsOpen {
-                if let failureText = model.failureText {
-                    Text(failureText)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, 24)
-                }
-                ForEach(model.steps) { step in
-                    stepLine(step)
-                        .padding(.leading, 24)
-                }
-                ForEach(model.failedTests) { test in
-                    FailedTestLine(model: test) {
-                        onToggleTestMessage(test.id)
-                    }
-                    .padding(.leading, 24)
-                }
-            }
-            if model.isArtifactsOpen, let artifacts = model.artifacts {
-                artifactsView(artifacts)
-            }
-            if model.isLogOpen, let log = model.log {
-                logView(log)
+            .disabled(model.isBusy || isConfirmingApprove)
+        }
+        if model.canShowLog {
+            IconButton(systemImage: model.isLogOpen ? "doc.text.fill" : "doc.text", help: model.isLogOpen ? "Hide the log" : model.logHint) {
+                onToggleLog()
             }
         }
-        .animation(.snappy(duration: 0.18), value: isConfirmingApprove)
-        .animation(.snappy(duration: 0.18), value: model.isDetailsOpen)
-        .animation(.snappy(duration: 0.18), value: model.isArtifactsOpen)
+        if model.canRetry {
+            IconButton(systemImage: "arrow.clockwise", help: model.retryHint) {
+                onRetry()
+            }
+            .disabled(model.isBusy)
+        }
+        if model.canShowArtifacts {
+            IconButton(systemImage: model.isArtifactsOpen ? "paperclip.circle.fill" : "paperclip", help: model.isArtifactsOpen ? "Hide the artifacts" : "Show the artifacts of this job (circleci job artifact)") {
+                onToggleArtifacts()
+            }
+        }
+        if model.url != nil {
+            IconButton(systemImage: "globe", help: "Open this \(words.job) in the browser") {
+                appActions.open(model.url)
+            }
+        }
+        if let launch = model.launch {
+            AILaunchPoint(request: launch, largestForm: .icon)
+        }
+    }
+
+    private var hoverActionCount: Int {
+        [model.canApprove, model.canShowLog, model.canRetry, model.canShowArtifacts, model.url != nil, model.launch != nil].filter { $0 }.count
+    }
+
+    @ViewBuilder
+    private var details: some View {
+        if let failureText = model.failureText {
+            Text(failureText)
+                .font(Typo.meta)
+                .foregroundStyle(.red)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        ForEach(model.steps) { step in
+            stepLine(step)
+        }
+        ForEach(model.failedTests) { test in
+            FailedTestLine(model: test) {
+                onToggleTestMessage(test.id)
+            }
+        }
+    }
+
+    private func summary(isHovered: Bool) -> some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: model.icon)
+                .font(Typo.label)
+                .foregroundStyle(model.tint.color)
+                .frame(width: Space.l)
+                .hint(model.statusText)
+            Text(model.title)
+                .font(Typo.rowTitle)
+                .lineLimit(1)
+                .hintWhenTruncated(model.title)
+            if model.status != .success, model.status != .failed {
+                Text(model.statusText)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+            if let durationText = model.durationText {
+                Text(durationText)
+                    .font(Typo.meta.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .hint("How long the \(words.job) ran")
+            }
+            if let allowedToFailText = model.allowedToFailText {
+                Tag(allowedToFailText, tint: .orange, systemImage: "exclamationmark.triangle")
+                    .hint("A failure of this \(words.job) does not fail the \(words.checks)")
+            }
+            if let flakyTag = model.flakyTag {
+                ModelTag(model: flakyTag)
+            }
+            if let detailsTitle = model.detailsTitle {
+                detailsToggle(detailsTitle)
+            }
+            HoverActions(isVisible: isHovered || isConfirmingApprove, count: hoverActionCount, spacing: 2) {
+                hoverActions
+            }
+            Spacer(minLength: 0)
+            if model.isBusy {
+                ProgressView()
+                    .controlSize(.small)
+            }
+        }
     }
 
     private func detailsToggle(_ title: String) -> some View {
         Button(action: onToggleDetails) {
-            HStack(spacing: 3) {
+            HStack(spacing: Space.xs - 1) {
                 Image(systemName: model.isDetailsOpen ? "chevron.down" : "chevron.right")
-                    .font(.caption2.weight(.semibold))
+                    .font(Typo.micro)
                 Text(title)
-                    .font(.caption2)
+                    .font(Typo.meta)
             }
             .foregroundStyle(.secondary)
             .contentShape(Rectangle())
@@ -152,24 +183,24 @@ struct PipelineJobRow: View {
     }
 
     private func stepLine(_ step: PipelineJobRowModel.Step) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s - 2) {
             Image(systemName: step.icon)
-                .font(.caption2)
+                .font(Typo.micro)
                 .foregroundStyle(step.tint.color)
-                .frame(width: 12)
+                .frame(width: Space.m)
             Text(step.title)
-                .font(.caption2)
+                .font(Typo.meta)
                 .lineLimit(1)
                 .hintWhenTruncated(step.title)
             if let exitText = step.exitText {
                 Text(exitText)
-                    .font(.caption2.monospaced())
+                    .font(Typo.mono)
                     .foregroundStyle(.red)
             }
             Spacer(minLength: 4)
             if let durationText = step.durationText {
                 Text(durationText)
-                    .font(.caption2.monospacedDigit())
+                    .font(Typo.meta.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
@@ -182,27 +213,25 @@ struct PipelineJobRow: View {
         case .loading:
             ProgressView("Reading the artifacts…")
                 .controlSize(.small)
-                .padding(.leading, 24)
         case .failure(let message):
             Text(message)
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.red)
-                .padding(.leading, 24)
         case .loaded(let rows):
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Space.xs - 1) {
                 if rows.isEmpty {
                     Text("This job stored no artifacts")
-                        .font(.caption2)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                 }
                 ForEach(rows) { row in
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.s - 2) {
                         Image(systemName: "doc")
-                            .font(.caption2)
+                            .font(Typo.micro)
                             .foregroundStyle(.secondary)
-                            .frame(width: 12)
+                            .frame(width: Space.m)
                         Text(row.path)
-                            .font(.caption2.monospaced())
+                            .font(Typo.mono)
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .hintWhenTruncated(row.path)
@@ -219,13 +248,12 @@ struct PipelineJobRow: View {
                     downloadLine
                 }
             }
-            .padding(.leading, 24)
         }
     }
 
     @ViewBuilder
     private var downloadLine: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             if let downloadTitle = model.downloadTitle {
                 Button(downloadTitle, systemImage: "arrow.down.circle") {
                     onDownloadArtifacts()
@@ -243,13 +271,13 @@ struct PipelineJobRow: View {
             }
             if let downloadFailure = model.downloadFailure {
                 Text(downloadFailure)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.red)
                     .lineLimit(1)
                     .hintWhenTruncated(downloadFailure)
             }
         }
-        .font(.caption)
+        .font(Typo.meta)
     }
 
     @ViewBuilder
@@ -258,37 +286,33 @@ struct PipelineJobRow: View {
         case .loading:
             ProgressView("Reading the log…")
                 .controlSize(.small)
-                .padding(.leading, 24)
         case .failure(let message):
             Text(message)
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.red)
-                .padding(.leading, 24)
         case .loaded(let text):
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: Space.xs) {
                 ScrollView {
                     Text(text.isEmpty ? "The log is empty" : text)
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(Typo.mono)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(6)
+                        .padding(Space.s)
                 }
                 .defaultScrollAnchor(.bottom)
-                .frame(maxHeight: 240)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .frame(maxHeight: Self.logHeight)
+                .background(Theme.subtle, in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                 Button("Copy Log", systemImage: "doc.on.doc") {
                     toaster.copy(text, label: "Log")
                 }
                 .buttonStyle(LinkButtonStyle(.accent))
-                .font(.caption)
             }
-            .padding(.leading, 24)
         }
     }
 }
 
 #Preview {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: Space.m) {
         PipelineJobRow(model: .preview, onToggleLog: {}, onRetry: {}, onApprove: {}, onToggleDetails: {}, onToggleTestMessage: { _ in }, onToggleArtifacts: {}, onDownloadArtifacts: {})
         PipelineJobRow(model: .previewCircleCI, onToggleLog: {}, onRetry: {}, onApprove: {}, onToggleDetails: {}, onToggleTestMessage: { _ in }, onToggleArtifacts: {}, onDownloadArtifacts: {})
     }

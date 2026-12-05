@@ -27,6 +27,7 @@ struct PullRequestWindowView: View {
     @FocusState private var isFindFocused: Bool
 
     static let sidebarWidth: CGFloat = 280
+    private static let trayMaxHeight: CGFloat = 320
 
     var body: some View {
         let details = details
@@ -41,7 +42,29 @@ struct PullRequestWindowView: View {
                 .frame(minHeight: 0, maxHeight: .infinity)
                 Divider()
                 VStack(spacing: 0) {
-                    if case .loaded(let loaded) = details.content {
+                    PullRequestDetailsHeader(
+                        row: row,
+                        isPickingLaunch: isPickingLaunch,
+                        detailActions: detailActions,
+                        onRequestLaunch: { isPickingLaunch = true },
+                        onCancelLaunch: { isPickingLaunch = false },
+                        onAction: { pullRequests.perform($0, on: summary.id) },
+                        onMerge: { pullRequests.merge(summary.id, kind: $0, squash: $1, removeSourceBranch: $2) }
+                    )
+                    PullRequestDetailsAnchorBar(chips: loaded(details)?.anchors ?? [], onSelect: { anchor in
+                        withAnimation(Motion.standard) {
+                            proxy.scrollTo(anchor.scrollID, anchor: .top)
+                        }
+                    }) {
+                        if loaded(details)?.isRefreshing == true {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                        IconButton(systemImage: "arrow.clockwise", help: "Read the \(words.request) again from \(words.name): description, threads, \(words.checks) and files. Viewed marks, open files and layouts stay. ⌘R", action: detailActions.refresh)
+                            .disabled(loaded(details)?.isRefreshing == true)
+                    }
+                    Divider()
+                    if let loaded = loaded(details) {
                         DiffFindBar(model: loaded.find, focus: $isFindFocused, onChange: detailActions.setFindQuery, onStep: { detailActions.stepFind($0, loaded.find.matches) }, onClose: nil)
                         Divider()
                     }
@@ -76,38 +99,34 @@ struct PullRequestWindowView: View {
 
     private func requestScroll(details: PullRequestDetailsModel, actions detailActions: PullRequestDetailActions) -> some View {
         ScrollView {
-            PullRequestRow(
-                model: PullRequestRowMapper.model(
-                    for: current,
-                    context: context,
-                    local: PullRequestLocalStateMapper.state(for: current.sourceBranch, context: workContext, worktrees: worktrees),
-                    isBusy: pullRequests.isBusy(summary.id),
-                    isExpanded: true,
-                    configActions: []
-                ),
-                details: details,
-                isSelected: false,
-                isNarrow: false,
-                isPickingLaunch: isPickingLaunch,
-                detailActions: detailActions,
-                onToggle: {},
-                onRequestLaunch: { isPickingLaunch = true },
-                onCancelLaunch: { isPickingLaunch = false },
-                onAction: { pullRequests.perform($0, on: summary.id) },
-                onMerge: { pullRequests.merge(summary.id, kind: $0, squash: $1, removeSourceBranch: $2) },
-                onLabel: nil
-            )
-            .padding(.vertical, 8)
-            .coordinateSpace(.named(DiffViewport.coordinateSpace))
+            PullRequestDetailsView(model: details, actions: detailActions)
+                .coordinateSpace(.named(DiffViewport.coordinateSpace))
         }
         .modifier(DiffViewportModifier {
-            if case .loaded(let loaded) = details.content {
+            if let loaded = loaded(details) {
                 PinnedFileHeader(files: loaded.files, actions: detailActions)
             }
         })
+        .background(Theme.base)
         .overlay(alignment: .bottom) {
-            OperationsTray(origin: .pullRequest(summary.id), maxHeight: 320)
+            OperationsTray(origin: .pullRequest(summary.id), maxHeight: Self.trayMaxHeight)
         }
+    }
+
+    private var row: PullRequestRowModel {
+        PullRequestRowMapper.model(
+            for: current,
+            context: context,
+            local: PullRequestLocalStateMapper.state(for: current.sourceBranch, context: workContext, worktrees: worktrees),
+            isBusy: pullRequests.isBusy(summary.id),
+            isExpanded: true,
+            configActions: []
+        )
+    }
+
+    private func loaded(_ details: PullRequestDetailsModel) -> PullRequestDetailsModel.Loaded? {
+        guard case .loaded(let loaded) = details.content else { return nil }
+        return loaded
     }
 
     private var detailActions: PullRequestDetailActions {

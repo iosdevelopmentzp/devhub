@@ -1,4 +1,5 @@
 import Foundation
+import DevHubDomain
 import DevHubUI
 
 struct PipelineJobGroupModel: Identifiable, Equatable {
@@ -17,6 +18,11 @@ struct PipelineJobGroupModel: Identifiable, Equatable {
     var rerunFailedHint = ""
     var rerunAllHint = ""
     var cancelHint = ""
+    var status = CheckStatus.success
+
+    static func scrollID(_ id: String) -> String {
+        "pipeline-group:\(id)"
+    }
 
     static let preview = PipelineJobGroupModel(
         id: "test",
@@ -24,7 +30,8 @@ struct PipelineJobGroupModel: Identifiable, Equatable {
         icon: "xmark.circle.fill",
         tint: .red,
         statusText: "1 failed · 1 running",
-        jobs: [.preview]
+        jobs: [.preview],
+        status: .failed
     )
 
     static let previewCircleCI = PipelineJobGroupModel(
@@ -42,6 +49,7 @@ struct PipelineJobGroupModel: Identifiable, Equatable {
         isBusy: false,
         rerunFailedHint: "Run the failed jobs of this workflow again (circleci workflow rerun --from-failed)",
         rerunAllHint: "Run the whole workflow again (circleci workflow rerun)",
-        cancelHint: "Stop this workflow (circleci workflow cancel)"
+        cancelHint: "Stop this workflow (circleci workflow cancel)",
+        status: .failed
     )
 }

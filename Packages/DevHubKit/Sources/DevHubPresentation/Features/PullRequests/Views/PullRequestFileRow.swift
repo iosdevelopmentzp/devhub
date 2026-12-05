@@ -48,8 +48,8 @@ struct PullRequestFileRow: View, Equatable {
                         }
                     }
                 }
-                .padding(.leading, 18)
-                .padding(.bottom, 8)
+                .padding(.leading, Space.l + 2)
+                .padding(.bottom, Space.s)
             }
         }
     }

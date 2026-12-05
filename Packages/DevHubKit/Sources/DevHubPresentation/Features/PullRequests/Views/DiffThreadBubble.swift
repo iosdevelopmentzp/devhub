@@ -8,50 +8,56 @@ struct DiffThreadBubble: View {
     let onResolve: () -> Void
     let onReply: (_ body: String) -> Void
 
+    private static let codeIndent: CGFloat = 76
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: model.isOpen ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 10)
-                Image(systemName: "bubble.left.fill")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
-                Text(model.author)
-                    .font(.caption.weight(.semibold))
-                if model.isOpen == false {
-                    Text(model.summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    if let replies = model.repliesText {
-                        Text("· \(replies)")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onToggle)
-            .hint(model.isOpen ? "Fold this thread" : "Open this thread to read it, reply or resolve")
+        VStack(alignment: .leading, spacing: 0) {
+            foldLine
             if model.isOpen {
-                ReviewThreadRow(model: model.thread, expandsReplies: true, onShowInDiff: {}, onOpenFile: onOpenFile, onResolve: onResolve, onReply: onReply)
+                ReviewThreadRow(model: model.thread, isCompact: true, onShowInDiff: {}, onOpenFile: onOpenFile, onResolve: onResolve, onReply: onReply)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(Color.orange.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(Color.orange.opacity(0.7))
-                .frame(width: 2)
+        .padding(.vertical, Space.xs)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).strokeBorder(Theme.border))
+        .padding(.leading, Self.codeIndent)
+        .padding(.trailing, Space.s)
+        .padding(.vertical, Space.xs - 1)
+    }
+
+    private var foldLine: some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: model.isOpen ? "chevron.down" : "chevron.right")
+                .font(Typo.micro)
+                .foregroundStyle(.secondary)
+            if model.isOpen {
+                Text("Fold thread")
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+            } else {
+                Avatar(name: model.author, size: CommentBubbleMetrics.avatarSide(isCompact: true))
+                Text(model.author)
+                    .font(Typo.label.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                Text(model.summary)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                if let replies = model.repliesText {
+                    Text("· \(replies)")
+                        .font(Typo.meta)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+            }
+            Spacer(minLength: 0)
         }
-        .padding(.leading, 76)
-        .padding(.trailing, 8)
-        .padding(.vertical, 3)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.xs)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onToggle)
+        .hint(model.isOpen ? "Fold this thread" : "Open this thread to read it, reply or resolve")
     }
 }
 

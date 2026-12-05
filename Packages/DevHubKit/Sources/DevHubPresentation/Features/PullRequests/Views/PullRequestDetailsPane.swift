@@ -2,7 +2,6 @@ import SwiftUI
 import DevHubUI
 
 struct PullRequestDetailsPane: View {
-    @Environment(AppActions.self) private var appActions
     @Environment(\.codeHostWords) private var words
 
     let model: PullRequestRowModel?
@@ -19,14 +18,28 @@ struct PullRequestDetailsPane: View {
 
     var body: some View {
         if let model, let details {
-            VStack(spacing: 0) {
-                header(model)
-                Divider()
-                if isFinding, case .loaded(let loaded) = details.content {
-                    DiffFindBar(model: loaded.find, focus: $isFindFocused, onChange: detailActions.setFindQuery, onStep: { detailActions.stepFind($0, loaded.find.matches) }, onClose: closeFind)
+            ScrollViewReader { proxy in
+                VStack(spacing: 0) {
+                    PullRequestDetailsHeader(
+                        row: model,
+                        isPickingLaunch: isPickingLaunch,
+                        detailActions: detailActions,
+                        onRequestLaunch: onRequestLaunch,
+                        onCancelLaunch: onCancelLaunch,
+                        onAction: onAction,
+                        onMerge: onMerge
+                    )
+                    PullRequestDetailsAnchorBar(chips: loaded(details)?.anchors ?? [], onSelect: { scroll(proxy, to: $0) }) {
+                        trailing(details)
+                    }
                     Divider()
+                    if isFinding, let loaded = loaded(details) {
+                        DiffFindBar(model: loaded.find, focus: $isFindFocused, onChange: detailActions.setFindQuery, onStep: { detailActions.stepFind($0, loaded.find.matches) }, onClose: closeFind)
+                        Divider()
+                    }
+                    content(model: model, details: details)
                 }
-                content(model: model, details: details)
+                .environment(\.diffScrollProxy, proxy)
             }
             .background {
                 Button("Find", action: openFind)
@@ -36,77 +49,62 @@ struct PullRequestDetailsPane: View {
                     .accessibilityHidden(true)
             }
         } else {
-            ContentUnavailableView {
-                Label("No \(words.request) selected", systemImage: "sidebar.right")
-            } description: {
-                Text("Click a \(words.request) on the left to read its description, threads and files here.")
-            }
+            EmptyStateView(
+                message: ListMessage(
+                    "No \(words.request) selected",
+                    systemImage: "sidebar.right",
+                    description: "Click a \(words.request) on the left to read its description, threads and files here."
+                )
+            )
         }
     }
 
-    private func header(_ model: PullRequestRowModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(model.reference)
-                    .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .copyOnClick(model.reference, label: model.reference)
-                Text(model.title)
-                    .font(.callout.weight(.semibold))
-                    .lineLimit(1)
-                    .hintWhenTruncated(model.title)
-                Spacer(minLength: 4)
-                ToggleIconButton(systemImage: "magnifyingglass", help: "Find text in the diffs of this \(words.request) (⌥⌘F)", isOn: isFinding) {
-                    if isFinding {
-                        closeFind()
-                    } else {
-                        openFind()
-                    }
-                }
-                if let openWindow = detailActions.openWindow {
-                    IconButton(systemImage: "macwindow", help: "Open this \(words.request) in its own window", action: openWindow)
-                }
-            }
-            PullRequestFactsLine(model: model, isNarrow: true)
-            if model.hasTags {
-                PullRequestTagsFlow(model: model, onLabel: nil)
-            }
-            PullRequestActionBar(
-                model: model,
-                isPickingLaunch: isPickingLaunch,
-                onRequestLaunch: onRequestLaunch,
-                onCancelLaunch: onCancelLaunch,
-                onAction: onAction,
-                onMerge: onMerge,
-                onFixThreads: detailActions.fixThreads,
-                onConfigAction: detailActions.runConfigAction
-            )
+    @ViewBuilder
+    private func trailing(_ details: PullRequestDetailsModel) -> some View {
+        if loaded(details)?.isRefreshing == true {
+            ProgressView()
+                .controlSize(.small)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(Theme.base)
+        ToggleIconButton(systemImage: "magnifyingglass", help: "Find text in the diffs of this \(words.request) (⌥⌘F)", isOn: isFinding) {
+            if isFinding {
+                closeFind()
+            } else {
+                openFind()
+            }
+        }
+        IconButton(systemImage: "arrow.clockwise", help: "Read the \(words.request) again from \(words.name): description, threads, \(words.checks) and files. Viewed marks, open files and layouts stay.", action: detailActions.refresh)
+            .disabled(loaded(details)?.isRefreshing == true)
+        if let openWindow = detailActions.openWindow {
+            IconButton(systemImage: "macwindow", help: "Open this \(words.request) in its own window that stays open after the panel closes", action: openWindow)
+        }
     }
 
     private func content(model: PullRequestRowModel, details: PullRequestDetailsModel) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    PullRequestDetailsView(
-                        model: details,
-                        actions: detailActions.withoutWindow
-                    )
-                }
-                .padding(14)
-                .coordinateSpace(.named(DiffViewport.coordinateSpace))
-            }
-            .modifier(DiffViewportModifier {
-                if case .loaded(let loaded) = details.content {
-                    PinnedFileHeader(files: loaded.files, actions: detailActions.withoutWindow)
-                }
-            })
-            .environment(\.diffScrollProxy, proxy)
+        ScrollView {
+            PullRequestDetailsView(
+                model: details,
+                actions: detailActions.withoutWindow
+            )
+            .coordinateSpace(.named(DiffViewport.coordinateSpace))
         }
+        .modifier(DiffViewportModifier {
+            if let loaded = loaded(details) {
+                PinnedFileHeader(files: loaded.files, actions: detailActions.withoutWindow)
+            }
+        })
+        .background(Theme.base)
         .id(model.id)
+    }
+
+    private func loaded(_ details: PullRequestDetailsModel) -> PullRequestDetailsModel.Loaded? {
+        guard case .loaded(let loaded) = details.content else { return nil }
+        return loaded
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy, to anchor: PullRequestDetailsAnchor) {
+        withAnimation(Motion.standard) {
+            proxy.scrollTo(anchor.scrollID, anchor: .top)
+        }
     }
 
     private func openFind() {
@@ -123,5 +121,5 @@ struct PullRequestDetailsPane: View {
 #Preview {
     PullRequestDetailsPane(model: .preview, details: .preview, isPickingLaunch: false, detailActions: .preview, onRequestLaunch: {}, onCancelLaunch: {}, onAction: { _ in }, onMerge: { _, _, _ in })
         .previewEnvironment()
-        .frame(width: 560, height: 600)
+        .frame(width: 720, height: 820)
 }

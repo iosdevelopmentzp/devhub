@@ -291,6 +291,30 @@ import DevHubTestSupport
         #expect(harness.spies.codeHost.calls.contains(.reply(threadID: "t2", body: "Looks good", iid: 7, repository: remote)))
     }
 
+    @Test func aResolvedThreadIsKeptForTheSessionUntilTheProjectChanges() async throws {
+        script()
+        await store.load(7)
+
+        store.resolveThread("t1", of: 7)
+        try await waitUntil { store.busyThreads.isEmpty && store.review(of: 7).resolvedThreads.isEmpty == false }
+
+        #expect(store.review(of: 7).resolvedThreads.map(\.id) == ["t1"])
+        #expect(store.review(of: 8).resolvedThreads.isEmpty)
+        harness.events.post(.projectChanged)
+        #expect(store.review(of: 7).resolvedThreads.isEmpty)
+    }
+
+    @Test func aFailedResolveKeepsNoResolvedThread() async throws {
+        script()
+        await store.load(7)
+        harness.spies.codeHost.actionError = PullRequestError.command("boom")
+
+        store.resolveThread("t1", of: 7)
+        try await waitUntil { store.busyThreads.isEmpty }
+
+        #expect(store.review(of: 7).resolvedThreads.isEmpty)
+    }
+
     @Test func aFailedThreadActionIsLogged() async throws {
         script()
         await store.load(7)

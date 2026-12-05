@@ -22,13 +22,13 @@ struct PullRequestCommentBox: View {
     }
 
     private var box: some View {
-        VStack(alignment: .trailing, spacing: 6) {
+        VStack(alignment: .trailing, spacing: Space.s - 2) {
             TextField(model.placeholder, text: $text, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
-                .font(.callout)
+                .font(Typo.body)
                 .lineLimit(2...8)
                 .disabled(model.isBusy)
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 if model.isBusy {
                     ProgressView()
                         .controlSize(.small)

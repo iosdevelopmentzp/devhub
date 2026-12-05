@@ -8,15 +8,17 @@ struct DiffFindBar: View {
     let onStep: (_ offset: Int) -> Void
     let onClose: (() -> Void)?
 
+    private static let fieldWidth: CGFloat = 320
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             SearchField(prompt: "Find in diffs", text: Binding(get: { model.query }, set: onChange), focus: focus, onExit: onClose)
-                .frame(maxWidth: 320)
+                .frame(maxWidth: Self.fieldWidth)
                 .onSubmit { onStep(1) }
                 .hint("Find text in the diffs of every listed file, open or folded. Return or ⌘G goes to the next match and opens its file, ⇧⌘G to the previous one. Esc \(onClose == nil ? "clears the field" : "closes the bar").")
             if let countText = model.countText {
                 Text(countText)
-                    .font(.caption.monospacedDigit())
+                    .font(Typo.meta.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
@@ -30,13 +32,13 @@ struct DiffFindBar: View {
             }
             .keyboardShortcut("g", modifiers: .command)
             .disabled(model.canStep == false)
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             if let onClose {
                 IconButton(systemImage: "xmark", help: "Close the find bar (Esc)", action: onClose)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s - 2)
         .background(Theme.base)
     }
 }

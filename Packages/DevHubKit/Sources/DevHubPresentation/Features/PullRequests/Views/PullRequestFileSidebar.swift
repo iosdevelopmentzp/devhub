@@ -26,20 +26,20 @@ struct PullRequestFileSidebar: View {
     }
 
     private func header(_ model: PullRequestFileSidebarModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.s - 2) {
                 Text(model.title)
-                    .font(.caption.weight(.semibold))
+                    .font(Typo.label.weight(.semibold))
                     .foregroundStyle(.secondary)
-                Spacer(minLength: 4)
+                Spacer(minLength: Space.xs)
                 IconButton(systemImage: "chevron.up", help: "Show the diff of the previous file") { step(-1, in: model) }
                     .disabled(neighbour(-1, in: model) == nil)
                 IconButton(systemImage: "chevron.down", help: "Show the diff of the next file") { step(1, in: model) }
                     .disabled(neighbour(1, in: model) == nil)
             }
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Space.xs - 1) {
                 Text(model.progressText)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                 ProgressView(value: model.progress)
                     .controlSize(.small)
@@ -48,7 +48,7 @@ struct PullRequestFileSidebar: View {
             .hint("Files marked as viewed with the box of a file or the circle of a row")
             SearchField(prompt: "Filter files", text: $query, focus: $isSearchFocused)
             if model.groups.isEmpty == false {
-                FlowLayout(spacing: 6) {
+                FlowLayout(spacing: Space.s - 2) {
                     ForEach(model.groups) { group in
                         Button {
                             actions.toggleFileGroup(group.id)
@@ -62,18 +62,18 @@ struct PullRequestFileSidebar: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s + 2)
     }
 
     @ViewBuilder
     private func list(_ model: PullRequestFileSidebarModel) -> some View {
         if let emptyText = model.emptyText {
             Text(emptyText)
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(14)
+                .padding(Space.gutter)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -84,7 +84,7 @@ struct PullRequestFileSidebar: View {
                         .equatable()
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, Space.xs)
             }
         }
     }

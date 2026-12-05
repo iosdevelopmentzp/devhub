@@ -48,6 +48,7 @@ struct PullRequestReviewState: Equatable {
     var commitsSinceHostReview: Int?
     var showsOnlyChangedSinceReview = false
     var find = DiffFindState.initial
+    var resolvedThreads: [ReviewThread] = []
     var syntaxMemo: DiffSyntaxMemo?
     var memo: PullRequestDetailsMemo?
 

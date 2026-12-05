@@ -53,15 +53,17 @@ import Testing
         let thread = ReviewThreadRowMapper.model(
             for: ReviewThread(id: "t1", noteID: 1, author: "sam", body: "Rename x.\nIt is unclear.", filePath: "App/Login/a.swift", line: 1, isOnOldLine: false, replies: []),
             diffs: [],
-            webURL: nil,
+            context: ReviewThreadContext(summary: PullRequestSummaryFixture.open, username: nil, words: .gitLab),
             isBusy: false,
+            isResolved: false,
             memo: nil
         )
         let elsewhere = ReviewThreadRowMapper.model(
             for: ReviewThread(id: "t2", noteID: 2, author: "kim", body: "Other file", filePath: "Other.swift", line: 1, isOnOldLine: false, replies: []),
             diffs: [],
-            webURL: nil,
+            context: ReviewThreadContext(summary: PullRequestSummaryFixture.open, username: nil, words: .gitLab),
             isBusy: false,
+            isResolved: false,
             memo: nil
         )
 
@@ -83,8 +85,9 @@ import Testing
         let thread = ReviewThreadRowMapper.model(
             for: ReviewThread(id: "t1", noteID: 1, author: "sam", body: "Old", filePath: "App/Login/a.swift", line: 40, isOnOldLine: false, replies: []),
             diffs: [],
-            webURL: nil,
+            context: ReviewThreadContext(summary: PullRequestSummaryFixture.open, username: nil, words: .gitLab),
             isBusy: false,
+            isResolved: false,
             memo: nil
         )
 
