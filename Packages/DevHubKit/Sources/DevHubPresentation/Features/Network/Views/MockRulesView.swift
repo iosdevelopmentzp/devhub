@@ -76,7 +76,7 @@ struct MockRulesView: View {
                     }
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Space.xs)
         }
     }
 

@@ -13,12 +13,43 @@ import Testing
         return stream
     }
 
-    @Test func pauseTitleShowsPendingLinesOnlyWhilePaused() {
+    @Test func pendingLinesShowOnlyWhilePaused() {
         let line = AppLogLine(id: 1, date: nil, level: .info, category: "", message: "a")
+        let running = LogsToolbarMapper.model(stream: stream(pending: [line]), visibleLineCount: 0)
+        let pausedEmpty = LogsToolbarMapper.model(stream: stream(isPaused: true), visibleLineCount: 0)
+        let pausedWaiting = LogsToolbarMapper.model(stream: stream(pending: [line, line], isPaused: true), visibleLineCount: 0)
 
-        #expect(LogsToolbarMapper.model(stream: stream(pending: [line]), visibleLineCount: 0).pauseTitle == "Pause")
-        #expect(LogsToolbarMapper.model(stream: stream(isPaused: true), visibleLineCount: 0).pauseTitle == "Pause")
-        #expect(LogsToolbarMapper.model(stream: stream(pending: [line, line], isPaused: true), visibleLineCount: 0).pauseTitle == "Paused · 2 new")
+        #expect(running.isPaused == false)
+        #expect(running.pendingText == nil)
+        #expect(running.pauseHint.hasPrefix("Pause"))
+        #expect(pausedEmpty.isPaused)
+        #expect(pausedEmpty.pendingText == nil)
+        #expect(pausedEmpty.pauseHint == "Resume the list")
+        #expect(pausedWaiting.pendingText == "2 new")
+        #expect(pausedWaiting.pauseHint == "Resume and show 2 new lines")
+    }
+
+    @Test func levelMenuListsFourLevelsAndNamesTheChosenOne() {
+        let model = LogsToolbarMapper.model(stream: stream(), visibleLineCount: 0)
+
+        #expect(model.levelOptions.map(\.id) == [.debug, .info, .notice, .error])
+        #expect(model.levelOptions.map(\.title) == ["All", "Info+", "Default+", "Errors"])
+        #expect(model.levelTitle == "Level: All")
+    }
+
+    @Test(arguments: [
+        (AppLogLine.Level.debug, "All"),
+        (.info, "Info+"),
+        (.notice, "Default+"),
+        (.error, "Errors"),
+        (.fault, "Errors"),
+    ])
+    func levelTitleFollowsTheMinimumLevel(level: AppLogLine.Level, title: String) {
+        var stream = stream()
+        stream.minimumLevel = level
+
+        #expect(LogsToolbarMapper.levelTitle(for: level) == title)
+        #expect(LogsToolbarMapper.model(stream: stream, visibleLineCount: 0).levelTitle == "Level: \(title)")
     }
 
     @Test func copyAndClearNeedLines() {

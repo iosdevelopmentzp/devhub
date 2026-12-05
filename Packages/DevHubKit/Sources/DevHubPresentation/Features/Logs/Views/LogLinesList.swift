@@ -15,7 +15,7 @@ struct LogLinesList: View {
                             .id(row.id)
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, Space.xs)
             }
             .onChange(of: rows.last?.id) { _, last in
                 guard followsTail, let last else { return }

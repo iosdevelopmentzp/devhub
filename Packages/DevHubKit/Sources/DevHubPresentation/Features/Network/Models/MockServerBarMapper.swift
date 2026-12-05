@@ -18,7 +18,7 @@ enum MockServerBarMapper {
         lastLaunch: LaunchRecord?,
         profiles: [LaunchProfile]
     ) -> MockServerBarModel {
-        let status = status(state: state, isApplying: isApplying)
+        let status = status(state: state, sets: sets, isApplying: isApplying)
         let app = appStatus(state: state, app: app, report: report, lastLaunch: lastLaunch, profiles: profiles)
         return MockServerBarModel(
             modes: modeOptions,
@@ -37,6 +37,12 @@ enum MockServerBarMapper {
             appHint: app?.hint ?? "",
             error: error
         )
+    }
+
+    static func deviceOptions(simulators: [Simulator], runtime: (Simulator.ID) -> String?) -> [MockServerBarModel.DeviceOption] {
+        simulators
+            .filter { $0.state == .booted && $0.isPhysical == false }
+            .map { MockServerBarModel.DeviceOption(id: $0.id, title: [$0.name, runtime($0.id)].compactMap { $0 }.joined(separator: " · ")) }
     }
 
     static func title(for mode: MockMode) -> String {
@@ -79,7 +85,7 @@ enum MockServerBarMapper {
         return ("App goes through DevHub (\(serverURL))", .green, "As of the last launch from DevHub the app talks to the DevHub server, which forwards to \(state.upstreamHost)")
     }
 
-    private static func status(state: MockServerState?, isApplying: Bool) -> (text: String, tint: Tint, hint: String) {
+    private static func status(state: MockServerState?, sets: [MockSet], isApplying: Bool) -> (text: String, tint: Tint, hint: String) {
         if isApplying {
             return ("Relaunching the app…", .orange, "DevHub restarts the app with the new network settings")
         }
@@ -88,9 +94,11 @@ enum MockServerBarMapper {
         }
         switch state.status {
         case .running(let port):
+            let setName = state.mode == .mock ? sets.first { $0.id == state.setID }?.name : nil
+            let parts = [title(for: state.mode), setName, "port \(port) → \(state.upstreamHost)"].compactMap { $0 }
             let mode = state.mode == .mock ? "mocks" : "passthrough"
             return (
-                "Port \(port) → \(state.upstreamHost)",
+                parts.joined(separator: " · "),
                 .green,
                 "The app talks to \(MockLaunchEnvironment.baseURL(port: port)) (\(mode)). DevHub forwards the rest to \(state.upstreamHost)."
             )

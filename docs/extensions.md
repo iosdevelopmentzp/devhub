@@ -163,9 +163,9 @@ All fields optional. Missing values are detected (see "default").
 | `simulators.runBar` | button in the run bar, under the target | the target simulator |
 | `simulators.row` | item in a simulator row's overflow menu | `DEVHUB_SIMULATOR_UDID`, `DEVHUB_SIMULATOR_NAME` of the row, `DEVHUB_ROW_ID` = the UDID |
 | `simulators.appData` | button in the App Data panel of a simulator, under its header | `DEVHUB_SIMULATOR_UDID`, `DEVHUB_SIMULATOR_NAME` of the row, `DEVHUB_BUNDLE_ID` = the app of the panel, `DEVHUB_ROW_ID` = the UDID; the panel reads the data again when the action ends, also after a failure |
-| `logs.toolbar` | button in the Logs toolbar | the simulator of the stream, else the target simulator |
+| `logs.toolbar` | button in a row above the Logs toolbar | the simulator of the stream, else the target simulator |
 | `pullRequests.row` | item in the overflow and context menu of an open pull request row | `DEVHUB_PR_NUMBER`, `DEVHUB_PR_URL`, `DEVHUB_BRANCH` = the source branch, `DEVHUB_ROW_ID` = the number |
-| `network.toolbar` | button in the toolbar of the Network tab | `DEVHUB_SIMULATOR_UDID`, `DEVHUB_SIMULATOR_NAME` of the simulator chosen in the toolbar |
+| `network.toolbar` | item in the "⋯" menu of the Network toolbar | `DEVHUB_SIMULATOR_UDID`, `DEVHUB_SIMULATOR_NAME` of the simulator chosen in the mock server card |
 | `palette` | command palette entry | — |
 | `tab.<id>` | row in a custom tab section | — |
 

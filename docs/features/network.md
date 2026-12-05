@@ -12,35 +12,39 @@ Related pages: [Simulators](simulators.md), [Device identity](device-identity.md
 
 ## What it shows
 
-1. **The toolbar:**
-   - the simulator picker (booted simulators only);
-   - the filter: All, Failed (status 400 or more, an error, or a GraphQL `errors` array), Slow (longer than 1 s);
-   - the count of shown requests;
-   - **Pause** and **Clear**.
-2. **The mock server bar.** It shows only when `network.baseURLVariable` is set:
+1. **The mock server card** on top:
+   - the simulator picker (booted simulators only). Without `network.baseURLVariable` the card holds only this picker;
    - the mode: Off, Passthrough, Mock;
    - the mock set picker (Mock mode only);
    - the **Rules** button, which opens the rule editor in place of the list;
-   - **Apply & Relaunch**. It is prominent when the chosen mode or set differs from the running server;
-   - the server status line, for example "Port 51234 → api.staging.example.com", "Server off" or "Server failed";
+   - the server state with a dot: "Server off", "Passthrough · port 51234 → api.staging.example.com", "Mock · <set> · port 51234 → …", "Relaunching the app…" or "Server failed";
    - an info icon. Its hint says that only requests to the base URL in `network.baseURLVariable` pass through DevHub, that a production profile cannot be mocked, and that a change of the mode or the set needs a relaunch;
+   - **Apply & Relaunch** at the end of the state line. It is the solid main action when the chosen mode or set differs from the running server;
    - the app status line (see "App status line" below);
    - the last error in red.
-3. **The request list**, newest first. Each row shows:
+
+   The controls wrap to a second line when the panel is narrow.
+2. **The toolbar**, one row directly over the list (ADR 022):
+   - the filter: All, Failed (status 400 or more, an error, or a GraphQL `errors` array), Slow (longer than 1 s);
+   - the count of shown requests, and "<n> new" in orange while the list is paused and requests wait;
+   - the filter field;
+   - **Pause** and **Clear** as icon buttons;
+   - "⋯" with the config actions of the `network.toolbar` placement (for example Clear App Caches). It is hidden when there are none. The prompt or confirmation of such an action shows above the toolbar.
+
+   While the rule editor is open, this toolbar is hidden: the rule editor has its own toolbar.
+3. **The request list**, newest first. The columns stand at the same place in every row: method, path and host, status, duration, time. Each row shows:
    - the method tag;
    - the path, or for GraphQL the operation name with a `query`, `mutation` or `batch of <n>` tag;
    - the host;
-   - a `via DevHub` tag (forwarded), a `mocked` tag (a rule answered or changed it) or a `script` tag (reported by `network.sourceScript`);
-   - a `WebSocket` tag for a WebSocket connection;
+   - `via DevHub` (forwarded), `mocked` (a rule answered or changed it) or `script` (reported by `network.sourceScript`) as grey text with an icon;
+   - `WebSocket` as grey text with an icon for a WebSocket connection;
    - a red "<n> GraphQL errors" tag when the response has an `errors` array;
    - the status, the duration (orange when slow) and the time.
 4. **The request details**, under a row after a click:
-   - the URL (click to copy) and the status line;
-   - the GraphQL operations, their errors and their variables;
-   - the request body and the response body (JSON is formatted);
-   - the request headers and the response headers.
+   - the URL (click to copy), the status line and the buttons;
+   - section cards: GraphQL (operations and errors), GraphQL variables, Request body, Response body (JSON is formatted), Request headers and Response headers with their count.
 
-A bar over the list shows the last error of the network source script, with **Retry**.
+A bar under the mock server card shows the last error of the network source script, with **Retry**.
 
 The search field in the toolbar filters by method, path, status, host and GraphQL operation name.
 
@@ -57,7 +61,7 @@ The search field in the toolbar filters by method, path, status, host and GraphQ
 
 ### App status line
 
-The bar checks that the app really talks to the server. The line shows one of these:
+The card checks that the app really talks to the server. The line shows one of these:
 
 | Line | Meaning |
 |---|---|
@@ -85,7 +89,7 @@ The bar checks that the app really talks to the server. The line shows one of th
 
 The list keeps the last 2,000 requests per simulator. Nothing is saved to disk.
 
-### Mock server bar
+### Mock server card
 
 | Action | What it does |
 |---|---|
@@ -198,7 +202,7 @@ A response with an `errors` array counts as failed, even with status 200.
 
 | Field | Effect here | Schema |
 |---|---|---|
-| `network.baseURLVariable` | The variable that gets `http://127.0.0.1:<port>`. Without it the mock server bar is hidden and the server cannot start | [§2](../extensions.md#2-projectjson) |
+| `network.baseURLVariable` | The variable that gets `http://127.0.0.1:<port>`. Without it the mock server card shows only the simulator picker and the server cannot start | [§2](../extensions.md#2-projectjson) |
 | `network.mocksFolder` | Where the set files live. A relative path starts at the project folder. Default `~/.devhub/mocks/<project folder name>` | [§2](../extensions.md#2-projectjson) |
 | `network.sourceScript` | The script that reports requests the mock server does not see | [§10](../extensions.md#10-network-source-script) |
 | `launch.profiles[].upstream` | The real server the mock server forwards to | [§5](../extensions.md#5-launch-profiles) |
@@ -206,7 +210,7 @@ A response with an `errors` array counts as failed, even with status 200.
 | `launch.profiles[].production` | The server refuses this profile | [§5](../extensions.md#5-launch-profiles) |
 | `launch.profiles[].storage` | Helps to find the profile of the installed app | [§5](../extensions.md#5-launch-profiles) |
 | `simulators.statusScript` | Its `state` line gives the host and profile of the app | [§6](../extensions.md#6-simulator-status-script) |
-| `network.toolbar` placement | Config actions get a button under the filters, with the chosen simulator in `DEVHUB_SIMULATOR_UDID`. `refresh: ["network"]` reads the mock sets again | [§3](../extensions.md) |
+| `network.toolbar` placement | Config actions get an item in the "⋯" menu of the toolbar, with the chosen simulator in `DEVHUB_SIMULATOR_UDID`. `refresh: ["network"]` reads the mock sets again | [§3](../extensions.md) |
 
 The set file format is in [extensions §9](../extensions.md#9-mock-set-files).
 

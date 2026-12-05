@@ -8,6 +8,11 @@ struct MockServerBarModel: Equatable {
         var title: String
     }
 
+    struct DeviceOption: Identifiable, Equatable {
+        let id: Simulator.ID
+        var title: String
+    }
+
     struct SetOption: Identifiable, Equatable {
         let id: MockSet.ID
         var title: String
@@ -40,7 +45,7 @@ struct MockServerBarModel: Equatable {
         applyTitle: "Apply & Relaunch",
         canApply: true,
         isApplyProminent: true,
-        statusText: "Port 52001 → api-qa.example.com",
+        statusText: "Mock · VIP user · port 52001 → api-qa.example.com",
         statusTint: .green,
         statusHint: "The app on this simulator talks to http://127.0.0.1:52001",
         appText: "App goes through DevHub (127.0.0.1:52001)",

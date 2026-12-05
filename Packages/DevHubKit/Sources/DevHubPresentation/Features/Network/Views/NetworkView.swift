@@ -15,21 +15,24 @@ struct NetworkView: View {
     var body: some View {
         let shown = network.shownRequests
         return VStack(spacing: 0) {
-            NetworkToolbar(shownCount: shown.count)
-            Divider()
-            if hasBaseURLVariable {
-                MockServerBar()
-                Divider()
-            }
+            MockServerBar(showsMockControls: hasBaseURLVariable)
+            ConfigActionResults(placement: .networkToolbar, slot: Placement.networkToolbar.slot)
+                .padding(.horizontal, Space.gutter)
+                .padding(.top, Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.base)
             if let failure = network.sourceFailure {
                 NoticeBar("Network source script: \(failure)", actionTitle: "Retry") {
                     network.restartSource()
                 }
-                Divider()
+                .padding(.top, Space.s)
+                .background(Theme.base)
             }
             if mockSets.isShowingRules {
                 MockRulesView()
             } else {
+                NetworkToolbar(shownCount: shown.count)
+                Divider()
                 content(shown: shown)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

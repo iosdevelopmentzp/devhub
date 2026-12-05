@@ -19,6 +19,7 @@ enum NetworkRequestRowMapper {
             durationTint: NetworkRequestFilter.slow.matches(request) ? .orange : .secondary,
             time: LogTimestamp.text(request.startedAt),
             tags: tags(for: request),
+            attentionTags: attentionTags(for: request),
             isSelected: isSelected
         )
     }
@@ -33,10 +34,12 @@ enum NetworkRequestRowMapper {
         if request.isWebSocket {
             tags.append(webSocketTag)
         }
-        if let errors = request.graphQL?.errors, errors.isEmpty == false {
-            tags.append(TagModel(CountText.count(errors.count, "GraphQL error"), tint: .red, systemImage: "exclamationmark.triangle.fill", hint: errors.joined(separator: "\n")))
-        }
         return tags
+    }
+
+    static func attentionTags(for request: NetworkRequest) -> [TagModel] {
+        guard let errors = request.graphQL?.errors, errors.isEmpty == false else { return [] }
+        return [TagModel(CountText.count(errors.count, "GraphQL error"), tint: .red, systemImage: "exclamationmark.triangle.fill", hint: errors.joined(separator: "\n"))]
     }
 
     static func originTag(of request: NetworkRequest) -> TagModel {

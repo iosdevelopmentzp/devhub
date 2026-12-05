@@ -19,6 +19,8 @@ import Testing
         #expect(model.duration == "182 ms")
         #expect(model.durationTint == .secondary)
         #expect(model.time.isEmpty == false)
+        #expect(model.tags == [NetworkRequestRowMapper.passthroughTag])
+        #expect(model.attentionTags.isEmpty)
         #expect(model.isSelected)
     }
 
@@ -119,7 +121,10 @@ import Testing
         #expect(model.path == "SaveCart")
         #expect(model.operationTag?.text == "mutation")
         #expect(model.operationTag?.tint == .orange)
-        #expect(model.tags.last?.text == "1 GraphQL error")
+        #expect(model.tags == [NetworkRequestRowMapper.passthroughTag])
+        #expect(model.attentionTags.map(\.text) == ["1 GraphQL error"])
+        #expect(model.attentionTags.first?.tint == .red)
+        #expect(model.attentionTags.first?.hint == "Not allowed")
         #expect(model.statusTint == .red)
         #expect(model.statusHint == "GraphQL error: Not allowed")
     }

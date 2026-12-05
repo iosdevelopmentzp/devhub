@@ -38,9 +38,41 @@ import DevHubTestSupport
 
         let model = model(settings: MockSimulatorSettings(mode: .passthrough, setID: nil), state: state, isApplying: false, needsApply: false)
 
-        #expect(model.statusText == "Port 52001 → api.staging.example.com")
+        #expect(model.statusText == "Passthrough · port 52001 → api.staging.example.com")
         #expect(model.statusTint == .green)
         #expect(model.statusHint.contains("http://127.0.0.1:52001"))
+    }
+
+    @Test func stateTextAndTintFollowTheServer() {
+        let passthrough = MockServerState(mode: .passthrough, setID: nil, upstreamHost: "api.example.com", status: .running(port: 52001))
+        let mock = MockServerState(mode: .mock, setID: set.id, upstreamHost: "api.example.com", status: .running(port: 52002))
+        let mockWithoutSet = MockServerState(mode: .mock, setID: UUID(), upstreamHost: "api.example.com", status: .running(port: 52003))
+        let failed = MockServerState(mode: .mock, setID: set.id, upstreamHost: "api.example.com", status: .failed("Address in use"))
+
+        let states = [nil, passthrough, mock, mockWithoutSet, failed].map { state in
+            model(settings: .off, state: state, isApplying: false, needsApply: false)
+        }
+
+        #expect(states.map(\.statusText) == [
+            "Server off",
+            "Passthrough · port 52001 → api.example.com",
+            "Mock · VIP · port 52002 → api.example.com",
+            "Mock · port 52003 → api.example.com",
+            "Server failed",
+        ])
+        #expect(states.map(\.statusTint) == [.secondary, .green, .green, .green, .red])
+        #expect(states.last?.statusHint == "Address in use")
+    }
+
+    @Test func deviceOptionsListOnlyBootedSimulatorsWithTheRuntime() {
+        let options = MockServerBarMapper.deviceOptions(
+            simulators: [SimulatorFixture.iPhone, SimulatorFixture.iPad, SimulatorFixture.device],
+            runtime: { $0 == SimulatorFixture.iPhone.id ? "iOS 18.2" : nil }
+        )
+        let withoutRuntime = MockServerBarMapper.deviceOptions(simulators: [SimulatorFixture.iPhone], runtime: { _ in nil })
+
+        #expect(options == [MockServerBarModel.DeviceOption(id: SimulatorFixture.iPhone.id, title: "iPhone 16 Pro · iOS 18.2")])
+        #expect(withoutRuntime.map(\.title) == ["iPhone 16 Pro"])
     }
 
     @Test func applyingDisablesTheButtonAndShowsProgress() {

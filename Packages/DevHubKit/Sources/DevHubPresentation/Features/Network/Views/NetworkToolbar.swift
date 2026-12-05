@@ -5,66 +5,76 @@ import DevHubUI
 struct NetworkToolbar: View {
     @Environment(NetworkStore.self) private var network
     @Environment(SimulatorsStore.self) private var simulators
+    @Environment(ConfigActionsStore.self) private var configActions
 
     let shownCount: Int
 
     var body: some View {
-        ToolbarBar {
-            content
-        }
-    }
-
-    private var content: some View {
         @Bindable var network = network
         let model = model
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Picker("Simulator", selection: Binding(get: { network.selectedUDID }, set: { network.select($0) })) {
-                    Text("Choose a booted simulator").tag(Simulator.ID?.none)
-                    ForEach(model.simulators) { option in
-                        Text(option.title).tag(Simulator.ID?.some(option.id))
-                    }
-                }
-                .labelsHidden()
-                .fixedSize()
-                .hint("Only booted simulators are listed")
-                Spacer(minLength: 0)
-                TabSearchField()
-            }
-            HStack(spacing: 8) {
-                Picker("Filter", selection: $network.filter) {
-                    ForEach(model.filters) { option in
-                        Text(option.title).tag(option.id)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .hint("Failed: status 400 or more, or an error. Slow: longer than 1 s.")
-                Text(model.countText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                Spacer()
-                Toggle(isOn: $network.isPaused) {
-                    Label(model.pauseTitle, systemImage: "pause.fill")
-                }
-                .toggleStyle(.button)
-                .fixedSize()
-                .hint("Freeze the list to read it. New requests wait and appear when you resume.")
+        return ScreenToolbar {
+            SegmentedTabs(
+                selection: $network.filter,
+                items: model.filters.map { SegmentedTabItem(id: $0.id, title: $0.title) },
+                style: .track
+            )
+            .fixedSize()
+            .hint("Failed: status 400 or more, or an error. Slow: longer than 1 s.")
+            countLabel(model)
+        } trailing: {
+            TabSearchField()
+            HStack(spacing: 2) {
+                ToggleIconButton(systemImage: "pause.fill", help: model.pauseHint, isOn: model.isPaused, action: togglePause)
                 IconButton(systemImage: "trash", help: "Clear the list") {
                     network.clear()
                 }
                 .disabled(model.canClear == false)
+                moreMenu
             }
-            ConfigActionBar(placement: .networkToolbar, item: ActionItemContext(simulatorUDID: network.selectedUDID, simulatorName: network.selectedUDID.flatMap(simulators.simulator(id:))?.name))
         }
+    }
+
+    private func countLabel(_ model: NetworkToolbarModel) -> some View {
+        HStack(spacing: Space.xs) {
+            Text(model.countText)
+                .font(Typo.meta)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            if let pending = model.pendingText {
+                Text(pending)
+                    .font(Typo.meta.weight(.medium))
+                    .foregroundStyle(Tint.orange.color)
+                    .hint("New requests wait while the list is paused")
+            }
+        }
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private var moreMenu: some View {
+        let items = ConfigActionItemMapper.models(for: configActions.actions(for: .networkToolbar), isRunning: configActions.isRunning)
+        if items.isEmpty == false {
+            OverflowMenu {
+                ForEach(items) { item in
+                    Button(item.title, systemImage: item.systemImage) {
+                        configActions.request(id: item.id, item: actionContext, slot: Placement.networkToolbar.slot)
+                    }
+                    .disabled(item.isEnabled == false)
+                }
+            }
+        }
+    }
+
+    private func togglePause() {
+        network.isPaused.toggle()
+    }
+
+    private var actionContext: ActionItemContext {
+        ActionItemContext(simulatorUDID: network.selectedUDID, simulatorName: network.selectedUDID.flatMap(simulators.simulator(id:))?.name)
     }
 
     private var model: NetworkToolbarModel {
         NetworkToolbarMapper.model(
-            simulators: simulators.all.filter { $0.isPhysical == false },
-            runtime: simulators.runtime(for:),
             isPaused: network.isPaused,
             pendingCount: network.pendingCount,
             shownCount: shownCount,

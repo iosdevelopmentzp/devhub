@@ -7,81 +7,111 @@ struct MockServerBar: View {
     @Environment(MockServerStore.self) private var mockServer
     @Environment(MockSetsStore.self) private var mockSets
     @Environment(IdentityStore.self) private var identityStore
+    @Environment(SimulatorsStore.self) private var simulators
+
+    let showsMockControls: Bool
 
     var body: some View {
-        ToolbarBar {
-            content
+        let model = model
+        return VStack(alignment: .leading, spacing: Space.s) {
+            FlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                devicePicker
+                if showsMockControls {
+                    mockControls(model)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if showsMockControls {
+                stateLines(model)
+            }
         }
+        .controlSize(.small)
+        .padding(Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(CardBackground())
+        .padding(.horizontal, Space.gutter)
+        .padding(.top, Space.s)
+        .background(Theme.base)
     }
 
-    private var content: some View {
-        @Bindable var mockSets = mockSets
-        let model = model
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Picker("Network mode", selection: modeBinding) {
-                    ForEach(model.modes) { option in
-                        Text(option.title).tag(option.id)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .disabled(network.selectedUDID == nil)
-                .hint("Off: the app talks to its real hosts. Passthrough: DevHub forwards every request and shows it with exact timing. Mock: rules from the set answer first, the rest is forwarded.")
-                if model.showsSetPicker {
-                    Picker("Mock set", selection: setBinding) {
-                        Text("Choose a set").tag(MockSet.ID?.none)
-                        ForEach(model.sets) { option in
-                            Text(option.title).tag(MockSet.ID?.some(option.id))
-                        }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                    .hint("The rules of this set answer matching requests")
-                }
-                Toggle(isOn: $mockSets.isShowingRules) {
-                    Label("Rules", systemImage: "list.bullet.rectangle")
-                }
-                .toggleStyle(.button)
-                .fixedSize()
-                .hint("Edit mock sets and their rules")
-                Spacer(minLength: 6)
-                applyButton(model)
+    private var devicePicker: some View {
+        let options = MockServerBarMapper.deviceOptions(simulators: simulators.all, runtime: simulators.runtime(for:))
+        return Picker("Simulator", selection: Binding(get: { network.selectedUDID }, set: { network.select($0) })) {
+            Text("Choose a booted simulator").tag(Simulator.ID?.none)
+            ForEach(options) { option in
+                Text(option.title).tag(Simulator.ID?.some(option.id))
             }
-            HStack(spacing: 6) {
-                StatusDot(color: model.statusTint.color)
-                Text(model.statusText)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+        }
+        .labelsHidden()
+        .fixedSize()
+        .hint("Only booted simulators are listed")
+    }
+
+    @ViewBuilder
+    private func mockControls(_ model: MockServerBarModel) -> some View {
+        @Bindable var mockSets = mockSets
+        SegmentedTabs(
+            selection: modeBinding,
+            items: model.modes.map { SegmentedTabItem(id: $0.id, title: $0.title) },
+            style: .track
+        )
+        .fixedSize()
+        .disabled(network.selectedUDID == nil)
+        .hint("Off: the app talks to its real hosts. Passthrough: DevHub forwards every request and shows it with exact timing. Mock: rules from the set answer first, the rest is forwarded.")
+        if model.showsSetPicker {
+            Picker("Mock set", selection: setBinding) {
+                Text("Choose a set").tag(MockSet.ID?.none)
+                ForEach(model.sets) { option in
+                    Text(option.title).tag(MockSet.ID?.some(option.id))
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+            .hint("The rules of this set answer matching requests")
+        }
+        Toggle(isOn: $mockSets.isShowingRules) {
+            Label("Rules", systemImage: "list.bullet.rectangle")
+        }
+        .toggleStyle(.button)
+        .fixedSize()
+        .hint("Edit mock sets and their rules")
+    }
+
+    @ViewBuilder
+    private func stateLines(_ model: MockServerBarModel) -> some View {
+        HStack(spacing: Space.xs + 2) {
+            StatusDot(color: model.statusTint.color)
+            Text(model.statusText)
+                .font(Typo.mono)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .hint(model.statusHint)
+            Image(systemName: "info.circle")
+                .font(Typo.meta)
+                .foregroundStyle(.secondary)
+                .hint(MockServerBarModel.limitsHint)
+            Spacer(minLength: Space.s)
+            applyButton(model)
+        }
+        if let appText = model.appText {
+            HStack(spacing: Space.xs + 2) {
+                StatusDot(color: model.appTint.color)
+                Text(appText)
+                    .font(Typo.meta)
+                    .foregroundStyle(model.appTint == .orange ? Tint.orange.color : .secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .hint(model.statusHint)
-                Image(systemName: "info.circle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .hint(MockServerBarModel.limitsHint)
+                    .hint(model.appHint)
                 Spacer(minLength: 0)
             }
-            if let appText = model.appText {
-                HStack(spacing: 6) {
-                    StatusDot(color: model.appTint.color)
-                    Text(appText)
-                        .font(.caption)
-                        .foregroundStyle(model.appTint == .orange ? Color.orange : .secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .hint(model.appHint)
-                    Spacer(minLength: 0)
-                }
-            }
-            if let error = model.error {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        }
+        if let error = model.error {
+            Text(error)
+                .font(Typo.meta)
+                .foregroundStyle(Tint.red.color)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -95,7 +125,7 @@ struct MockServerBar: View {
         .disabled(model.canApply == false)
         .hint("Stop the app and launch it again with the chosen network mode. The app reads the server address only at launch.")
         if model.isApplyProminent {
-            button.buttonStyle(.borderedProminent)
+            button.buttonStyle(AccentButtonStyle())
         } else {
             button
         }
@@ -140,7 +170,7 @@ struct MockServerBar: View {
 }
 
 #Preview {
-    MockServerBar()
+    MockServerBar(showsMockControls: true)
         .previewEnvironment()
         .frame(width: 720)
 }

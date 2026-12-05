@@ -5,36 +5,35 @@ import DevHubUI
 struct LogLineRow: View {
     let model: LogLineRowModel
 
-    var body: some View {
-        RowContainer(verticalPadding: 2) { isHovered in
-            row(isHovered: isHovered)
-        }
-    }
+    private static let levelDotSide: CGFloat = 6
+    private static let categoryMaxWidth: CGFloat = 140
 
-    private func row(isHovered: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(model.timestamp)
-                .font(.system(size: 10.5, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .fixedSize()
-            Circle()
-                .fill(model.levelTint.color.opacity(model.levelOpacity))
-                .frame(width: 6, height: 6)
-                .hint(model.levelTitle)
-            if let category = model.category {
-                Text(category)
-                    .font(.caption2)
+    var body: some View {
+        RowContainer(verticalPadding: 2) { _ in
+            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                Text(model.timestamp)
+                    .font(Typo.mono)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(maxWidth: 140, alignment: .leading)
-                    .hintWhenTruncated(category)
+                    .fixedSize()
+                Circle()
+                    .fill(model.levelTint.color.opacity(model.levelOpacity))
+                    .frame(width: Self.levelDotSide, height: Self.levelDotSide)
+                    .hint(model.levelTitle)
+                if let category = model.category {
+                    Text(category)
+                        .font(Typo.meta)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: Self.categoryMaxWidth, alignment: .leading)
+                        .hintWhenTruncated(category)
+                }
+                Text(model.message)
+                    .font(Typo.mono)
+                    .foregroundStyle(model.messageTint?.color ?? Color.primary.opacity(0.85))
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .copyOnClick(model.message, label: "log line")
             }
-            Text(model.message)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(model.messageTint?.color ?? Color.primary.opacity(0.85))
-                .lineLimit(isHovered ? nil : 2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .copyOnClick(model.message, label: "log line")
         }
     }
 }

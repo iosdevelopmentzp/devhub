@@ -9,14 +9,16 @@ Related pages: [Simulators](simulators.md).
 ## What it shows
 
 1. **The chip bar.** One chip per stream: "<simulator name> · booted" or "· off". The dot is green while the stream runs, red after an error, gray when stopped. The `+` menu lists booted simulators that have no stream yet.
-2. **The toolbar** of the selected stream:
+2. **The toolbar** of the selected stream, one row directly over the list (ADR 022):
    - the **Process** field and the **Subsystem** field;
-   - **Start** or **Stop**, and a green "live" label while the stream runs;
-   - the level filter: All, Info+, Default+, Errors;
-   - "<shown> of <total> lines", and "<n> dropped" when the list hit its limit;
-   - **Pause**, **Copy**, **Clear**;
-   - config actions with the `logs.toolbar` placement.
-3. **The line list.** Each line shows the time, the level (Debug, Info, Default, Error, Fault), the subsystem and category, and the message. Error and Fault messages are red or purple. The list follows the newest line unless the stream is paused.
+   - **Start** (the solid main action) or **Stop**;
+   - the level menu "Level: All": All, Info+, Default+, Errors;
+   - "<shown> of <total> lines", a live green dot while the stream runs, "<n> new" in orange while the list is paused and lines wait, and "<n> dropped" when the list hit its limit;
+   - the filter field;
+   - **Pause**, **Copy**, **Clear** as icon buttons.
+
+   When one row does not fit the width (`ViewThatFits`), the fields, Start and the three buttons move to a row above, so the level menu, the count and the filter stay in the row over the list. Config actions with the `logs.toolbar` placement are a row of buttons above the toolbar.
+3. **The line list.** Each line shows the time, a dot in the colour of the level (Debug, Info, Default, Error, Fault; the hint names it), the category, and the message in a monospaced font, at most two lines. Error and Fault messages are red or purple. A cut message shows in full in the hint; a click copies it. The list follows the newest line unless the stream is paused.
 
 The search field in the toolbar filters lines by message and category.
 
@@ -35,8 +37,8 @@ When the tab opens and there is no stream yet, DevHub adds one for the target si
 | Stop | Stops the `log stream` process | none |
 | Process field | Filters by process name. Saved for this stream | changes the predicate on the next Start |
 | Subsystem field | Filters by subsystem. When set, it replaces the process filter | changes the predicate on the next Start |
-| Level filter | Hides lines below the chosen level. Saved for this stream | none |
-| Pause | Freezes the list. New lines wait. The title shows "Paused · <n> new". Resume shows the waiting lines | none |
+| Level menu | Hides lines below the chosen level. Saved for this stream | none |
+| Pause | Freezes the list. New lines wait, and the count shows "<n> new". The button stays on while paused; its hint says what the next click does. Resume shows the waiting lines | none |
 | Copy | Copies the visible lines as `<level>\t<category>\t<message>` | none |
 | Clear | Removes all lines of the stream | none |
 | Start Again | Shown after the stream stopped with an error | the Start command |
@@ -75,7 +77,7 @@ DevHub writes the found name into the Process field.
 |---|---|---|
 | `logs.process` | The process filter of a new stream | [§2](../extensions.md#2-projectjson) |
 | `logs.subsystem` | The subsystem filter of a new stream | [§2](../extensions.md#2-projectjson) |
-| actions with `logs.toolbar` | Buttons in the toolbar | [§3.3](../extensions.md#33-placements) |
+| actions with `logs.toolbar` | Buttons above the toolbar | [§3.3](../extensions.md#33-placements) |
 
 The config gives only the defaults of a new stream. A stream that exists keeps its own fields.
 

@@ -4,23 +4,16 @@ import DevHubUI
 
 enum NetworkToolbarMapper {
 
-    static func model(
-        simulators: [Simulator],
-        runtime: (Simulator.ID) -> String?,
-        isPaused: Bool,
-        pendingCount: Int,
-        shownCount: Int,
-        totalCount: Int
-    ) -> NetworkToolbarModel {
-        NetworkToolbarModel(
-            simulators: simulators
-                .filter { $0.state == .booted }
-                .map { NetworkToolbarModel.SimulatorOption(id: $0.id, title: "\($0.name) · \(runtime($0.id) ?? "")") },
+    static func model(isPaused: Bool, pendingCount: Int, shownCount: Int, totalCount: Int) -> NetworkToolbarModel {
+        let waiting = isPaused ? pendingCount : 0
+        return NetworkToolbarModel(
             filters: NetworkRequestFilter.allCases.map { NetworkToolbarModel.FilterOption(id: $0, title: title(for: $0)) },
-            pauseTitle: isPaused && pendingCount > 0 ? "Paused · \(pendingCount) new" : "Pause",
+            isPaused: isPaused,
+            pauseHint: pauseHint(isPaused: isPaused, pendingCount: waiting),
+            pendingText: waiting > 0 ? "\(waiting) new" : nil,
             countText: shownCount == totalCount
-                ? CountText.invariant(totalCount, "requests")
-                : "\(shownCount) of \(CountText.invariant(totalCount, "requests"))",
+                ? CountText.count(totalCount, "request")
+                : "\(shownCount) of \(CountText.count(totalCount, "request"))",
             canClear: totalCount > 0 || pendingCount > 0
         )
     }
@@ -31,5 +24,11 @@ enum NetworkToolbarMapper {
         case .failed: "Failed"
         case .slow: "Slow"
         }
+    }
+
+    private static func pauseHint(isPaused: Bool, pendingCount: Int) -> String {
+        guard isPaused else { return "Pause: freeze the list to read it. New requests wait and appear when you resume." }
+        guard pendingCount > 0 else { return "Resume the list" }
+        return "Resume and show \(CountText.count(pendingCount, "new request"))"
     }
 }

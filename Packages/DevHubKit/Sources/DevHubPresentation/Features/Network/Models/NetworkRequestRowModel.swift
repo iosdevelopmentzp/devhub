@@ -16,6 +16,7 @@ struct NetworkRequestRowModel: Identifiable, Equatable {
     var durationTint: Tint
     var time: String
     var tags: [TagModel]
+    var attentionTags: [TagModel]
     var isSelected: Bool
 
     static let preview = NetworkRequestRowModel(
@@ -32,6 +33,7 @@ struct NetworkRequestRowModel: Identifiable, Equatable {
         durationTint: .secondary,
         time: "14:02:17.384",
         tags: [NetworkRequestRowMapper.mockedTag],
+        attentionTags: [],
         isSelected: false
     )
 }

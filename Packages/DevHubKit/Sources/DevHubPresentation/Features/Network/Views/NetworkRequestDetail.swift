@@ -9,16 +9,44 @@ struct NetworkRequestDetail: View {
     let onMockThis: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            summary
+            if model.graphQLOperations.isEmpty == false {
+                graphQLCard
+            }
+            if let variables = model.graphQLVariables {
+                bodyCard("GraphQL variables", systemImage: "curlybraces", text: variables)
+            }
+            if let requestBody = model.requestBody {
+                bodyCard("Request body", systemImage: "arrow.up.doc", text: requestBody)
+            }
+            if let responseBody = model.responseBody {
+                bodyCard("Response body", systemImage: "arrow.down.doc", text: responseBody)
+            }
+            if model.requestHeaders.isEmpty == false {
+                headersCard("Request headers", model.requestHeaders)
+            }
+            if model.headers.isEmpty == false {
+                headersCard("Response headers", model.headers)
+            }
+        }
+        .padding(.leading, Space.gutter + NetworkRequestRow.methodWidth + Space.s)
+        .padding(.trailing, Space.gutter)
+        .padding(.vertical, Space.m)
+        .background(Theme.base)
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
             Text(model.url)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .textSelection(.enabled)
                 .copyOnClick(model.url, label: "URL")
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 Text(model.statusLine)
-                    .font(.caption.weight(.semibold))
+                    .font(Typo.label.weight(.semibold))
                     .foregroundStyle(model.statusTint.color)
-                Spacer(minLength: 6)
+                Spacer(minLength: Space.s)
                 Button("Copy as cURL", systemImage: "terminal") {
                     toaster.copy(model.curl, label: "cURL command")
                 }
@@ -39,87 +67,61 @@ struct NetworkRequestDetail: View {
             .controlSize(.small)
             if let sourceNote = model.sourceNote {
                 Text(sourceNote)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
             }
             if let error = model.error {
                 Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                    .font(Typo.meta)
+                    .foregroundStyle(Tint.red.color)
                     .textSelection(.enabled)
             }
-            if model.graphQLOperations.isEmpty == false {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("GraphQL")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    ForEach(model.graphQLOperations, id: \.self) { operation in
-                        Text(operation)
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
-                    }
-                    ForEach(model.graphQLErrors, id: \.self) { error in
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(Tint.red.color)
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-            if let variables = model.graphQLVariables {
-                section("GraphQL variables", text: variables)
-            }
-            if let requestBody = model.requestBody {
-                section("Request body", text: requestBody)
-            }
-            if let responseBody = model.responseBody {
-                section("Response body", text: responseBody)
-            }
-            if model.requestHeaders.isEmpty == false {
-                headers("Request headers", model.requestHeaders)
-            }
-            if model.headers.isEmpty == false {
-                headers("Response headers", model.headers)
-            }
         }
-        .padding(.leading, 76)
-        .padding(.trailing, 14)
-        .padding(.vertical, 10)
-        .background(Theme.base)
     }
 
-    private func headers(_ title: String, _ headers: [HTTPHeader]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(header.name)
-                        .font(.caption2.monospaced().weight(.semibold))
-                        .fixedSize()
-                    Text(header.value)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
+    private var graphQLCard: some View {
+        SectionCard("GraphQL", systemImage: "point.3.connected.trianglepath.dotted") {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                ForEach(model.graphQLOperations, id: \.self) { operation in
+                    Text(operation)
+                        .font(Typo.mono)
                         .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                ForEach(model.graphQLErrors, id: \.self) { error in
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(Typo.meta)
+                        .foregroundStyle(Tint.red.color)
+                        .textSelection(.enabled)
                 }
             }
         }
     }
 
-    private func section(_ title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+    private func bodyCard(_ title: String, systemImage: String, text: String) -> some View {
+        SectionCard(title, systemImage: systemImage) {
             Text(text)
-                .font(.system(size: 10.5, design: .monospaced))
+                .font(Typo.mono)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Theme.border))
+        }
+    }
+
+    private func headersCard(_ title: String, _ headers: [HTTPHeader]) -> some View {
+        SectionCard(title, systemImage: "list.bullet", count: String(headers.count), isExpanded: nil) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
+                    HStack(alignment: .firstTextBaseline, spacing: Space.xs + 2) {
+                        Text(header.name)
+                            .font(Typo.mono.weight(.semibold))
+                            .fixedSize()
+                        Text(header.value)
+                            .font(Typo.mono)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
         }
     }
 }

@@ -18,41 +18,42 @@ struct MockSetBar: View {
     @State private var isConfirmingDelete = false
 
     var body: some View {
-        ToolbarBar {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    if let newName {
-                        renameField(newName)
-                    } else {
-                        picker
-                    }
-                    IconButton(systemImage: "plus.rectangle.on.folder", help: "New mock set", action: onCreate)
-                    if selectedSetID != nil {
-                        OverflowMenu {
-                            Button("Rename…") { newName = selectedName ?? "" }
-                            Button("Duplicate", action: onDuplicate)
-                            Divider()
-                            Button("Delete…", role: .destructive) { isConfirmingDelete = true }
-                        }
-                    }
-                    Spacer(minLength: 6)
-                    Button("Add Rule", systemImage: "plus", action: onAddRule)
-                        .fixedSize()
-                        .disabled(selectedSetID == nil)
-                        .hint("Add a rule to this set and open it in the editor")
+        VStack(alignment: .leading, spacing: 0) {
+            ScreenToolbar {
+                if let newName {
+                    renameField(newName)
+                } else {
+                    picker
                 }
-                if isConfirmingDelete {
-                    InlineConfirmation(
-                        "Delete the mock set \(selectedName ?? "")? Its file and body files are removed from \(folder).",
-                        confirmTitle: "Delete",
-                        confirmRole: .destructive,
-                        onCancel: { isConfirmingDelete = false },
-                        onConfirm: {
-                            isConfirmingDelete = false
-                            onDelete()
-                        }
-                    )
+                IconButton(systemImage: "plus.rectangle.on.folder", help: "New mock set", action: onCreate)
+                if selectedSetID != nil {
+                    OverflowMenu {
+                        Button("Rename…") { newName = selectedName ?? "" }
+                        Button("Duplicate", action: onDuplicate)
+                        Divider()
+                        Button("Delete…", role: .destructive) { isConfirmingDelete = true }
+                    }
                 }
+            } trailing: {
+                Button("Add Rule", systemImage: "plus", action: onAddRule)
+                    .fixedSize()
+                    .disabled(selectedSetID == nil)
+                    .hint("Add a rule to this set and open it in the editor")
+            }
+            if isConfirmingDelete {
+                InlineConfirmation(
+                    "Delete the mock set \(selectedName ?? "")? Its file and body files are removed from \(folder).",
+                    confirmTitle: "Delete",
+                    confirmRole: .destructive,
+                    onCancel: { isConfirmingDelete = false },
+                    onConfirm: {
+                        isConfirmingDelete = false
+                        onDelete()
+                    }
+                )
+                .padding(.horizontal, Space.gutter)
+                .padding(.bottom, Space.s)
+                .background(Theme.base)
             }
         }
     }
@@ -72,7 +73,7 @@ struct MockSetBar: View {
     }
 
     private func renameField(_ name: String) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.xs + 2) {
             TextField("Set name", text: Binding(get: { name }, set: { newName = $0 }))
                 .textFieldStyle(.roundedBorder)
                 .frame(minWidth: 160, maxWidth: 240)
@@ -80,7 +81,7 @@ struct MockSetBar: View {
             Button("Cancel") { newName = nil }
                 .fixedSize()
             Button("Rename", action: commitRename)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AccentButtonStyle())
                 .fixedSize()
         }
     }

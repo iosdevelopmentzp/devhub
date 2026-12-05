@@ -30,23 +30,23 @@ struct MockRuleRow: View {
     }
 
     private func content(isHovered: Bool) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.s) {
             Toggle("Enabled", isOn: Binding(get: { model.isEnabled }, set: { _ in onToggleEnabled() }))
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
                 .hint(model.isEnabled ? "Turn this rule off" : "Turn this rule on")
             Tag(model.method, tint: model.methodTint.color)
-                .frame(width: 52, alignment: .leading)
+                .frame(width: NetworkRequestRow.methodWidth, alignment: .leading)
             Text(model.path)
-                .font(.callout.monospaced())
+                .font(Typo.mono.weight(.medium))
                 .foregroundStyle(model.isEnabled ? .primary : .secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .hintWhenTruncated(model.path)
             Spacer(minLength: 6)
             Text(model.summary)
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(model.summaryTint.color)
                 .fixedSize()
             HStack(spacing: 2) {

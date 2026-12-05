@@ -7,7 +7,7 @@ struct LogChipsBar: View {
     @Environment(SimulatorsStore.self) private var simulators
 
     var body: some View {
-        FlowLayout(spacing: 6, lineSpacing: 6) {
+        FlowLayout(spacing: Space.xs + 2, lineSpacing: Space.xs + 2) {
             ForEach(chips) { chip in
                 LogChip(
                     model: chip,
@@ -17,8 +17,8 @@ struct LogChipsBar: View {
             }
             addMenu
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.base)
     }
@@ -37,7 +37,7 @@ struct LogChipsBar: View {
             }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 11, weight: .bold))
+                .font(Typo.meta.weight(.bold))
                 .frame(width: 26, height: 22)
                 .background(Theme.hover, in: Capsule())
                 .contentShape(Capsule())

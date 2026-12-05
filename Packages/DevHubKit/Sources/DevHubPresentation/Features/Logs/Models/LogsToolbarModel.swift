@@ -3,7 +3,16 @@ import DevHubDomain
 import DevHubUI
 
 struct LogsToolbarModel: Equatable {
-    var pauseTitle: String
+    struct LevelOption: Identifiable, Equatable {
+        let id: AppLogLine.Level
+        var title: String
+    }
+
+    var levelOptions: [LevelOption]
+    var levelTitle: String
+    var isPaused: Bool
+    var pauseHint: String
+    var pendingText: String?
     var canCopy: Bool
     var copyLabel: String
     var canClear: Bool
