@@ -567,3 +567,4 @@ Given on 2026-12-05 through the orchestrator session.
 
 | Commit | What it did |
 |---|---|
+| `fbe68e4` | Phase 1a: `AILaunchButton` and its parts in `DevHubUI` (`AILaunchState`, `AILaunchButtonForm`, the pure rule `AILaunchButtonFit`, `AILaunchMark`), `Theme.ai` and `Theme.aiSoft`. No screen uses it yet. |
