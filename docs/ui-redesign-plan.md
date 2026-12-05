@@ -31,7 +31,7 @@ All paths are under `Packages/DevHubKit/` when they start with `Sources/` or `Te
 | 15 | Watch `HEAD`, toast (ADR 023 step 5) | `ui/head-watch` | 8 | yes | small |
 | 16 | Launch source, AI tag, menu bar (ADR 023 step 6) | `ui/launch-source` | 4, 5, 6, 13, 15 | yes | small |
 | 16a | AI launch: later touchpoints and Settings (ADR 025) | `ui/ai-launch-points` | 16 | no | medium |
-| 17 | Diff view on AppKit | `perf/diff-appkit` | 10, 12 | no | large |
+| 17 | Diff view on AppKit (performance stage, only when the owner confirms it) | `perf/diff-appkit` | 18 and the owner's "yes" | no | large |
 | 18 | Clean-up | `ui/cleanup` | 9 to 16a, 19 | no | small |
 | 19 | Notch island: window, builds, tests, requests and CI, updates (ADR 026) | `feat/island` | 13, 16, 16a | yes | medium |
 | 19a | Notch island: AI sessions (ADR 026) | `feat/island-ai` | 19, the feature "live state of AI sessions" | yes | small |
@@ -49,7 +49,7 @@ Size counts the files a phase changes, tests included: small is up to 20, medium
 | 5 | 13, 14, 11b |
 | 6 | 15 |
 | 7 | 16 |
-| 8 | 16a, 17; then 19 when 16a is in `main` (phase 17 may still run) |
+| 8 | 16a; then 19 when 16a is in `main` |
 | 9 | 18 |
 | after | 19a, when the feature "live state of AI sessions" is in `main` |
 
@@ -69,7 +69,7 @@ Why some phases wait:
 - Phase 16a waits for phase 16: by then every screen phase is in `main`, so it may edit their views. It edits no diff view, so it runs next to phase 17. Phase 18 waits for phase 16a.
 - The headers of Home (9), Git (10), Pull Requests (11, 12) and the Run bar (13) wait for the context model (3, 7, 8), because they show it.
 - Phase 14 waits for phase 10: the view mode reuses the new Git rows.
-- Phase 17 waits for the request screen (12) and the Git screen (10): both hold the diff view.
+- Phase 17 and every bench run belong to the performance stage. It starts after phase 18, and only when the owner confirms it (owner decision of 2026-12-05).
 
 ### AI launch button (ADR 025)
 
@@ -139,6 +139,8 @@ By the skill `testing`.
 
 ### Smoothness check
 
+**Put off (owner decision, 2026-12-05).** The bench runs of this section are put off until the performance stage, which comes after phase 18 and starts only when the owner confirms it. Until then a phase or a feature does not build bench apps, does not run the bench and does not wait for a start signal for it. It still follows the rules that keep a screen smooth (`AGENTS.md`, section UI; ADR 022 D14, "Rules that keep a screen smooth") and says in its report in two or three lines which work runs off the main actor. The steps below are the method for the performance stage. Phase 11 extends the bench to the panel page then, not in phase 11. The 16.7 ms budget of phase 12 and phase 17 move to that stage too.
+
 By ADR 022 D14. Every phase does it, also a phase that does not touch the request screen.
 
 1. Before the first change: run the bench on the commit where the branch starts, for `54x300` and `8x1500`, twice each. Keep the better run. This is the baseline.
@@ -161,6 +163,8 @@ Each brief adds what to check by hand on its own screen.
 
 ### Pictures
 
+When a headless snapshot cannot run (it opens a window, and the session may not get the start for it), render the screen without a window: `ImageRenderer` over the screen view with `previewEnvironment()` at the panel size, in a temporary test that is not committed. Write in the report which pictures were made this way.
+
 - Take them headless on the mock ports (`DEVHUB_PORTS=mock DEVHUB_OPEN_PANEL=1 DEVHUB_SNAPSHOT=<png>`), with `Scripts/snapshot.sh` from phase 1.
 - A picture run shows the panel for a second and takes the keyboard focus of the owner. Take all pictures in one batch at the end of the work, not after every change.
 - Take each screen at the default panel size, at 640 pt wide, and in window mode when the brief asks for it.
@@ -180,7 +184,7 @@ Each brief adds what to check by hand on its own screen.
 1. `Scripts/build.sh` prints `layers: ok`, `anonymous: ok`, `dependencies: ok` and the app path.
 2. `Scripts/test.sh` prints one `Test run with … passed` line.
 3. `Scripts/smoke.sh` prints `alive`.
-4. The smoothness check passes.
+4. The rules that keep a screen smooth are followed (the bench is put off, see "Smoothness check").
 5. The pictures are taken and looked at.
 6. The documents are updated, and everything is committed on the branch.
 

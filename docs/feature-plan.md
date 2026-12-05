@@ -77,7 +77,7 @@ The rule of `AGENTS.md` (UI) and ADR 022 D14 holds. Every brief has a part "Off 
 - A timer has a tolerance of about 20 % of its interval.
 - A list keeps its row models in the store and builds them again only when the data changes. A `body` builds no model.
 - A text that shows passing time ("4 min") uses a SwiftUI time style or a model that changes once per minute. No timer per row.
-- The check: the bench of section 2 of the redesign plan, and the check by hand that the brief names. The report has one line about it.
+- The bench is put off until the performance stage (redesign plan, section 2, "Smoothness check"; owner decision of 2026-12-05). Until then the check is the rules above and the check by hand that the brief names. When the stage starts: the bench of section 2 of the redesign plan, and the check by hand that the brief names. The report has one line about it.
 
 The baseline bench of a `main` commit may be shared: when two features start from the same commit, the orchestrator may give the second one the numbers of the first.
 

@@ -249,6 +249,8 @@ Only the request screen has a bench, and no other screen gets one now. A phase t
 
 The bench measures the request window today. The phase that builds the details page in the panel extends the bench to that page, because that page is the one that was not smooth in the experiment.
 
+**Put off (owner decision, 2026-12-05).** Building bench apps and running the bench took much of the time of every phase. The owner put the bench runs, the 16.7 ms budget of phase 12 and phase 17 into a performance stage after phase 18, which starts only when the owner confirms it. Until then every phase follows the rules below, and its report says which work runs off the main actor.
+
 **Rules that keep a screen smooth.**
 
 - A big screen does not build its whole model in `body`. The model of a part is kept and built again only when its inputs change (the pattern of ADR 021).
@@ -287,7 +289,7 @@ The bench measures the request window today. The phase that builds the details p
 | 15 | Watch `HEAD`, toast (ADR 023 step 5) | 8 |
 | 16 | Launch source, AI tag, menu bar (ADR 023 step 6) | 4, 5, 6, 13, 15 |
 | 16a | AI launch: later touchpoints and Settings (ADR 025) | 16 |
-| 17 | Diff view on AppKit, with its own ADR | 10, 12 |
+| 17 | Diff view on AppKit, with its own ADR (performance stage, when the owner confirms) | 18 |
 | 18 | Clean-up: old blocks without a user, `docs/SPEC.md` | 9 to 16a, 19 |
 | 19 | Notch island (ADR 026) | 13, 16, 16a |
 | 19a | Notch island: AI sessions (ADR 026) | 19, live state of AI sessions |
