@@ -15,6 +15,7 @@ ditto
 du
 ps
 pgrep
+lsof
 mdfind
 grep
 plutil

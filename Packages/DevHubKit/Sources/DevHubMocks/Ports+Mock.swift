@@ -43,6 +43,7 @@ extension Ports {
             appData: MockAppDataRepository(),
             aiText: MockAITextRepository(),
             diskCleanup: MockDiskCleanupRepository(),
+            listeningPorts: MockListeningPortRepository(),
             media: MockMediaRepository(),
             videoCompression: MockVideoCompressionRepository(),
             updates: MockUpdateRepository(),

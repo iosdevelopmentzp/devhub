@@ -59,6 +59,7 @@ extension Ports {
             appData: SimctlAppDataRepository(shell: shell),
             aiText: ShellAITextRepository(shell: shell, folder: FileManager.default.temporaryDirectory.appendingPathComponent("DevHub/AI", isDirectory: true), home: home),
             diskCleanup: XcodeDiskCleanupRepository(shell: shell, home: home, derivedDataRoot: derivedData.root),
+            listeningPorts: LsofListeningPortRepository(shell: shell, ownProcessID: ProcessInfo.processInfo.processIdentifier, timeZone: .current),
             media: AVMediaRepository(chromes: DeviceChromeLocator(
                 devicesRoot: ContainerLocator.defaultDevicesRoot,
                 deviceTypeRoots: [

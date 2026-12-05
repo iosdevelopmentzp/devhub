@@ -42,6 +42,7 @@ package extension Ports {
             appData: spies.appData,
             aiText: spies.aiText,
             diskCleanup: spies.diskCleanup,
+            listeningPorts: spies.listeningPorts,
             media: spies.media,
             videoCompression: spies.videoCompression,
             updates: spies.updates,

@@ -3,20 +3,20 @@ import Testing
 
 @Suite struct UtilityIDTests {
     @Test func theToolsComeInTheOrderOfTheCatalog() {
-        #expect(UtilityID.allCases == [.compressVideo, .tickets, .disk])
+        #expect(UtilityID.allCases == [.compressVideo, .tickets, .disk, .ports])
         #expect(UtilityCatalog.tools.map(\.id) == UtilityID.allCases)
     }
 
     @Test func everyFilterPromptStartsWithFilter() {
-        #expect(UtilityID.allCases.map(\.searchPrompt) == ["Filter videos", "Filter tickets", "Filter folders"])
+        #expect(UtilityID.allCases.map(\.searchPrompt) == ["Filter videos", "Filter tickets", "Filter folders", "Filter ports"])
         for id in UtilityID.allCases {
             #expect(id.searchPrompt.hasPrefix("Filter "))
         }
     }
 
     @Test func everyToolHasATitleAnIconAndItsOwnID() {
-        #expect(UtilityID.allCases.map(\.title) == ["Compress Video", "Tickets", "Disk"])
-        #expect(UtilityID.allCases.map(\.systemImage) == ["film", "ticket", "internaldrive"])
+        #expect(UtilityID.allCases.map(\.title) == ["Compress Video", "Tickets", "Disk", "Ports"])
+        #expect(UtilityID.allCases.map(\.systemImage) == ["film", "ticket", "internaldrive", "network"])
         #expect(Set(UtilityID.allCases.map(\.rawValue)).count == UtilityID.allCases.count)
     }
 

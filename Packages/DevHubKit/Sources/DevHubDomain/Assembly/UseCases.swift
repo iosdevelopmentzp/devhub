@@ -21,6 +21,7 @@ package struct UseCases: Sendable {
     package let prepareBuildCheckout: PrepareBuildCheckoutUseCase
     package let launchInstalledApp: LaunchInstalledAppUseCase
     package let relaunchWithMocks: RelaunchWithMocksUseCase
+    package let stopListeningProcess: StopListeningProcessUseCase
     package let readSimulatorStatus: ReadSimulatorStatusUseCase
     package let followNetworkSource: FollowNetworkSourceUseCase
     package let checkTools: CheckToolsUseCase
@@ -49,6 +50,7 @@ package struct UseCases: Sendable {
         prepareBuildCheckout = PrepareBuildCheckoutUseCase(worktrees: ports.worktrees, createWorktree: createWorktree)
         launchInstalledApp = LaunchInstalledAppUseCase(launcher: ports.launcher, simulators: ports.simulators, devices: ports.devices, attacher: ports.attacher, mockServer: ports.mockServer)
         relaunchWithMocks = RelaunchWithMocksUseCase(mockServer: ports.mockServer, simulators: ports.simulators)
+        stopListeningProcess = StopListeningProcessUseCase(repository: ports.listeningPorts)
         readSimulatorStatus = ReadSimulatorStatusUseCase(scripts: ports.scripts, tools: ports.tools)
         followNetworkSource = FollowNetworkSourceUseCase(sources: ports.networkSource, tools: ports.tools)
         checkTools = CheckToolsUseCase(scripts: ports.scripts, tools: ports.tools)

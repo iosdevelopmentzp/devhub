@@ -81,6 +81,10 @@ DevHubData/
                     and `pgrep -x Xcode`; `du -sck`, `rm -rf --` behind `DiskCleanupPolicy.isRemovable`, `simctl` for
                     every simulator delete and erase; ADR 020), DiskFolderScanner (the folder tables `cacheFolders` and
                     `simulatorSets`), SimctlRuntimeListParser, SimctlUnavailableDeviceParser, SimctlDeviceDataParser
+    ListeningPorts/ LsofListeningPortRepository(shell:ownProcessID:timeZone:) (`lsof -nP +c0 -iTCP -sTCP:LISTEN -F`, then
+                    `ps -o pid=,lstart=,command=` with `LC_ALL=C` and `lsof -a -p <pids> -d cwd -Fn` in parallel; Stop and
+                    Force Stop through `kill(2)`, no process; ADR 031), ListeningPortLsofParser, ListeningPortProcessParser,
+                    ListeningPortFolderParser
     Media/          AVMediaRepository(chromes:) (GIF through AVAssetImageGenerator and CGImageDestination, MP4 through
                     AVAssetExportSession, device frames through DeviceChromeLocator, DeviceChromeParser,
                     DeviceFrameLayout and DeviceFrameRenderer, framed GIF frames through DeviceFrameOverlay, framed
@@ -198,7 +202,7 @@ arguments with spaces or shell characters.
 
 | Kind | Examples | Output panel |
 |---|---|---|
-| `read` | git `status log for-each-ref rev-parse symbolic-ref check-ref-format check-ignore reflog rev-list show-ref config diff merge-base ls-remote remote show`, `worktree list`, `stash list`, `branch` without `-d -D -m -M -u`; simctl `list get_app_container listapps bootstatus`, `spawn … read`; devicectl `list`, `device info …`, `device copy from …`; `du ps grep plutil pgrep`; `xcodebuild -showBuildSettings`; `gh` and `glab` reads (below); `osascript` without `click` | hidden unless "Show reads" (`OutputPanelState.showsReads`) |
+| `read` | git `status log for-each-ref rev-parse symbolic-ref check-ref-format check-ignore reflog rev-list show-ref config diff merge-base ls-remote remote show`, `worktree list`, `stash list`, `branch` without `-d -D -m -M -u`; simctl `list get_app_container listapps bootstatus`, `spawn … read`; devicectl `list`, `device info …`, `device copy from …`; `du ps grep plutil pgrep lsof` (also by the full path `/usr/sbin/lsof`); `xcodebuild -showBuildSettings`; `gh` and `glab` reads (below); `osascript` without `click` | hidden unless "Show reads" (`OutputPanelState.showsReads`) |
 | `action` | everything else | shown |
 | `secret` | `security`, `gh auth token`, `zsh -lc` (the login shell read of `LoginShellVariables`) | "Output hidden: it contains credentials." Nothing recorded |
 | `appLog` | `simctl spawn … log stream` | "App log lines are shown in the Logs tab only." Nothing recorded |

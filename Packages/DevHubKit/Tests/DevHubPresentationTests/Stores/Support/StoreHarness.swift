@@ -12,6 +12,7 @@ final class StoreHarness {
     let events = AppEvents()
     let activity: ActivityLog
     let session: ProjectSession
+    let listeningPortWaits = CallbackRecorder<Duration>()
     private(set) var posted: [AppEvent] = []
     private(set) var copied: [String] = []
     private(set) var requestedFileNames: [String] = []
@@ -379,6 +380,13 @@ final class StoreHarness {
     lazy var media = MediaStore(repository: ports.media, operations: operations, activity: activity)
     lazy var appData = AppDataStore(repository: ports.appData, operations: operations, activity: activity, events: events)
     lazy var diskCleanup = DiskCleanupStore(repository: ports.diskCleanup, operations: operations, activity: activity)
+    lazy var listeningPorts = ListeningPortsStore(
+        repository: ports.listeningPorts,
+        stopProcess: useCases.stopListeningProcess,
+        activity: activity,
+        owners: { [session, worktrees] in ListeningPortOwnerMapper.owners(projects: session.projects, worktrees: worktrees.worktrees) },
+        wait: { [listeningPortWaits] in listeningPortWaits.append($0) }
+    )
     lazy var navigator = Navigator(store: store, customTabs: config)
     lazy var videoCompression = VideoCompressionStore(repository: ports.videoCompression, store: store, activity: activity, notifier: notifier, toaster: toaster, now: { Date(timeIntervalSince1970: 1_800_000_000) })
 

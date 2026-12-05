@@ -39,6 +39,7 @@ package struct Ports: Sendable {
     package let appData: any AppDataRepository
     package let aiText: any AITextRepository
     package let diskCleanup: any DiskCleanupRepository
+    package let listeningPorts: any ListeningPortRepository
     package let media: any MediaRepository
     package let videoCompression: any VideoCompressionRepository
     package let updates: any UpdateRepository
@@ -86,6 +87,7 @@ package struct Ports: Sendable {
         appData: any AppDataRepository,
         aiText: any AITextRepository,
         diskCleanup: any DiskCleanupRepository,
+        listeningPorts: any ListeningPortRepository,
         media: any MediaRepository,
         videoCompression: any VideoCompressionRepository,
         updates: any UpdateRepository,
@@ -132,6 +134,7 @@ package struct Ports: Sendable {
         self.appData = appData
         self.aiText = aiText
         self.diskCleanup = diskCleanup
+        self.listeningPorts = listeningPorts
         self.media = media
         self.videoCompression = videoCompression
         self.updates = updates

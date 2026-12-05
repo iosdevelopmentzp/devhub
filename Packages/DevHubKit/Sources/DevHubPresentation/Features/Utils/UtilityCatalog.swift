@@ -6,7 +6,8 @@ enum UtilityCatalog {
     static let tools: [UtilityTool] = [
         UtilityTool(id: .compressVideo, title: "Compress Video", systemImage: "film", filterPrompt: "Filter videos") { VideoCompressionView() },
         UtilityTool(id: .tickets, title: "Tickets", systemImage: "ticket", filterPrompt: "Filter tickets") { TicketsView() },
-        UtilityTool(id: .disk, title: "Disk", systemImage: "internaldrive", filterPrompt: "Filter folders") { DiskCleanupView() }
+        UtilityTool(id: .disk, title: "Disk", systemImage: "internaldrive", filterPrompt: "Filter folders") { DiskCleanupView() },
+        UtilityTool(id: .ports, title: "Ports", systemImage: "network", filterPrompt: "Filter ports") { ListeningPortsView() }
     ]
 
     static func tool(for id: UtilityID) -> UtilityTool {

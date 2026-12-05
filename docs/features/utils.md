@@ -11,6 +11,7 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Utils/`, `Shell/
 | Compress Video | makes a screen recording or any video much smaller with ffmpeg, next to the original |
 | Tickets | the Jira tickets of the project through `jira-cli`: mine, sprint, reported, watching or the whole project; group, sort and filter; details with comments; Start, Move to, Assign to Me, Add Comment, the branch name, the link (ADR 016) |
 | Disk | scans the Xcode, simulator and package manager folders and deletes what you select (ADR 020) |
+| Ports | which process listens on which TCP port, to which project or worktree it belongs, and a button that stops it (ADR 031) |
 | a custom tab | the sections of a `.devhub/tabs/<id>.json` file ([Custom tabs](custom-tabs.md)) |
 | a moved built-in tab | the same screen as in the tab bar, for example Logs or Network |
 
@@ -22,7 +23,7 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Utils/`, `Shell/
 - The choice is saved for the user, for every project, under `tabs.layout` (`tab.<id>` to `bar` or `utils`) and the order under `tabs.order` (the raw ids, both bars in one list). It wins over the `placement` field of a custom tab file. A custom tab without `placement` starts in Utils.
 - ⌘1 to ⌘9 follow the positions in the tab bar, so a move or a drag changes the numbers. Sub-tabs have no shortcut; the ⌘K palette lists every tab of both places and opens it where it is.
 - A notification, a palette entry or a row action that opens a moved tab (for example "Open the Logs tab") opens Utils on that sub-tab. The filter field and its saved text follow the shown sub-tab. A tool moved to the tab bar shows the same screen, with its filter over its list.
-- `DEVHUB_TAB` takes a sub-tab too: `utility.compressVideo`, `utility.disk`, `tab.<id>`, or a built-in id. The Debug build opens Utils on it when the layout puts it there.
+- `DEVHUB_TAB` takes a sub-tab too: `utility.compressVideo`, `utility.disk`, `utility.ports`, `tab.<id>`, or a built-in id. The Debug build opens Utils on it when the layout puts it there.
 
 ## Tickets
 
@@ -140,6 +141,19 @@ Nothing goes to the Trash: the Trash is on the same disk, so nothing would be fr
 - The `simctl` deletes and `simctl erase` were checked by tests of their arguments only, not on a real simulator.
 - DevHub does not block a delete while Xcode builds. It warns in the notice and in the confirmation.
 - Not read: the Trash, Time Machine snapshots, the caches of other apps, pnpm stores, Cargo registries, the runtime caches in `/Library/Developer` (they need an administrator).
+
+## Ports
+
+Source: `DevHubPresentation/Features/ListeningPorts/`, `DevHubData/ListeningPorts/`, `DevHubDomain/Models/ListeningPorts/`, `Policies/ListeningPortPolicy.swift`, `Repositories/ListeningPortRepository.swift`, `UseCases/StopListeningProcessUseCase.swift`. Decisions: ADR 031.
+
+The tool answers "the port is busy" and "which dev server still runs". It is the last tool in the catalog (`UtilityID.ports`), and `DEVHUB_TAB=utility.ports` opens it in a Debug build.
+
+1. **The toolbar.** The count ("5 ports", or "2 of 5 ports" while the filter hides some), the filter field ("Filter ports": port, process name, pid, command, owner) and Refresh.
+2. **A row.** The port (mono) at the start; the process name and `pid <n>`; a scope badge: "this Mac only" (grey) for a loopback address, "open to the network" (orange, hint "Other devices in your network can connect to this port") for every other address, `*` included; a tag with the project or worktree whose folder holds the working folder of the process (the deepest one wins, so a worktree inside a project folder wins), or "DevHub mock server" (purple) for a port of DevHub itself. The second line: the address (`every interface` for `*`), "started <time>", then the full command, cut in the middle with the full text in a hint. The address and the time are never cut.
+3. **Actions.** On hover and in the context menu: Open in Browser (`http://localhost:<port>`), Copy Address, Copy PID, Stop…. Stop asks inline: "Stop node (pid 4312)? Work that it did not save is lost." DevHub itself, pid 1 and processes under `/System/` or `/usr/libexec/` have no Stop; the hint says why.
+4. **Stop.** `StopListeningProcessUseCase` reads the list again and sends SIGTERM (`kill(2)`, no executable) only when the same pid with the same start time still listens on the port; else the activity log says "had already stopped". One second later the list is read again. Two seconds after that it is read once more; when the same process still listens, the row offers Force Stop (SIGKILL) inline, with Cancel. Every Stop and Force Stop goes to the activity log.
+5. **Reads.** `lsof -nP +c0 -iTCP -sTCP:LISTEN -FpctPn`, then in parallel `ps -o pid=,lstart=,command= -p <pids>` (with `LC_ALL=C`) and `lsof -a -p <pids> -d cwd -Fn`. All three are reads in the command log. The list is read when the tool shows (each time the panel opens on it), on Refresh and after a Stop. Nothing polls. A failed `lsof` shows its error with Retry and goes to the activity log; a failed `ps` or folder read only leaves the time, the command or the tag out.
+6. **Limits.** TCP only, and only the processes of the user: `lsof` without `sudo` does not see the sockets of root. The owner tags use the project list and the worktrees of the current project.
 
 ## Compress Video
 

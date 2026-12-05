@@ -39,6 +39,7 @@ package struct PortSpies: Sendable {
     package let appData = SpyAppDataRepository()
     package let aiText = SpyAITextRepository()
     package let diskCleanup = SpyDiskCleanupRepository()
+    package let listeningPorts = SpyListeningPortRepository()
     package let media = SpyMediaRepository()
     package let videoCompression = SpyVideoCompressionRepository()
     package let redactionWords = SpyRedactionWordsRepository()

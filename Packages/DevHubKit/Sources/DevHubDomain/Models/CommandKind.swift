@@ -15,7 +15,7 @@ package enum CommandKind: Sendable {
         "rev-list", "show-ref", "config", "diff", "cherry", "merge-base", "ls-remote", "remote", "show", "ls-files", "hash-object", "checkout-index"
     ]
     private static let simctlReads: Set<String> = ["list", "get_app_container", "listapps", "bootstatus"]
-    private static let plainReads: Set<String> = ["du", "ps", "grep", "plutil", "pgrep", "mdfind", "xcode-select", "ffprobe"]
+    private static let plainReads: Set<String> = ["du", "ps", "grep", "plutil", "pgrep", "mdfind", "xcode-select", "ffprobe", "lsof"]
     private static let codeHostReads: Set<String> = ["view", "list", "checks", "diff", "status"]
     private static let circleCIReads: Set<String> = ["run list", "run get", "workflow get", "workflow list", "job get", "job output", "job artifact", "testresult list", "setting list", "version", "auth me"]
     private static let jiraReads: Set<String> = ["issue list", "issue view", "sprint list", "epic list", "project list", "board list", "me", "version"]

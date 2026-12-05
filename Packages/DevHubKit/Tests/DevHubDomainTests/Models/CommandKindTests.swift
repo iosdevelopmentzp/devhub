@@ -97,9 +97,13 @@ import Testing
         #expect(CommandKind.classify("osascript", ["-e", "get name of every window"]) == .read)
     }
 
-    @Test(arguments: ["du", "ps", "grep", "plutil", "pgrep", "mdfind", "xcode-select"])
+    @Test(arguments: ["du", "ps", "grep", "plutil", "pgrep", "mdfind", "xcode-select", "lsof"])
     func plainReadToolsAreReads(executable: String) {
         #expect(CommandKind.classify(executable, ["-x"]) == .read)
+    }
+
+    @Test func lsofByItsFullPathIsARead() {
+        #expect(CommandKind.classify("/usr/sbin/lsof", ["-nP", "+c0", "-iTCP", "-sTCP:LISTEN", "-FpctPn"]) == .read)
     }
 
     @Test func securityIsASecret() {
