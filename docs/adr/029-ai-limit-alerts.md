@@ -67,8 +67,6 @@ The build step adds the Domain files, the store, the mapper and their tests. The
 
 ## Step log
 
-| Commit | What |
+| Commit | What it did |
 |---|---|
-| `792aa73` | Build step: `UsageAlertPolicy`, `UsageAlert`, `UsageAlertState`, `UsageAlertStore`, `UsageAlertNoticeMapper` and their tests |
-| `356ecc9`, `e8ef843` | This ADR and the changelog line |
-| `1f36702` | Late step: the kind `usageLimits` ("AI limits") with its switch, `NotificationSymbol` ⏳ and 🔋, the store in `PresentationAssembly` and `StoreHarness`, `UsageStore.onRead`, the store tests over `StoreHarness` |
+| `077e95b` | F3: `UsageAlertPolicy`, `UsageAlertState`, `UsageAlertStore`, the notification kind `.usageLimits`, the read hook in `UsageStore`. |
