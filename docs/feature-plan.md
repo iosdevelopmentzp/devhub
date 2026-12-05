@@ -559,3 +559,4 @@ The owner answered the questions of the first version of this plan. The briefs a
 - The other timers of the app (usage, requests, CI, the update check) could pause while the Mac is locked, with `ScreenStateRepository` of F2. A task of its own, with a measure of the wake-ups before and after.
 - Text expansion for snippets, a picker for the alert steps, a tool list for Environment from the config.
 - F10: newer versions of packages, the exact tree from `swift package`, a drawn graph, other package managers.
+- **Join images and videos** (owner idea, 2026-12-05): a tool with a simple, clear interface that joins several images, and maybe videos, into one, side by side horizontally or vertically (for example screenshots of two simulators, or before and after). Research and work start only when the owner says so. A likely home is Utils next to Compress Video, which already runs `ffmpeg`.
