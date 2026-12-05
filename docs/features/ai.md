@@ -8,15 +8,15 @@ Source: `Packages/DevHubKit/Sources/DevHubPresentation/Features/AI/`, `Features/
 
 ### Session list
 
-1. **The toolbar:** the number of sessions, the provider filter (Copilot, Claude, Both), the scope (This project, All), the "New" menu (a new Claude Code or Copilot CLI session in the project folder) and a refresh button.
-2. **The list.** Favorite sessions come first, in a "Favorites" section with a yellow star and a count. The other sessions are grouped by day: "Today", "Yesterday", then the weekday and date. The newest session is first.
+1. **The toolbar:** the provider segments (Copilot, Claude, Both), the scope segments (This project, All), the number of sessions, the "New" menu (a new Claude Code or Copilot CLI session in the project folder), a refresh button and the filter field on the right. When this does not fit in one row, the segments and the buttons move to a second row on top, and the count and the filter stay in the row over the list.
+2. **The list.** Favorite sessions come first, in a "Favorites" section with a yellow star and the number of favorites. The other sessions are grouped by day: "Today", "Yesterday", then the weekday and date. The newest session is first.
 
 Each row shows:
 
 1. an icon for the provider (orange when the folder exists, gray when it is missing), with a small yellow star when the session is a favorite;
 2. the title;
 3. the date and time of the last change, and the folder of the session (click to copy);
-4. a provider tag (`Claude` or `Copilot`), the git branch tag (click to copy), and a red `folder missing` tag when the folder no longer exists;
+4. the provider (`Claude` or `Copilot`) and the git branch (click to copy) as grey facts, and a red `folder missing` tag when the folder no longer exists;
 5. the last prompt, when it differs from the title.
 
 The search field in the toolbar filters by title, folder, branch, last prompt and provider name.

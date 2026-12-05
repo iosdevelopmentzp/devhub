@@ -10,28 +10,20 @@ struct NotificationsView: View {
     @Environment(\.codeHostWords) private var words
     @State private var filter: NotificationFilter = .all
 
+    private static let dividerInset: CGFloat = 56
+
     var body: some View {
         VStack(spacing: 0) {
-            ToolbarBar {
-                HStack(spacing: 10) {
-                    panePicker
-                    Text(countText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    TabSearchField()
-                    if inbox.pane == .inbox {
-                        inboxActions
-                    } else {
-                        eventActions
-                    }
-                }
-            }
-            Divider()
             if inbox.pane == .inbox {
-                inboxList
+                let rows = inboxRows
+                toolbar(count: NotificationListMapper.countText(visible: rows.count, total: inbox.items.count, noun: "item"))
+                Divider()
+                inboxList(rows)
             } else {
-                eventList
+                let sections = self.sections
+                toolbar(count: NotificationListMapper.countText(visible: sections.reduce(0) { $0 + $1.rows.count }, total: activity.events.count))
+                Divider()
+                eventList(sections)
             }
         }
         .background(Theme.surface)
@@ -44,34 +36,58 @@ struct NotificationsView: View {
         }
     }
 
-    private var panePicker: some View {
-        Picker("Show", selection: Binding(get: { inbox.pane }, set: { inbox.show($0) })) {
-            Text("Events").tag(NotificationsPane.events)
-            Text(inbox.unreadCount > 0 ? "Inbox \(inbox.unreadCount)" : "Inbox").tag(NotificationsPane.inbox)
+    private func toolbar(count: String) -> some View {
+        ScreenToolbar {
+            panePicker
+            Text(count)
+                .font(Typo.meta)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+        } trailing: {
+            TabSearchField()
+                .toolbarFilterWidth()
+            if inbox.pane == .inbox {
+                inboxActions
+            } else {
+                eventActions
+            }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        .contentColumn()
+        .background(Theme.base)
+    }
+
+    private var panePicker: some View {
+        SegmentedTabs(
+            selection: Binding(get: { inbox.pane }, set: { inbox.show($0) }),
+            items: [
+                SegmentedTabItem(id: NotificationsPane.events, title: "Events"),
+                SegmentedTabItem(id: NotificationsPane.inbox, title: "Inbox", badge: inbox.unreadCount > 0 ? "\(inbox.unreadCount)" : nil)
+            ],
+            style: .track
+        )
         .fixedSize()
         .hint("Events: what DevHub did and noticed. Inbox: mentions, review requests, assignments and comments for you on \(words.name)")
     }
 
     private var eventActions: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.s) {
             filterMenu
             Button("Clear") {
                 activity.clear()
             }
             .buttonStyle(LinkButtonStyle(.secondary))
+            .fixedSize()
             .disabled(activity.events.isEmpty)
         }
     }
 
     private var inboxActions: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.s) {
             Button("Mark All as Done") {
                 inbox.markAllDone()
             }
             .buttonStyle(LinkButtonStyle(.secondary))
+            .fixedSize()
             .disabled(inbox.items.isEmpty)
             IconButton(systemImage: "arrow.clockwise", help: "Read the Inbox again") {
                 Task { await inbox.refresh() }
@@ -80,40 +96,39 @@ struct NotificationsView: View {
         }
     }
 
-    private var eventList: some View {
+    private func eventList(_ sections: [NotificationSectionModel]) -> some View {
         ListState(
             failure: nil,
             isLoading: false,
             loadingTitle: "",
             empty: emptyMessage,
-            noResultsFor: noResultsText
+            noResultsFor: noResultsText(isEmpty: sections.isEmpty)
         ) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(sections) { section in
-                        ListSectionHeader(section.title) {}
+                        ListSectionHeader(section.title)
                         ForEach(section.rows) { row in
-                            ActivityRow(model: row) {
+                            NotificationEventRow(model: row) {
                                 if let target = row.target {
                                     appActions.open(target)
                                 }
                             }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
                             if row.id != section.rows.last?.id {
                                 Divider()
-                                    .padding(.leading, 29)
+                                    .padding(.leading, Self.dividerInset)
                             }
                         }
                     }
                 }
-                .padding(.bottom, 8)
+                .contentColumn()
+                .padding(.bottom, Space.s)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var inboxList: some View {
+    private func inboxList(_ rows: [InboxRowModel]) -> some View {
         ListState(
             failure: inbox.error.map { error in
                 ListMessage.failure("Cannot read the Inbox of \(words.name)", description: error) {
@@ -123,21 +138,22 @@ struct NotificationsView: View {
             isLoading: inbox.isLoading && inbox.items.isEmpty,
             loadingTitle: "Reading the Inbox of \(words.name)…",
             empty: inboxEmptyMessage,
-            noResultsFor: inboxNoResultsText
+            noResultsFor: inboxNoResultsText(isEmpty: rows.isEmpty)
         ) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(inboxRows) { row in
+                    ForEach(rows) { row in
                         InboxRow(model: row) {
                             inbox.markDone(row.id)
                         }
-                        if row.id != inboxRows.last?.id {
+                        if row.id != rows.last?.id {
                             Divider()
-                                .padding(.leading, 56)
+                                .padding(.leading, Self.dividerInset)
                         }
                     }
                 }
-                .padding(.bottom, 8)
+                .contentColumn()
+                .padding(.bottom, Space.s)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -151,13 +167,6 @@ struct NotificationsView: View {
         InboxRowMapper.models(for: inbox.items, busyIDs: inbox.busyIDs, query: session.searchText, words: words)
     }
 
-    private var countText: String {
-        guard inbox.pane == .events else {
-            return NotificationListMapper.countText(visible: inboxRows.count, total: inbox.items.count, noun: "item")
-        }
-        return NotificationListMapper.countText(visible: sections.reduce(0) { $0 + $1.rows.count }, total: activity.events.count)
-    }
-
     private var emptyMessage: ListMessage? {
         guard activity.events.isEmpty else { return nil }
         return ListMessage("No events yet", systemImage: "bell", description: "Builds, test runs, \(words.request) changes and script notifications of the last \(ActivityRetentionPolicy.days) days appear here.")
@@ -168,14 +177,14 @@ struct NotificationsView: View {
         return ListMessage("Inbox is empty", systemImage: "tray", description: "Mentions, review requests, assignments and comments for you on \(words.name) appear here, for this repository.")
     }
 
-    private var noResultsText: String? {
-        guard activity.events.isEmpty == false, sections.isEmpty else { return nil }
+    private func noResultsText(isEmpty: Bool) -> String? {
+        guard activity.events.isEmpty == false, isEmpty else { return nil }
         let trimmed = session.searchText.trimmingCharacters(in: .whitespaces)
         return trimmed.isEmpty ? NotificationKindText.filterTitle(for: filter, words: words) : trimmed
     }
 
-    private var inboxNoResultsText: String? {
-        guard inbox.items.isEmpty == false, inboxRows.isEmpty else { return nil }
+    private func inboxNoResultsText(isEmpty: Bool) -> String? {
+        guard inbox.items.isEmpty == false, isEmpty else { return nil }
         return session.searchText.trimmingCharacters(in: .whitespaces)
     }
 
@@ -191,9 +200,9 @@ struct NotificationsView: View {
             .pickerStyle(.inline)
         } label: {
             Image(systemName: filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                .font(.system(size: 12, weight: .medium))
+                .font(Typo.label.weight(.medium))
                 .foregroundStyle(filter == .all ? Color.secondary : Color.accentColor)
-                .frame(width: 24, height: 24)
+                .frame(width: IconButton.side, height: IconButton.side)
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)

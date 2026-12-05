@@ -7,6 +7,7 @@ struct InboxRowModel: Identifiable, Equatable {
     var icon: String
     var iconTint: Tint
     var iconHint: String
+    var author: String?
     var title: String
     var detail: String
     var dateText: String?
@@ -21,6 +22,7 @@ struct InboxRowModel: Identifiable, Equatable {
         icon: "at",
         iconTint: .purple,
         iconHint: "Mention",
+        author: "sam",
         title: "sam mentioned you in !12",
         detail: "ABC-123: Login screen · @alex can you check the retry path?",
         dateText: "25 min. ago",

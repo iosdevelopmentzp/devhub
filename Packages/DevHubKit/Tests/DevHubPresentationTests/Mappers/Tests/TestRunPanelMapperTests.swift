@@ -25,6 +25,7 @@ import Testing
         #expect(model.isRunning)
         #expect(model.canRunAgain == false)
         #expect(model.tint == .blue)
+        #expect(model.status == TagModel("Running", tint: .blue, systemImage: "arrow.triangle.2.circlepath"))
     }
 
     @Test func aRunningRunWithoutResultsHasNoCounts() {
@@ -39,8 +40,10 @@ import Testing
 
         let model = TestRunPanelMapper.model(for: run)
 
-        #expect(model.title == "Tests passed · App")
+        #expect(model.title == "Tests · App")
         #expect(model.icon == "checkmark.diamond.fill")
+        #expect(model.status == TagModel("Passed", tint: .green, systemImage: "checkmark.diamond.fill"))
+        #expect(model.sections.isEmpty)
         #expect(model.tint == .green)
         #expect(model.detail == "11 passed · 1 skipped · 4.2 s · iPhone 17")
         #expect(model.failuresTitle == nil)
@@ -56,8 +59,9 @@ import Testing
 
         let model = TestRunPanelMapper.model(for: run)
 
-        #expect(model.title == "Tests failed · App")
+        #expect(model.title == "Tests · App")
         #expect(model.tint == .red)
+        #expect(model.status == TagModel("2 failed", tint: .red, systemImage: "xmark.diamond.fill"))
         #expect(model.failuresTitle == "2 failed tests")
         #expect(model.failures[0] == TestFailureRowModel(id: 0, test: "LoginTests.testLogin", location: "LoginTests.swift:42", message: "XCTAssertEqual failed", path: "/repo/Tests/LoginTests.swift", line: 42, hint: "Open /repo/Tests/LoginTests.swift at line 42"))
         #expect(model.failures[1].location == "FeedTests.swift:7")
@@ -71,8 +75,10 @@ import Testing
 
         let model = TestRunPanelMapper.model(for: run)
 
-        #expect(model.title == "Tests did not run · App")
+        #expect(model.title == "Tests · App")
         #expect(model.tint == .orange)
+        #expect(model.status == TagModel("Did not run", tint: .orange, systemImage: "exclamationmark.triangle.fill"))
+        #expect(model.sections == [.issues])
         #expect(model.detail == "xcodebuild exited with code 65.")
         #expect(model.issuesTitle == "1 error")
         #expect(model.issues.first?.location == "Login.swift:3")
@@ -111,6 +117,26 @@ import Testing
         #expect(model.slowestTitle == "Slowest tests")
         #expect(model.slowest.map(\.title) == ["FeedTests.testFeed()", "LoginTests.testLogin()"])
         #expect(model.runFailedTitle == "Run 1 Failed Test Again")
+    }
+
+    @Test func failedTestsComeFirstThenCompilerIssuesThenTheSlowestTests() {
+        var run = run(.finished(.failed, started.addingTimeInterval(3)))
+        run.cases = [
+            TestResultCase(identifier: "LoginTests/testLogin()", target: "AppTests", suite: "LoginTests", name: "testLogin()", status: .failed, duration: 0.4, failureMessage: "boom"),
+        ]
+        run.failures = TestResultsPolicy.failures(run.cases)
+        run.issues = [BuildIssue(severity: .warning, path: nil, line: nil, column: nil, message: "deprecated")]
+
+        let model = TestRunPanelMapper.model(for: run)
+
+        #expect(model.sections == [.failures, .issues, .slowest])
+    }
+
+    @Test func aRunningRunHasNoSlowestSection() {
+        var run = run(.running(step: "Running tests"))
+        run.failures = [failure]
+
+        #expect(TestRunPanelMapper.model(for: run).sections == [.failures])
     }
 
     @Test func aRunOfFailedTestsSaysSo() {

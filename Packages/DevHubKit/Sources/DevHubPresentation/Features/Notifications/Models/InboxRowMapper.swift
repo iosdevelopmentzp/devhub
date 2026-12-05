@@ -17,6 +17,7 @@ enum InboxRowMapper {
             icon: icon(for: item.kind),
             iconTint: tint(for: item.kind),
             iconHint: InboxItemText.kindTitle(for: item.kind, words: words),
+            author: item.actor.flatMap { $0.isEmpty ? nil : $0 },
             title: InboxItemText.title(for: item, words: words),
             detail: [item.title, item.excerpt].compactMap { $0 }.filter { $0.isEmpty == false }.joined(separator: " · "),
             dateText: item.updatedAt?.relativeDescription,

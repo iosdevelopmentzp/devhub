@@ -15,6 +15,7 @@ import Testing
         #expect(model.icon == "at")
         #expect(model.iconTint == .purple)
         #expect(model.iconHint == "Mention")
+        #expect(model.author == "sam")
         #expect(model.title == "sam mentioned you in !12")
         #expect(model.detail == "ABC-123: Login · @alex check")
         #expect(model.dateText != nil)
@@ -36,6 +37,14 @@ import Testing
         #expect(model.pullRequestIID == nil)
         #expect(model.openHint == nil)
         #expect(model.doneHint == "Mark as done on GitHub: the thread leaves the Inbox")
+    }
+
+    @Test func anItemWithoutAnActorHasNoAvatar() {
+        var item = assigned
+        item.actor = nil
+
+        #expect(InboxRowMapper.model(for: item, isBusy: false, words: .gitHub).author == nil)
+        #expect(InboxRowModel.preview.author == "sam")
     }
 
     @Test func modelsFilterByTheQueryAndMarkTheBusyOnes() {

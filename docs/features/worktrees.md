@@ -8,10 +8,14 @@ Code: `Packages/DevHubKit/Sources/DevHubPresentation/Features/Worktrees/`, `DevH
 
 ### Toolbar
 
+One toolbar row directly over the list:
+
 - The number of worktrees.
-- A `base <branch>` tag: the base branch for new worktrees and for the merged check.
-- A `DerivedData <size>` tag: the total Xcode DerivedData of the linked worktrees. The main checkout is not counted.
-- Buttons: Fetch, Prune N (only when folders are missing), Clean Finished (N)…, New….
+- `base <branch>` in grey: the base branch for new worktrees and for the merged check.
+- `DerivedData <size>` in grey: the total Xcode DerivedData of the linked worktrees. The main checkout is not counted.
+- Buttons: Fetch, Prune N (only when folders are missing), Clean Finished (N)…, then the filter field and New….
+
+When this does not fit in one row (the panel at 720 or 640 pt), the buttons and New… move to a second row on top, and the count, the base and the filter field stay in the row over the list. The confirmation of Clean Finished and the New… form (a card "New worktree") open under the toolbar. In a wide window the toolbar and the list are at most 880 pt wide and centred.
 
 ### List
 
@@ -24,14 +28,12 @@ The rows are in four groups:
 | Finished · merged or remote branch deleted | The branch is merged into the base branch, or its remote branch was deleted |
 | Missing folder | Git knows the worktree, but its folder is gone |
 
-Each row shows:
+Each row has an icon and three lines:
 
 1. An icon: house (main), branch (in progress), seal (finished), question mark (missing).
-2. The branch name and tags: `main`, `build source` (the run bar builds this checkout), `locked`.
-3. The path (relative to the main checkout when it is inside it) and the short hash.
-4. Status tags: `clean` or `N changed` or `folder missing`, `merged into <base>` or `remote branch deleted` or `not pushed`, `↑N ↓N`, the DerivedData size.
-5. `needs bootstrap` (orange) when the bootstrap marker exists in the main checkout but not in this worktree. A click runs the bootstrap script. While it runs, the row shows "Running <script>…".
-6. The time and subject of the last commit.
+2. Line 1: the branch name, one status badge (`clean`, `N changed` or `folder missing`) and at most two attention tags. The attention tags are `needs bootstrap` (orange) and one of `merged into <base>` or `remote branch deleted` (purple); merged wins when both are true. `needs bootstrap` shows when the bootstrap marker exists in the main checkout but not in this worktree. A click runs the bootstrap script. While it runs, the row shows "Running <script>…" in its place.
+3. Line 2: the path (relative to the main checkout when it is inside it), the short hash, and grey facts: `main`, `build source` (the run bar builds this checkout), `locked`, `not pushed`, `↑N ↓N`, the DerivedData size.
+4. Line 3: the time and the subject of the last commit ("2 hr. ago · Add the login screen").
 
 The row of the build source has a highlighted background. The search field in the toolbar filters by name, path and last commit subject.
 
@@ -111,7 +113,7 @@ The checkmark button (hover) and "Run Tests" (menu) run the tests of the worktre
 
 1. DevHub boots the target simulator of the run bar. Without a target, a red Recent row says "No simulator for the tests".
 2. It runs `xcodebuild <-workspace|-project> <container> -scheme <scheme> -configuration <configuration> -destination id=<udid> -resultBundlePath <bundle> test` inside the worktree, with the scheme and configuration of the run bar. The container is `xcode.container`, else the first `.xcworkspace`, else the first `.xcodeproj` of the worktree. The bundle goes to `<temp>/DevHub-tests/<scheme>-<timestamp>.xcresult`; the newest ten bundles are kept.
-3. A panel under the row shows the current step (build steps, then "Running tests"), live counts, and after the run: `N passed · M failed · K skipped · <time> · <simulator>`. Each failed test shows its name, `File.swift:line` and the message; a click opens the file at that line in the editor from Settings. When the build broke and no test ran, the panel says "Tests did not run" with the compiler errors.
+3. A card under the row shows the current step (build steps, then "Running tests"), live counts, and after the run: `N passed · M failed · K skipped · <time> · <simulator>`. Each failed test shows its name, `File.swift:line` and the message; a click opens the file at that line in the editor from Settings. The title is "Tests · <scheme>" and a badge on the right says Running, Passed, N failed or Did not run. When the build broke and no test ran, the card shows the compiler errors. The failed tests come first, then the compiler errors, then "Slowest tests".
 4. When the run ends, DevHub reads the bundle (`xcrun xcresulttool get test-results tests --path <bundle>`): the counts and the failed tests come from it now (the text output was only the live view), with the message, `File.swift:line` and the file found in the worktree. When a test failed, DevHub exports the attachments (`xcrun xcresulttool export attachments --path <bundle> --output-path <temp>/DevHub-tests/Attachments/<bundle name>`) and shows the ones of each failed test under it: images as pictures (snapshot tests attach the reference, the failure and the diff), other files by name; a click opens the file. The folder goes away with its bundle. "Slowest tests" (folded) lists the ten slowest tests with their time; a click opens the test file. A bundle that cannot be read leaves the text result and adds a red Recent row.
 5. "Run Again" starts the same run; "Run N Failed Tests Again" runs only the failed tests of the bundle (one `-only-testing:<target>/<class>/<test>` each); "Open Results in Xcode" opens the `.xcresult` bundle; "Fix with AI" (after a run with failed tests or compiler errors) writes them into a prompt file (`~/.devhub/prompts/fix-tests-<worktree>.md`) and starts Claude Code or Copilot CLI in the terminal inside the worktree with the command from `ai.commands`; the stop button cancels (`xcodebuild` gets SIGTERM); the × button hides the panel.
 6. The full `xcodebuild` output is in the Output panel. A Recent row and a notification (when the panel is closed) report the result.
@@ -143,7 +145,7 @@ DevHub finds the DerivedData folder of a checkout by the `WorkspacePath` value i
 - `git symbolic-ref --short refs/remotes/<remote>/HEAD` (the base branch when `git.baseBranch` is not set)
 - `git branch --merged <base> --format=%(refname:short)`
 - `git for-each-ref --format=… refs/heads` (upstream, ahead, behind, gone)
-- for each worktree: `git status --porcelain` and `git log -1 --format=%s%n%ct`
+- for each worktree: `git status --porcelain=v2` and `git log -1 --format=%s%n%ct`
 
 DevHub reads the list each time the panel opens, after a branch change in another tab, and after a config change to the git settings.
 

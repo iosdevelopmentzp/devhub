@@ -13,12 +13,14 @@ struct WorktreeRowModel: Identifiable, Equatable {
     var branch: String?
     var lastCommit: String?
     var lastActivityText: String?
+    var commitLine: String?
     var icon: String
     var iconHint: String
     var iconTint: Tint
     var isHighlighted: Bool
-    var titleTags: [TagModel]
-    var statusTags: [TagModel]
+    var status: TagModel
+    var attentionTags: [TagModel]
+    var facts: [TagModel]
     var isBootstrapping: Bool
     var bootstrapTag: TagModel?
     var canRunBootstrap: Bool
@@ -52,15 +54,16 @@ struct WorktreeRowModel: Identifiable, Equatable {
         branch: "ABC-2600-newFeature",
         lastCommit: "Add the new feature screen",
         lastActivityText: "2 hr. ago",
+        commitLine: "2 hr. ago · Add the new feature screen",
         icon: "sparkles",
         iconHint: "Claude Code agent worktree",
         iconTint: .orange,
         isHighlighted: false,
-        titleTags: [],
-        statusTags: [
-            TagModel("3 changed", tint: .orange, systemImage: "pencil"),
+        status: TagModel("3 changed", tint: .orange, systemImage: "pencil"),
+        attentionTags: [TagModel("remote branch deleted", tint: .purple, systemImage: "icloud.slash")],
+        facts: [
             TagModel("↑2", hint: "Commits ahead / behind origin/ABC-2600-newFeature"),
-            TagModel("1.2 GB", tint: .blue, systemImage: "internaldrive", hint: "DerivedData of this checkout")
+            TagModel("1.2 GB", systemImage: "internaldrive", hint: "DerivedData of this checkout")
         ],
         isBootstrapping: false,
         bootstrapTag: TagModel(

@@ -19,75 +19,74 @@ struct TestRunPanel: View {
     @State private var showsSlowest = false
 
     private static let collapsedCount = 5
+    private static let detailIndent: CGFloat = 18
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
-            if let step = model.step {
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .controlSize(.mini)
-                    Text(step)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            if let title = model.failuresTitle {
-                failureList(title)
-            }
-            if let title = model.slowestTitle {
-                slowestList(title)
-            }
-            if let title = model.issuesTitle {
-                BuildIssuesList(title: title, rows: model.issues, onOpen: onOpenIssue, onFix: nil)
-            }
-            if model.isRunning == false {
-                footer
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Theme.base)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Theme.border)
-                )
-        )
-    }
-
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: model.icon)
-                .font(.caption)
-                .foregroundStyle(model.tint.color)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                if let detail = model.detail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-            }
-            Spacer(minLength: 4)
+        SectionCard(model.title, systemImage: "checkmark.diamond", count: nil, isExpanded: nil) {
+            StatusBadge(model: model.status, isLive: model.isRunning)
             if model.isRunning {
                 IconButton(systemImage: "stop.fill", help: "Stop the tests", tint: .red, action: onCancel)
             } else {
                 IconButton(systemImage: "xmark", help: "Hide the test result", action: onDismiss)
             }
+        } content: {
+            VStack(alignment: .leading, spacing: Space.m) {
+                summary
+                ForEach(model.sections, id: \.self) { section in
+                    sectionView(section)
+                }
+                if model.isRunning == false {
+                    footer
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            if let detail = model.detail {
+                Text(detail)
+                    .font(Typo.meta)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            if let step = model.step {
+                HStack(spacing: Space.s - 2) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text(step)
+                        .font(Typo.meta)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sectionView(_ section: TestRunPanelSection) -> some View {
+        switch section {
+        case .failures:
+            if let title = model.failuresTitle {
+                failureList(title)
+            }
+        case .issues:
+            if let title = model.issuesTitle {
+                BuildIssuesList(title: title, rows: model.issues, onOpen: onOpenIssue, onFix: nil)
+            }
+        case .slowest:
+            if let title = model.slowestTitle {
+                slowestList(title)
+            }
         }
     }
 
     private func failureList(_ title: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             HStack {
                 Text(title)
-                    .font(.caption.weight(.semibold))
+                    .font(Typo.label.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
                 if model.failures.count > Self.collapsedCount {
@@ -102,30 +101,30 @@ struct TestRunPanel: View {
                     onOpenFailure(row)
                 } label: {
                     VStack(alignment: .leading, spacing: 1) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.s - 2) {
                             Image(systemName: "xmark.circle.fill")
-                                .font(.caption)
+                                .font(Typo.meta)
                                 .foregroundStyle(Tint.red.color)
                             if let test = row.test {
                                 Text(test)
-                                    .font(.caption.weight(.medium))
+                                    .font(Typo.meta.weight(.medium))
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                             }
                             if let location = row.location {
                                 Text(location)
-                                    .font(.caption.monospaced())
+                                    .font(Typo.mono)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
                             }
                             Spacer(minLength: 0)
                         }
                         Text(row.message)
-                            .font(.caption)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                             .lineLimit(3)
                             .multilineTextAlignment(.leading)
-                            .padding(.leading, 18)
+                            .padding(.leading, Self.detailIndent)
                     }
                     .contentShape(Rectangle())
                 }
@@ -134,14 +133,14 @@ struct TestRunPanel: View {
                 .hint(row.hint)
                 if row.attachments.isEmpty == false {
                     attachments(row.attachments)
-                        .padding(.leading, 18)
+                        .padding(.leading, Self.detailIndent)
                 }
             }
         }
     }
 
     private func attachments(_ rows: [TestAttachmentRowModel]) -> some View {
-        FlowLayout(spacing: 8) {
+        FlowLayout(spacing: Space.s) {
             ForEach(rows) { attachment in
                 Button {
                     onOpenAttachment(attachment.path)
@@ -150,13 +149,13 @@ struct TestRunPanel: View {
                         VStack(alignment: .leading, spacing: 2) {
                             FileImage(path: attachment.path, maxHeight: 120)
                             Text(attachment.name)
-                                .font(.caption2)
+                                .font(Typo.meta)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
                     } else {
                         Label(attachment.name, systemImage: "paperclip")
-                            .font(.caption)
+                            .font(Typo.meta)
                     }
                 }
                 .buttonStyle(.plain)
@@ -166,12 +165,12 @@ struct TestRunPanel: View {
     }
 
     private func slowestList(_ title: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             Button {
                 showsSlowest.toggle()
             } label: {
                 Label(title, systemImage: showsSlowest ? "chevron.down" : "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(Typo.label.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
@@ -181,17 +180,17 @@ struct TestRunPanel: View {
                     Button {
                         onOpenSlowTest(row)
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.s - 2) {
                             Text(row.title)
-                                .font(.caption)
+                                .font(Typo.meta)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                            Spacer(minLength: 4)
+                            Spacer(minLength: Space.xs)
                             Text(row.durationText)
-                                .font(.caption.monospacedDigit())
+                                .font(Typo.meta.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(.leading, 18)
+                        .padding(.leading, Self.detailIndent)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -202,7 +201,7 @@ struct TestRunPanel: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Space.gutter) {
             Button("Run Again", systemImage: "arrow.clockwise", action: onRunAgain)
                 .buttonStyle(LinkButtonStyle(.accent))
                 .disabled(model.canRunAgain == false)

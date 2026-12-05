@@ -3,6 +3,7 @@ import DevHubDomain
 import DevHubUI
 
 enum WorktreeRowMapper {
+    static let maxAttentionTags = 2
 
     static func model(
         for worktree: Worktree,
@@ -16,7 +17,8 @@ enum WorktreeRowMapper {
         git: GitSettings,
         configActions: [ConfigActionItemModel]
     ) -> WorktreeRowModel {
-        WorktreeRowModel(
+        let bootstrapTag = isBootstrapping || worktree.needsBootstrap == false ? nil : bootstrapTag(git.worktrees)
+        return WorktreeRowModel(
             id: worktree.id,
             title: worktree.displayName,
             titleCopyValue: worktree.branch ?? worktree.head,
@@ -27,14 +29,16 @@ enum WorktreeRowMapper {
             branch: worktree.branch,
             lastCommit: worktree.lastCommit.isEmpty ? nil : worktree.lastCommit,
             lastActivityText: worktree.lastActivity?.relativeDescription,
+            commitLine: commitLine(for: worktree),
             icon: icon(for: worktree),
             iconHint: iconHint(for: worktree),
             iconTint: iconTint(for: worktree),
             isHighlighted: isBuildSource,
-            titleTags: titleTags(for: worktree, isBuildSource: isBuildSource),
-            statusTags: statusTags(for: worktree, baseBranch: baseBranch, remote: git.remote, derivedDataSize: derivedDataSize),
+            status: status(for: worktree),
+            attentionTags: attentionTags(for: worktree, baseBranch: baseBranch, remote: git.remote, hasBootstrapTag: bootstrapTag != nil),
+            facts: facts(for: worktree, isBuildSource: isBuildSource, derivedDataSize: derivedDataSize),
             isBootstrapping: isBootstrapping,
-            bootstrapTag: isBootstrapping || worktree.needsBootstrap == false ? nil : bootstrapTag(git.worktrees),
+            bootstrapTag: bootstrapTag,
             canRunBootstrap: git.worktrees.bootstrap != nil && worktree.isMain == false && worktree.isMissing == false,
             bootstrapTitle: "Run \(git.worktrees.bootstrap ?? "Bootstrap")",
             bootstrapRunningText: "Running \(git.worktrees.bootstrap ?? "bootstrap")…",
@@ -55,6 +59,11 @@ enum WorktreeRowMapper {
             deleteBranchLabel: worktree.branch.map { "Delete branch \($0)" },
             configActions: configActions
         )
+    }
+
+    private static func commitLine(for worktree: Worktree) -> String? {
+        guard worktree.lastCommit.isEmpty == false else { return nil }
+        return [worktree.lastActivity?.relativeDescription, worktree.lastCommit].compactMap { $0 }.joined(separator: " · ")
     }
 
     private static func bootstrapTag(_ settings: WorktreeSettings) -> TagModel {
@@ -96,52 +105,7 @@ enum WorktreeRowMapper {
         return worktree.isMain ? .indigo : .blue
     }
 
-    private static func titleTags(for worktree: Worktree, isBuildSource: Bool) -> [TagModel] {
-        var tags: [TagModel] = []
-        if worktree.isMain {
-            tags.append(TagModel("main", tint: .indigo))
-        }
-        if isBuildSource {
-            tags.append(TagModel(
-                "build source",
-                tint: .blue,
-                systemImage: "play.fill",
-                hint: "Build & Run on the Simulators tab builds this checkout"
-            ))
-        }
-        if worktree.isLocked {
-            tags.append(TagModel(
-                "locked",
-                systemImage: "lock.fill",
-                hint: "git worktree lock: protected from prune and remove"
-            ))
-        }
-        return tags
-    }
-
-    private static func statusTags(for worktree: Worktree, baseBranch: String, remote: String, derivedDataSize: Int64?) -> [TagModel] {
-        var tags = [changesTag(for: worktree)]
-        if let branchTag = branchTag(for: worktree, baseBranch: baseBranch, remote: remote) {
-            tags.append(branchTag)
-        }
-        if worktree.ahead > 0 || worktree.behind > 0 {
-            tags.append(TagModel(
-                SyncText.text(ahead: worktree.ahead, behind: worktree.behind),
-                hint: "Commits ahead / behind \(worktree.upstream ?? "upstream")"
-            ))
-        }
-        if let derivedDataSize {
-            tags.append(TagModel(
-                ByteFormat.text(derivedDataSize),
-                tint: .blue,
-                systemImage: "internaldrive",
-                hint: "DerivedData of this checkout"
-            ))
-        }
-        return tags
-    }
-
-    private static func changesTag(for worktree: Worktree) -> TagModel {
+    private static func status(for worktree: Worktree) -> TagModel {
         if worktree.isMissing {
             return TagModel("folder missing", tint: .red, systemImage: "questionmark.folder")
         }
@@ -151,6 +115,11 @@ enum WorktreeRowMapper {
         return TagModel("clean", tint: .green, systemImage: "checkmark")
     }
 
+    private static func attentionTags(for worktree: Worktree, baseBranch: String, remote: String, hasBootstrapTag: Bool) -> [TagModel] {
+        let candidates = [branchTag(for: worktree, baseBranch: baseBranch, remote: remote)].compactMap { $0 }
+        return Array(candidates.prefix(maxAttentionTags - (hasBootstrapTag ? 1 : 0)))
+    }
+
     private static func branchTag(for worktree: Worktree, baseBranch: String, remote: String) -> TagModel? {
         if worktree.isMerged {
             return TagModel("merged into \(BranchName(baseBranch, remote: remote).local)", tint: .purple, systemImage: "arrow.triangle.merge")
@@ -158,10 +127,46 @@ enum WorktreeRowMapper {
         if worktree.isUpstreamGone {
             return TagModel("remote branch deleted", tint: .purple, systemImage: "icloud.slash")
         }
-        if worktree.upstream == nil, worktree.isMissing == false, worktree.branch != nil {
-            return TagModel("not pushed", tint: .orange, systemImage: "icloud.slash")
-        }
         return nil
+    }
+
+    private static func facts(for worktree: Worktree, isBuildSource: Bool, derivedDataSize: Int64?) -> [TagModel] {
+        var facts: [TagModel] = []
+        if worktree.isMain {
+            facts.append(TagModel("main", tint: .indigo, hint: "The main checkout of the project"))
+        }
+        if isBuildSource {
+            facts.append(TagModel(
+                "build source",
+                tint: .blue,
+                systemImage: "play.fill",
+                hint: "Build & Run on the Simulators tab builds this checkout"
+            ))
+        }
+        if worktree.isLocked {
+            facts.append(TagModel(
+                "locked",
+                systemImage: "lock.fill",
+                hint: "git worktree lock: protected from prune and remove"
+            ))
+        }
+        if worktree.upstream == nil, worktree.isMissing == false, worktree.branch != nil, worktree.isFinished == false {
+            facts.append(TagModel("not pushed", tint: .orange, systemImage: "icloud.slash", hint: "The branch has no upstream on the remote"))
+        }
+        if worktree.ahead > 0 || worktree.behind > 0 {
+            facts.append(TagModel(
+                SyncText.text(ahead: worktree.ahead, behind: worktree.behind),
+                hint: "Commits ahead / behind \(worktree.upstream ?? "upstream")"
+            ))
+        }
+        if let derivedDataSize {
+            facts.append(TagModel(
+                ByteFormat.text(derivedDataSize),
+                systemImage: "internaldrive",
+                hint: "DerivedData of this checkout"
+            ))
+        }
+        return facts
     }
 
     private static func derivedDataLabel(size: Int64?) -> String {

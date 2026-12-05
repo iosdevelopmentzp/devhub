@@ -9,6 +9,11 @@ struct AISessionRow: View {
     let model: AISessionRowModel
     let toggleFavorite: () -> Void
 
+    private static let iconSide: CGFloat = 32
+    private static let iconSpacing: CGFloat = Space.s + 2
+    private static let lineSpacing: CGFloat = 3
+    private static let actionSpacing: CGFloat = 2
+
     var body: some View {
         RowContainer { isHovered in
             row(isHovered: isHovered)
@@ -16,25 +21,26 @@ struct AISessionRow: View {
     }
 
     private func row(isHovered: Bool) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 32)
+        HStack(alignment: .top, spacing: Self.iconSpacing) {
+            IconTile(systemImage: model.icon, tint: model.iconTint.color, size: Self.iconSide)
                 .overlay(alignment: .topTrailing) {
                     if model.isFavorite {
                         favoriteBadge
                     }
                 }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Self.lineSpacing) {
                 Text(model.title)
-                    .font(.callout.weight(.medium))
+                    .font(Typo.rowTitle)
                     .lineLimit(2)
                     .hintWhenTruncated(model.title)
-                HStack(spacing: 6) {
+                HStack(spacing: Space.s - 2) {
                     Text(model.dateText)
-                        .font(.caption2.weight(.medium))
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
+                        .fixedSize()
                     Text(model.folderDisplayPath)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -43,16 +49,16 @@ struct AISessionRow: View {
                 tags
                 if let prompt = model.lastPrompt {
                     Text(prompt)
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .hintWhenTruncated(prompt)
                 }
             }
 
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
 
-            HStack(spacing: 2) {
+            HStack(spacing: Self.actionSpacing) {
                 favoriteButton
                     .opacity(model.isFavorite || isHovered ? 1 : 0)
                 OverflowMenu {
@@ -81,7 +87,7 @@ struct AISessionRow: View {
 
     private var favoriteBadge: some View {
         Image(systemName: "star.fill")
-            .font(.system(size: 9, weight: .bold))
+            .font(Typo.micro)
             .foregroundStyle(model.favoriteTint.color)
             .padding(2)
             .background(Theme.surface, in: Circle())
@@ -91,7 +97,7 @@ struct AISessionRow: View {
     private var favoriteButton: some View {
         Button(action: toggleFavorite) {
             Image(systemName: model.favoriteIcon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(Typo.body.weight(.semibold))
                 .foregroundStyle(model.favoriteTint.color)
                 .frame(width: IconButton.side, height: IconButton.side)
                 .contentShape(Rectangle())
@@ -102,10 +108,10 @@ struct AISessionRow: View {
 
     @ViewBuilder
     private var tags: some View {
-        FlowLayout(spacing: 6) {
-            ModelTag(model: model.providerTag)
+        FlowLayout(spacing: Space.s) {
+            ModelTag(model: model.providerTag, isPlain: true)
             if let tag = model.branchTag {
-                ModelTag(model: tag)
+                ModelTag(model: tag, isPlain: true)
                     .copyOnClick(tag.text, label: tag.text)
             }
             ForEach(model.statusTags, id: \.self) { tag in

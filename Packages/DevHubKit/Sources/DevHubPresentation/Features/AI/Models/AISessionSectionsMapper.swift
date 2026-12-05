@@ -17,7 +17,7 @@ enum AISessionSectionsMapper {
             title: favoritesTitle,
             systemImage: "star.fill",
             iconTint: .yellow,
-            detail: CountText.count(sessions.count, "session"),
+            detail: "\(sessions.count)",
             rows: sessions.map { AISessionRowMapper.model(for: $0, isFavorite: true) }
         )
         return [section]

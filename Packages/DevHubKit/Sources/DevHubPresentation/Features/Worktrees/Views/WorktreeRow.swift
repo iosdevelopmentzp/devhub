@@ -27,6 +27,11 @@ struct WorktreeRow: View {
     @State private var deleteDerivedData = true
     @State private var deleteBranch = false
 
+    private static let iconSide: CGFloat = 32
+    private static let iconSpacing: CGFloat = Space.s + 2
+    private static let lineSpacing: CGFloat = 3
+    private static let actionSpacing: CGFloat = 2
+
     var body: some View {
         RowContainer(isHighlighted: model.isHighlighted) { isHovered in
             row(isHovered: isHovered)
@@ -40,45 +45,35 @@ struct WorktreeRow: View {
     }
 
     private func row(isHovered: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
-                IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 32)
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(alignment: .top, spacing: Self.iconSpacing) {
+                IconTile(systemImage: model.icon, tint: model.iconTint.color, size: Self.iconSide)
                     .hint(model.iconHint)
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Self.lineSpacing) {
                     titleLine
-                    HStack(spacing: 6) {
-                        Text(model.displayPath)
-                            .font(.caption.monospaced())
+                    locationLine
+                    if let commitLine = model.commitLine {
+                        Text(commitLine)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
-                            .truncationMode(.middle)
-                            .copyOnClick(model.path, label: model.pathCopyLabel)
-                        Text(model.head)
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.secondary)
-                            .copyOnClick(model.head, label: model.head)
-                    }
-                    statusLine
-                    if let lastCommit = model.lastCommit {
-                        HStack(spacing: 6) {
-                            if let lastActivityText = model.lastActivityText {
-                                Text(lastActivityText)
-                                    .font(.caption2.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                            }
-                            Text(lastCommit)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .copyOnClick(lastCommit, label: lastCommit)
-                        }
+                            .copyOnClick(model.lastCommit ?? commitLine, label: model.lastCommit ?? commitLine)
                     }
                 }
 
-                Spacer(minLength: 4)
+                Spacer(minLength: Space.xs)
 
-                actions(isHovered: isHovered)
+                if model.isBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: IconButton.side, height: IconButton.side)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if model.isBusy == false {
+                    hoverActions(isVisible: isHovered && isConfirmingDelete == false && isPickingLaunch == false)
+                }
             }
 
             if isConfirmingDelete {
@@ -108,75 +103,85 @@ struct WorktreeRow: View {
     // MARK: Lines
 
     private var titleLine: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s - 2) {
             Text(model.title)
-                .font(.callout.weight(.semibold))
+                .font(Typo.rowTitle)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .copyOnClick(model.titleCopyValue, label: model.title)
-            ForEach(model.titleTags, id: \.self) { tag in
-                ModelTag(model: tag)
-            }
-        }
-    }
-
-    private var statusLine: some View {
-        HStack(spacing: 6) {
-            ForEach(model.statusTags, id: \.self) { tag in
-                ModelTag(model: tag)
-            }
+            StatusBadge(model: model.status)
             if model.isBootstrapping {
                 ProgressView()
                     .controlSize(.mini)
                 Text(model.bootstrapRunningText)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             } else if let bootstrapTag = model.bootstrapTag {
                 Button(action: onBootstrap) {
                     ModelTag(model: bootstrapTag)
                 }
                 .buttonStyle(.plain)
             }
+            ForEach(model.attentionTags, id: \.self) { tag in
+                ModelTag(model: tag)
+            }
+        }
+    }
+
+    private var locationLine: some View {
+        HStack(spacing: Space.s - 2) {
+            Text(model.displayPath)
+                .font(Typo.mono)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .copyOnClick(model.path, label: model.pathCopyLabel)
+            Text(model.head)
+                .font(Typo.mono)
+                .foregroundStyle(.tertiary)
+                .fixedSize()
+                .copyOnClick(model.head, label: model.head)
+            ForEach(model.facts, id: \.self) { fact in
+                ModelTag(model: fact, isPlain: true)
+            }
         }
     }
 
     // MARK: Actions
 
-    @ViewBuilder
-    private func actions(isHovered: Bool) -> some View {
-        if model.isBusy {
-            ProgressView()
-                .controlSize(.small)
-                .frame(width: 24, height: 24)
-        } else {
-            HStack(spacing: 2) {
-                IconButton(systemImage: "play.fill", help: "Build & Run this worktree: choose the simulator, environment and device ID first", tint: model.buildAndRunTint.color) {
-                    onRequestLaunch()
-                }
-                .disabled(model.canBuildAndRun == false)
-                IconButton(systemImage: "checkmark.diamond", help: "Run the tests of this worktree on the target simulator", tint: .green) {
-                    onRunTests()
-                }
-                .disabled(canRunTests == false)
-                IconButton(systemImage: "folder", help: "Open in Finder") {
-                    appActions.openInFinder(path: model.path)
-                }
-                .disabled(model.canOpen == false)
-                IconButton(systemImage: "hammer", help: "Open in Xcode") {
-                    appActions.openInXcode(path: model.path)
-                }
-                .disabled(model.canOpen == false)
-                IconButton(systemImage: "terminal", help: "Open in Terminal") {
-                    appActions.openTerminal(at: model.path)
-                }
-                .disabled(model.canOpen == false)
-                IconButton(systemImage: "trash", help: "Delete worktree", tint: model.deleteTint.color) {
-                    onRequestDelete()
-                }
-                .disabled(model.canDelete == false)
+    private func hoverActions(isVisible: Bool) -> some View {
+        HStack(spacing: Self.actionSpacing) {
+            IconButton(systemImage: "play.fill", help: "Build & Run this worktree: choose the simulator, environment and device ID first", tint: model.buildAndRunTint.color) {
+                onRequestLaunch()
             }
-            .opacity(isHovered && isConfirmingDelete == false && isPickingLaunch == false ? 1 : 0)
+            .disabled(model.canBuildAndRun == false)
+            IconButton(systemImage: "checkmark.diamond", help: "Run the tests of this worktree on the target simulator", tint: .green) {
+                onRunTests()
+            }
+            .disabled(canRunTests == false)
+            IconButton(systemImage: "folder", help: "Open in Finder") {
+                appActions.openInFinder(path: model.path)
+            }
+            .disabled(model.canOpen == false)
+            IconButton(systemImage: "hammer", help: "Open in Xcode") {
+                appActions.openInXcode(path: model.path)
+            }
+            .disabled(model.canOpen == false)
+            IconButton(systemImage: "terminal", help: "Open in Terminal") {
+                appActions.openTerminal(at: model.path)
+            }
+            .disabled(model.canOpen == false)
+            IconButton(systemImage: "trash", help: "Delete worktree", tint: model.deleteTint.color) {
+                onRequestDelete()
+            }
+            .disabled(model.canDelete == false)
         }
+        .padding(.leading, Space.s)
+        .background(model.isHighlighted ? Theme.accentSoft : Theme.hover)
+        .background(Theme.surface)
+        .opacity(isVisible ? 1 : 0)
+        .allowsHitTesting(isVisible)
     }
 
     private func openFile(_ path: String?, line: Int?) {

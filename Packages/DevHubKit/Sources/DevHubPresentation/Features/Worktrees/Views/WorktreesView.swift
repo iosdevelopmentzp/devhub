@@ -15,6 +15,8 @@ struct WorktreesView: View {
     @State private var isConfirmingClean = false
     @State private var isCreating = false
 
+    private static let dividerInset: CGFloat = 56
+
     private var visible: [Worktree] {
         worktrees.worktrees.filter { session.matchesSearch($0.displayName, $0.path, $0.lastCommit) }
     }
@@ -32,10 +34,10 @@ struct WorktreesView: View {
             content
         }
         .background(Theme.surface)
-        .animation(.snappy(duration: 0.18), value: confirmingDeleteID)
-        .animation(.snappy(duration: 0.18), value: isConfirmingClean)
-        .animation(.snappy(duration: 0.18), value: isCreating)
-        .animation(.snappy(duration: 0.18), value: testRuns.runs.count)
+        .animation(Motion.fold, value: confirmingDeleteID)
+        .animation(Motion.fold, value: isConfirmingClean)
+        .animation(Motion.fold, value: isCreating)
+        .animation(Motion.fold, value: testRuns.runs.count)
     }
 
     private var content: some View {
@@ -85,17 +87,18 @@ struct WorktreesView: View {
                             )
                             if let pending = configActions.pending(in: Placement.worktreesRow.slot(for: model.path)) {
                                 ConfigActionPrompt(pending: pending)
-                                    .padding(.horizontal, 14)
-                                    .padding(.bottom, 8)
+                                    .padding(.horizontal, Space.gutter)
+                                    .padding(.bottom, Space.s)
                             }
                             if model.id != section.rows.last?.id {
                                 Divider()
-                                    .padding(.leading, 56)
+                                    .padding(.leading, Self.dividerInset)
                             }
                         }
                     }
                 }
-                .padding(.bottom, 8)
+                .contentColumn()
+                .padding(.bottom, Space.s)
             }
         }
     }

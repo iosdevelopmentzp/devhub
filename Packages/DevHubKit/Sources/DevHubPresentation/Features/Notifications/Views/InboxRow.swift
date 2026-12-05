@@ -8,30 +8,33 @@ struct InboxRow: View {
     let model: InboxRowModel
     let onDone: () -> Void
 
+    private static let markSide: CGFloat = 28
+    private static let lineSpacing: CGFloat = 2
+    private static let actionSpacing: CGFloat = 2
+
     var body: some View {
-        RowContainer(isHighlighted: false) { isHovered in
-            HStack(alignment: .top, spacing: 10) {
-                IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 28)
-                    .hint(model.iconHint)
-                VStack(alignment: .leading, spacing: 2) {
+        RowContainer(verticalPadding: Space.s - 1, isHighlighted: false) { isHovered in
+            HStack(alignment: .top, spacing: Space.m) {
+                leadingMark
+                VStack(alignment: .leading, spacing: Self.lineSpacing) {
                     Text(model.title)
-                        .font(.callout.weight(.medium))
+                        .font(Typo.body.weight(.medium))
                         .lineLimit(2)
                     if model.detail.isEmpty == false {
                         Text(model.detail)
-                            .font(.caption)
+                            .font(Typo.meta)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
                     }
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 if let dateText = model.dateText {
                     Text(dateText)
-                        .font(.caption2)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                         .fixedSize()
                 }
-                HoverActions(isVisible: isHovered, count: 3, spacing: 2) {
+                HoverActions(isVisible: isHovered, count: 3, spacing: Self.actionSpacing) {
                     if let iid = model.pullRequestIID, let openHint = model.openHint {
                         IconButton(systemImage: "arrow.up.right", help: openHint) {
                             appActions.showPullRequest(iid: iid)
@@ -56,6 +59,17 @@ struct InboxRow: View {
                 .disabled(model.webURL == nil)
             Button("Mark as Done", systemImage: "checkmark") { onDone() }
                 .disabled(model.isBusy)
+        }
+    }
+
+    @ViewBuilder
+    private var leadingMark: some View {
+        if let author = model.author {
+            Avatar(name: author, size: Self.markSide)
+                .hint("\(author) · \(model.iconHint)")
+        } else {
+            IconTile(systemImage: model.icon, tint: model.iconTint.color, size: Self.markSide)
+                .hint(model.iconHint)
         }
     }
 }

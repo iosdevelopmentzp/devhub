@@ -234,24 +234,28 @@ From `WorktreeRow`, shortened:
 ```swift
 var body: some View {
     RowContainer(isHighlighted: model.isHighlighted) { isHovered in
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(alignment: .top, spacing: Space.s + 2) {
                 IconTile(systemImage: model.icon, tint: model.iconTint.color, size: 32)
                     .hint(model.iconHint)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(model.title)
-                        .font(.callout.weight(.semibold))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Text(model.displayPath)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                        .copyOnClick(model.path, label: model.pathCopyLabel)
-                    FlowLayout(spacing: 6) {
-                        ForEach(model.statusTags, id: \.self) { ModelTag(model: $0) }
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: Space.s - 2) {
+                        Text(model.title)
+                            .font(Typo.rowTitle)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        StatusBadge(model: model.status)
+                        ForEach(model.attentionTags, id: \.self) { ModelTag(model: $0) }
+                    }
+                    HStack(spacing: Space.s - 2) {
+                        Text(model.displayPath)
+                            .font(Typo.mono)
+                            .foregroundStyle(.secondary)
+                            .copyOnClick(model.path, label: model.pathCopyLabel)
+                        ForEach(model.facts, id: \.self) { ModelTag(model: $0, isPlain: true) }
                     }
                 }
-                Spacer(minLength: 4)
+                Spacer(minLength: Space.xs)
                 HStack(spacing: 2) {
                     IconButton(systemImage: "folder", help: "Open in Finder") { appActions.openInFinder(path: model.path) }
                     IconButton(systemImage: "trash", help: "Delete worktree", tint: model.deleteTint.color) { onRequestDelete() }

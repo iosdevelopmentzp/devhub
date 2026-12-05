@@ -7,6 +7,8 @@ struct AISessionsView: View {
     @Environment(AISessionsStore.self) private var sessions
     @Environment(\.panelOpenCount) private var openCount
 
+    private static let dividerInset: CGFloat = 56
+
     var body: some View {
         VStack(spacing: 0) {
             AISessionsToolbar(count: visible.count)
@@ -42,12 +44,13 @@ struct AISessionsView: View {
                             }
                             if row.id != section.rows.last?.id {
                                 Divider()
-                                    .padding(.leading, 56)
+                                    .padding(.leading, Self.dividerInset)
                             }
                         }
                     }
                 }
-                .padding(.bottom, 8)
+                .contentColumn()
+                .padding(.bottom, Space.s)
             }
         }
     }

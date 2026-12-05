@@ -13,57 +13,70 @@ struct WorktreesToolbar: View {
     @State private var isSubmitting = false
     @FocusState private var isBranchFieldFocused: Bool
 
+    private static let branchFieldMinWidth: CGFloat = 160
+    private static let branchFieldMaxWidth: CGFloat = 280
+
     private var finished: [Worktree] {
         worktrees.finishedWorktrees(excluding: build.sourceWorktreeID)
     }
 
     var body: some View {
-        ToolbarBar {
-            VStack(alignment: .leading, spacing: 8) {
-                header
-                if isConfirmingClean {
-                    confirmClean
-                }
-                if isCreating {
-                    newWorktreeForm
-                }
+        VStack(spacing: 0) {
+            toolbar
+            if isConfirmingClean {
+                confirmClean
+                    .padding(.horizontal, Space.gutter)
+                    .padding(.bottom, Space.s)
+                    .contentColumn()
+            }
+            if isCreating {
+                newWorktreeForm
+                    .padding(.horizontal, Space.gutter)
+                    .padding(.bottom, Space.s)
+                    .contentColumn()
             }
         }
+        .background(Theme.base)
     }
 
-    private var header: some View {
+    private var toolbar: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
+            ScreenToolbar {
                 facts
-                Spacer()
-                TabSearchField()
+            } trailing: {
                 buttons
+                filter
+                newButton
             }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    facts
-                    Spacer()
-                    TabSearchField()
-                }
-                HStack(spacing: 8) {
-                    buttons
-                    Spacer()
-                }
+            ScreenToolbar {
+                facts
+            } trailing: {
+                filter
+            } actions: {
+                buttons
+                newButton
             }
         }
+        .contentColumn()
     }
 
     @ViewBuilder
     private var facts: some View {
         Text(CountText.invariant(worktrees.worktrees.count, "worktrees"))
-            .font(.callout)
+            .font(Typo.meta)
             .foregroundStyle(.secondary)
             .fixedSize()
-        Tag("base \(worktrees.baseBranch)", systemImage: "arrow.triangle.branch")
+        PlainTag("base \(worktrees.baseBranch)", systemImage: "arrow.triangle.branch")
+            .hint("New worktrees branch from \(worktrees.baseBranch). Merged means merged into it.")
         if worktrees.linkedDerivedDataSize > 0 {
-            Tag("DerivedData \(ByteFormat.text(worktrees.linkedDerivedDataSize))", tint: .blue, systemImage: "internaldrive")
+            PlainTag("DerivedData \(ByteFormat.text(worktrees.linkedDerivedDataSize))", systemImage: "internaldrive")
                 .hint("Total DerivedData of linked worktrees. The main checkout is not counted.")
         }
+    }
+
+    private var filter: some View {
+        TabSearchField()
+            .toolbarFilterWidth()
     }
 
     @ViewBuilder
@@ -91,12 +104,16 @@ struct WorktreesToolbar: View {
         }
         .fixedSize()
         .disabled(finished.isEmpty)
+    }
+
+    private var newButton: some View {
         Button("New…", systemImage: "plus") {
             isConfirmingClean = false
             isCreating = true
             isBranchFieldFocused = true
         }
         .fixedSize()
+        .hint("Create a worktree for a new or an existing branch")
     }
 
     private var confirmClean: some View {
@@ -130,21 +147,21 @@ struct WorktreesToolbar: View {
     }
 
     private var newWorktreeForm: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            newWorktreeFields
-            locationLine
+        SectionCard("New worktree", systemImage: "plus.square.on.square") {
+            VStack(alignment: .leading, spacing: Space.s) {
+                newWorktreeFields
+                locationLine
+            }
         }
-        .padding(8)
-        .background(Color.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var locationLine: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s - 2) {
             Image(systemName: "folder")
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
             Text(location.path)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -167,17 +184,18 @@ struct WorktreesToolbar: View {
     }
 
     private var newWorktreeFields: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Image(systemName: "arrow.triangle.branch")
-                .foregroundStyle(.blue)
+                .foregroundStyle(Tint.blue.color)
             TextField("Branch, e.g. ABC-2600-newFeature", text: $branchName)
                 .textFieldStyle(.roundedBorder)
-                .font(.callout.monospaced())
-                .frame(width: 280)
+                .font(Typo.mono)
+                .frame(minWidth: Self.branchFieldMinWidth, maxWidth: Self.branchFieldMaxWidth)
                 .focused($isBranchFieldFocused)
                 .onSubmit(create)
             Text("from \(worktrees.baseBranch)")
-                .font(.caption)
+                .font(Typo.meta)
+                .lineLimit(1)
                 .foregroundStyle(.secondary)
                 .hint("An existing local or remote branch is checked out as is. A new name branches from \(worktrees.baseBranch).")
             Spacer()
@@ -189,8 +207,10 @@ struct WorktreesToolbar: View {
                 isCreating = false
                 branchName = ""
             }
+            .fixedSize()
             Button("Create", action: create)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AccentButtonStyle())
+                .fixedSize()
                 .disabled(branchName.trimmed.isEmpty || isSubmitting)
         }
     }

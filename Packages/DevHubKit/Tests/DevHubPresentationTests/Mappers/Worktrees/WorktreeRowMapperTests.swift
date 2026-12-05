@@ -7,6 +7,8 @@ import Testing
 
 @Suite struct WorktreeRowMapperTests {
     let clean = TagModel("clean", tint: .green, systemImage: "checkmark")
+    let merged = TagModel("merged into dev", tint: .purple, systemImage: "arrow.triangle.merge")
+    let remoteDeleted = TagModel("remote branch deleted", tint: .purple, systemImage: "icloud.slash")
     let bootstrapTag = TagModel(
         "needs bootstrap",
         tint: .orange,
@@ -30,8 +32,10 @@ import Testing
         #expect(model.icon == "house.fill")
         #expect(model.iconHint == "Main checkout")
         #expect(model.iconTint == .indigo)
-        #expect(model.titleTags == [TagModel("main", tint: .indigo)])
-        #expect(model.statusTags == [clean])
+        #expect(model.status == clean)
+        #expect(model.attentionTags.isEmpty)
+        #expect(model.facts == [TagModel("main", tint: .indigo, hint: "The main checkout of the project")])
+        #expect(model.commitLine == "Merge branch 'feature/login'")
         #expect(model.canDelete == false)
         #expect(model.buildSourceIDToUse == nil)
         #expect(model.buildAndRunTint == .green)
@@ -48,9 +52,11 @@ import Testing
         #expect(model.icon == "arrow.triangle.branch")
         #expect(model.iconHint == "Linked worktree")
         #expect(model.iconTint == .blue)
-        #expect(model.titleTags.isEmpty)
-        #expect(model.statusTags == [clean])
+        #expect(model.status == clean)
+        #expect(model.attentionTags.isEmpty)
+        #expect(model.facts.isEmpty)
         #expect(model.lastActivityText?.isEmpty == false)
+        #expect(model.commitLine?.hasSuffix(" · \(WorktreeFixture.linked.lastCommit)") == true)
         #expect(model.displayPath == "/Users/dev/Projects/ExampleApp-login".abbreviatingHome)
         #expect(model.canDelete)
         #expect(model.canOpen)
@@ -68,7 +74,8 @@ import Testing
         #expect(model.iconHint == "Linked worktree")
         #expect(model.displayPath == ".worktrees/gifts")
         #expect(model.lastCommit == nil)
-        #expect(model.titleTags.isEmpty)
+        #expect(model.commitLine == nil)
+        #expect(model.facts.isEmpty)
     }
 
     @Test func withoutABootstrapScriptTheRowCannotRunOne() {
@@ -95,7 +102,8 @@ import Testing
         let model = row(worktree)
 
         #expect(model.iconTint == .orange)
-        #expect(model.statusTags == [TagModel("3 changed", tint: .orange, systemImage: "pencil")])
+        #expect(model.status == TagModel("3 changed", tint: .orange, systemImage: "pencil"))
+        #expect(model.attentionTags.isEmpty)
         #expect(model.deleteWarnings == ["3 uncommitted changes will be lost (git worktree remove --force)."])
     }
 
@@ -109,10 +117,8 @@ import Testing
         #expect(model.icon == "checkmark.seal.fill")
         #expect(model.iconHint == "Finished: merged or the remote branch is deleted")
         #expect(model.iconTint == .purple)
-        #expect(model.statusTags == [
-            TagModel("2 changed", tint: .orange, systemImage: "pencil"),
-            TagModel("merged into dev", tint: .purple, systemImage: "arrow.triangle.merge")
-        ])
+        #expect(model.status == TagModel("2 changed", tint: .orange, systemImage: "pencil"))
+        #expect(model.attentionTags == [merged])
         #expect(model.defaultDeleteBranch)
     }
 
@@ -123,8 +129,70 @@ import Testing
         let model = row(worktree)
 
         #expect(model.icon == "checkmark.seal.fill")
-        #expect(model.statusTags == [clean, TagModel("remote branch deleted", tint: .purple, systemImage: "icloud.slash")])
+        #expect(model.status == clean)
+        #expect(model.attentionTags == [remoteDeleted])
         #expect(model.defaultDeleteBranch)
+    }
+
+    @Test func mergedWinsOverADeletedRemoteBranch() {
+        var worktree = WorktreeFixture.linked
+        worktree.isMerged = true
+        worktree.isUpstreamGone = true
+
+        let model = row(worktree)
+
+        #expect(model.attentionTags == [merged])
+    }
+
+    @Test func bootstrapAndMergedAreTheTwoAttentionTags() {
+        var worktree = WorktreeFixture.linked
+        worktree.needsBootstrap = true
+        worktree.isMerged = true
+        worktree.isUpstreamGone = true
+        worktree.isLocked = true
+
+        let model = row(worktree)
+
+        #expect(model.bootstrapTag == bootstrapTag)
+        #expect(model.attentionTags == [merged])
+        #expect(model.attentionTags.count + 1 <= WorktreeRowMapper.maxAttentionTags)
+        #expect(model.status == clean)
+    }
+
+    @Test func factsKeepTheirOrder() {
+        var worktree = WorktreeFixture.main
+        worktree.isLocked = true
+        worktree.ahead = 1
+
+        let model = WorktreeRowMapper.model(
+            for: worktree,
+            baseBranch: "origin/dev",
+            mainCheckoutPath: WorktreeFixture.mainPath,
+            derivedDataSize: 1_000,
+            isBusy: false,
+            isBootstrapping: false,
+            isBuildSource: true,
+            buildIsRunning: false,
+            git: .withBootstrap,
+            configActions: []
+        )
+
+        #expect(model.facts.map(\.text).prefix(4) == ["main", "build source", "locked", "↑1"])
+        #expect(model.facts.count == 5)
+    }
+
+    @Test func aDeletedRemoteBranchIsNotAlsoNotPushed() {
+        var gone = WorktreeFixture.linked
+        gone.upstream = nil
+        gone.isUpstreamGone = true
+        var mergedWorktree = WorktreeFixture.linked
+        mergedWorktree.upstream = nil
+        mergedWorktree.isMerged = true
+
+        #expect(row(gone).attentionTags == [remoteDeleted])
+        #expect(row(gone).facts.isEmpty)
+        #expect(row(mergedWorktree).attentionTags == [merged])
+        #expect(row(mergedWorktree).facts.isEmpty)
     }
 
     @Test func notPushedWorktree() {
@@ -134,9 +202,10 @@ import Testing
 
         let model = row(worktree)
 
-        #expect(model.statusTags == [
-            clean,
-            TagModel("not pushed", tint: .orange, systemImage: "icloud.slash"),
+        #expect(model.status == clean)
+        #expect(model.attentionTags.isEmpty)
+        #expect(model.facts == [
+            TagModel("not pushed", tint: .orange, systemImage: "icloud.slash", hint: "The branch has no upstream on the remote"),
             TagModel("↑2", hint: "Commits ahead / behind upstream")
         ])
         #expect(model.deleteWarnings == ["The branch was never pushed. Keep the branch to keep its commits."])
@@ -149,7 +218,7 @@ import Testing
 
         let model = row(worktree)
 
-        #expect(model.statusTags.last == TagModel("↑1 ↓4", hint: "Commits ahead / behind origin/feature/login"))
+        #expect(model.facts == [TagModel("↑1 ↓4", hint: "Commits ahead / behind origin/feature/login")])
     }
 
     @Test func missingWorktree() {
@@ -162,7 +231,8 @@ import Testing
         #expect(model.icon == "questionmark.folder")
         #expect(model.iconHint == "The folder is gone. Prune removes the entry.")
         #expect(model.iconTint == .red)
-        #expect(model.statusTags == [TagModel("folder missing", tint: .red, systemImage: "questionmark.folder")])
+        #expect(model.status == TagModel("folder missing", tint: .red, systemImage: "questionmark.folder"))
+        #expect(model.facts.isEmpty)
         #expect(model.canBuildAndRun == false)
         #expect(model.canOpen == false)
         #expect(model.canUseAsBuildSource == false)
@@ -178,7 +248,8 @@ import Testing
 
         #expect(model.title == "detached @ b2c3d4e")
         #expect(model.titleCopyValue == "b2c3d4e")
-        #expect(model.statusTags == [clean])
+        #expect(model.status == clean)
+        #expect(model.facts.isEmpty)
         #expect(model.deleteBranchLabel == nil)
     }
 
@@ -188,7 +259,7 @@ import Testing
 
         let model = row(worktree)
 
-        #expect(model.titleTags == [TagModel("locked", systemImage: "lock.fill", hint: "git worktree lock: protected from prune and remove")])
+        #expect(model.facts == [TagModel("locked", systemImage: "lock.fill", hint: "git worktree lock: protected from prune and remove")])
         #expect(model.deleteWarnings == ["The worktree is locked."])
     }
 
@@ -257,17 +328,17 @@ import Testing
         #expect(model.isBuildSource)
         #expect(model.isBusy)
         #expect(model.canBuildAndRun == false)
-        #expect(model.titleTags == [TagModel(
+        #expect(model.facts.count == 2)
+        #expect(model.facts.first == TagModel(
             "build source",
             tint: .blue,
             systemImage: "play.fill",
             hint: "Build & Run on the Simulators tab builds this checkout"
-        )])
-        #expect(model.statusTags.count == 2)
-        #expect(model.statusTags.last?.tint == .blue)
-        #expect(model.statusTags.last?.systemImage == "internaldrive")
-        #expect(model.statusTags.last?.hint == "DerivedData of this checkout")
-        #expect(model.statusTags.last?.text.isEmpty == false)
+        ))
+        #expect(model.facts.last?.tint == .secondary)
+        #expect(model.facts.last?.systemImage == "internaldrive")
+        #expect(model.facts.last?.hint == "DerivedData of this checkout")
+        #expect(model.facts.last?.text.isEmpty == false)
         #expect(model.derivedDataLabel.hasPrefix("Delete DerivedData ("))
         #expect(model.canDeleteDerivedData)
     }

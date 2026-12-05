@@ -9,7 +9,7 @@ enum NotificationListMapper {
         var sections: [NotificationSectionModel] = []
         for event in visible {
             let day = calendar.startOfDay(for: event.date)
-            let row = ActivityRowMapper.model(for: event, words: words)
+            let row = NotificationEventRowMapper.model(for: event, words: words)
             if sections.last?.id == day {
                 sections[sections.count - 1].rows.append(row)
             } else {

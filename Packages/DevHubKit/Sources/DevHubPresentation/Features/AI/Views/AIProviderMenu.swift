@@ -17,7 +17,7 @@ struct AIProviderMenu: View {
             }
         } label: {
             Label(title, systemImage: systemImage)
-                .font(.caption.weight(.medium))
+                .font(Typo.meta.weight(.medium))
                 .foregroundStyle(Color.accentColor)
         }
         .menuStyle(.borderlessButton)

@@ -49,7 +49,7 @@ import Testing
         #expect(sections[0].rows.map(\.isFavorite) == [true])
         #expect(sections[0].systemImage == "star.fill")
         #expect(sections[0].iconTint == .yellow)
-        #expect(sections[0].detail == "1 session")
+        #expect(sections[0].detail == "1")
         #expect(sections[1].rows.map(\.id) == ["a", "c"])
         #expect(sections[1].detail == nil)
     }

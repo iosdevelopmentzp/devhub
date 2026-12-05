@@ -10,60 +10,65 @@ struct AISessionsToolbar: View {
     let count: Int
 
     var body: some View {
-        ToolbarBar(controlSize: .regular) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    countText
-                    Spacer()
-                    TabSearchField()
-                    controls
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        countText
-                        Spacer()
-                        TabSearchField()
-                    }
-                    HStack(spacing: 8) {
-                        controls
-                        Spacer()
-                    }
-                }
+        ViewThatFits(in: .horizontal) {
+            ScreenToolbar {
+                filters
+                countText
+            } trailing: {
+                buttons
+                filter
+            }
+            ScreenToolbar {
+                countText
+            } trailing: {
+                filter
+            } actions: {
+                filters
+                Spacer(minLength: Space.s)
+                buttons
             }
         }
+        .contentColumn()
+        .background(Theme.base)
     }
 
     private var countText: some View {
         Text(CountText.invariant(count, "sessions"))
-            .font(.callout)
+            .font(Typo.meta)
             .foregroundStyle(.secondary)
+            .fixedSize()
+    }
+
+    private var filter: some View {
+        TabSearchField()
+            .toolbarFilterWidth()
     }
 
     @ViewBuilder
-    private var controls: some View {
+    private var filters: some View {
         @Bindable var sessions = sessions
+        SegmentedTabs(
+            selection: $sessions.providerFilter,
+            items: AISessionsStore.ProviderFilter.allCases.map { SegmentedTabItem(id: $0, title: AISessionsToolbar.title(for: $0)) },
+            style: .track
+        )
+        .fixedSize()
+        .hint("Show Copilot CLI sessions, Claude Code sessions or both")
+        SegmentedTabs(
+            selection: $sessions.scope,
+            items: AISessionsStore.Scope.allCases.map { SegmentedTabItem(id: $0, title: $0.rawValue) },
+            style: .track
+        )
+        .fixedSize()
+        .hint("This project: sessions started inside the selected project or its worktrees. All: every session.")
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
         if sessions.isLoading {
             ProgressView()
                 .controlSize(.mini)
         }
-        Picker("Provider", selection: $sessions.providerFilter) {
-            ForEach(AISessionsStore.ProviderFilter.allCases) { filter in
-                Text(AISessionsToolbar.title(for: filter)).tag(filter)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .hint("Show Copilot CLI sessions, Claude Code sessions or both")
-        Picker("Scope", selection: $sessions.scope) {
-            ForEach(AISessionsStore.Scope.allCases) { scope in
-                Text(scope.rawValue).tag(scope)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .hint("This project: sessions started inside the selected project or its worktrees. All: every session.")
         newSessionMenu
         IconButton(systemImage: "arrow.clockwise", help: "Read the sessions again") {
             Task { await sessions.refresh() }
