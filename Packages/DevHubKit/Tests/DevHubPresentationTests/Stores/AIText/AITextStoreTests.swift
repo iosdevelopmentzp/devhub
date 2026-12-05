@@ -108,6 +108,27 @@ import DevHubTestSupport
         #expect(harness.operations.latest(at: .newPullRequest)?.status == .succeeded)
     }
 
+    @Test func theFullContextOfThePlaceReachesTheCommand() async throws {
+        harness.spies.changes.patchResult = .success("+x")
+        harness.settings.values.setFullContext(.commitMessage, true)
+
+        store.writeCommitMessage(provider: .claude) { _ in }
+        try await waitUntil { store.running.isEmpty && harness.spies.aiText.calls.count == 1 }
+        store.explain(summary, description: "", files: [file], changedSinceReview: [], provider: .claude)
+        try await waitUntil { store.running.isEmpty && harness.spies.aiText.calls.count == 2 }
+
+        #expect(harness.spies.aiText.calls.map(\.command) == [AITextCommandPolicy.fullContextClaudeCommand, AITextCommandPolicy.defaultClaudeCommand])
+    }
+
+    @Test(arguments: [
+        (AITextTarget.commitMessage(path: "/tmp/app"), AITextPlace.commitMessage),
+        (AITextTarget.newRequest(branch: "main"), AITextPlace.newRequest),
+        (AITextTarget.explain(iid: 7), AITextPlace.explain),
+    ])
+    func everyTargetHasItsPlace(target: AITextTarget, place: AITextPlace) {
+        #expect(AITextStore.place(of: target) == place)
+    }
+
     @Test func theDefaultToolComesFromTheSettings() {
         harness.settings.values.aiTextProvider = .copilot
 

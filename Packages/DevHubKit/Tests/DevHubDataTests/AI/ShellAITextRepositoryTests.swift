@@ -25,6 +25,15 @@ import Testing
         }
     }
 
+    @Test func aRefusedFlagAddsTheUpdateHint() {
+        let lines = ["error: unknown option '--setting-sources'"]
+        let hint = AITextCommandPolicy.failureHint(tool: "claude", lines: lines) ?? ""
+
+        #expect(throws: AITextError.command("error: unknown option '--setting-sources'\n" + hint)) {
+            try ShellAITextRepository.answer(status: 1, lines: lines, tool: "claude")
+        }
+    }
+
     @Test func anEmptyAnswerIsAnError() {
         #expect(throws: AITextError.emptyAnswer) {
             try ShellAITextRepository.answer(status: 0, lines: ["", "  "], tool: "claude")

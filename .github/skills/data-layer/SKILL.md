@@ -361,3 +361,5 @@ A new executable that DevHub starts, or a new host it connects to itself, needs 
 analysis (`.claude/rules/dependencies.md`), a line in `Scripts/allowed-tools.txt` or `Scripts/allowed-hosts.txt`, and
 a row in `docs/DEPENDENCIES.md`. `Scripts/check-dependencies.sh` fails the build otherwise. `ShellRunner` sets
 `TelemetryOptOutPolicy.environment` for every child process; add the opt-out variable of a new tool there.
+It also removes the variables of a parent Claude Code session (`AIToolEnvironmentPolicy`: `CLAUDECODE`, `CLAUDE_PID`,
+`CLAUDE_CODE_*` except login and telemetry) from every child process (ADR 027).

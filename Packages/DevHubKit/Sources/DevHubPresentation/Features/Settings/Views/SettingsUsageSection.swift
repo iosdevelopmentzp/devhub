@@ -7,7 +7,7 @@ struct SettingsUsageSection: View {
 
     var body: some View {
         @Bindable var settings = settings
-        SettingsSection("AI usage", footer: nil) {
+        SettingsSection("AI usage", footer: AITextPlaceText.footer) {
             SettingsRow("Show usage for", detail: nil) {
                 Picker("Show usage for", selection: $settings.values.usageProviders) {
                     ForEach(UsageProviders.allCases, id: \.self) { providers in
@@ -31,7 +31,17 @@ struct SettingsUsageSection: View {
                 .fixedSize()
             }
             .hint("The tool for commit messages, new requests and Explain. DevHub runs it once with -p and reads its answer. The arrow next to each button picks the other tool for one run. ai.textCommands in .devhub/project.json changes the command.")
+            ForEach(AITextPlace.allCases, id: \.self) { place in
+                SettingsToggleRow(AITextPlaceText.fullContextTitle(for: place), detail: nil, isOn: fullContext(place))
+            }
         }
+    }
+
+    private func fullContext(_ place: AITextPlace) -> Binding<Bool> {
+        Binding(
+            get: { settings.values.usesFullContext(place) },
+            set: { settings.values.setFullContext(place, $0) }
+        )
     }
 }
 

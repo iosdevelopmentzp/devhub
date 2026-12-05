@@ -6,8 +6,48 @@ import Testing
     @Test func defaultsRunEachToolOnceWithTheirQuietFlags() {
         let commands = AITextCommandPolicy.commands(nil)
 
-        #expect(commands[.claude] == "claude -p \"$(cat {prompt})\" --output-format text")
+        #expect(commands[.claude] == "claude -p \"$(cat {prompt})\" --output-format text --setting-sources project,local --no-session-persistence")
         #expect(commands[.copilot] == "copilot -p \"$(cat {prompt})\" -s --no-ask-user --no-color --stream off")
+    }
+
+    @Test(arguments: [
+        (AITextPlace.commitMessage, false),
+        (AITextPlace.newRequest, false),
+        (AITextPlace.explain, false),
+    ])
+    func everyPlaceHasItsDefault(place: AITextPlace, fullContext: Bool) {
+        #expect(AITextCommandPolicy.usesFullContextByDefault(place) == fullContext)
+    }
+
+    @Test func everyPlaceIsPinned() {
+        #expect(AITextPlace.allCases == [.commitMessage, .newRequest, .explain])
+    }
+
+    @Test func theCleanRunKeepsTheDefault() {
+        #expect(AITextCommandPolicy.command(AITextCommandPolicy.defaultClaudeCommand, fullContext: false) == AITextCommandPolicy.defaultClaudeCommand)
+    }
+
+    @Test func fullContextRunsTheOldCommand() {
+        let command = AITextCommandPolicy.command(AITextCommandPolicy.defaultClaudeCommand, fullContext: true)
+
+        #expect(command == "claude -p \"$(cat {prompt})\" --output-format text")
+    }
+
+    @Test func aConfigCommandAndTheCopilotCommandStayAsTheyAre() {
+        let configured = "claude -p \"$(cat {prompt})\" --model sonnet"
+
+        for fullContext in [false, true] {
+            #expect(AITextCommandPolicy.command(configured, fullContext: fullContext) == configured)
+            #expect(AITextCommandPolicy.command(AITextCommandPolicy.defaultCopilotCommand, fullContext: fullContext) == AITextCommandPolicy.defaultCopilotCommand)
+        }
+    }
+
+    @Test func aRefusedFlagOfClaudeGetsAHint() {
+        let lines = ["error: unknown option '--setting-sources'"]
+
+        #expect(AITextCommandPolicy.failureHint(tool: "claude", lines: lines)?.contains("Update Claude Code") == true)
+        #expect(AITextCommandPolicy.failureHint(tool: "copilot", lines: lines) == nil)
+        #expect(AITextCommandPolicy.failureHint(tool: "claude", lines: ["Error: Access denied"]) == nil)
     }
 
     @Test func configWinsAndBlankValuesKeepTheDefault() {

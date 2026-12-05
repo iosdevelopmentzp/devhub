@@ -81,6 +81,7 @@ Rules of the notifications:
 | Show usage in the header | Shows the usage chip in the panel header ([AI](ai.md#usage-chip)) |
 | Show session usage in the menu bar | Shows the used percent of the first limit of the first chosen provider next to the menu bar icon |
 | Write with AI and Explain use | Claude Code (the default) or Copilot CLI: the tool of "Write with AI" in the commit box and the new request form, and of "Explain" in the request details. The arrow next to each button picks the other tool for one run. `ai.textCommands` in `project.json` changes the command ([Pull Requests](pull-requests.md#write-with-ai-and-explain)) |
+| Full context for Write with AI in the commit box, Full context for Write with AI in a new request, Full context for Explain | One switch per place, all off by default. Off: DevHub starts `claude` with `--setting-sources project,local --no-session-persistence`, so the `CLAUDE.md`, `AGENTS.md`, skills, rules, hooks and approved `.mcp.json` servers of the project load, and your global hooks, plugins, skills, MCP servers and claude.ai connectors do not. On: the run of that place loads your whole setup. A command from `ai.textCommands` and the Copilot CLI command are run as written. A session in a terminal always has the whole setup. The footer of the section says this. ADR 027 |
 
 ### Pull Requests
 
@@ -212,7 +213,7 @@ All keys live in the standard `UserDefaults` of the app.
 
 | Key | Value |
 |---|---|
-| `app.settings` | One JSON object (`AppSettings`): `showDockIcon` (false), `showUsageStrip` (true), `showUsageInMenuBar` (true), `usageProviders` (`all`, or `claude` or `copilot`), `showReviewCountInMenuBar` (true), `globalShortcut` (`optionCommandD`), `editor` (`Xcode`), `terminal` (`Terminal`), `ticketURLTemplate` (empty), `autoFetchMinutes` (0), `notifyWhenPanelClosed` (true), `remembersReviews` (true), `aiTextProvider` (`claude`), `scriptsFolder` (`~/.devhub/scripts`, not shown in Settings), `diffFontSize` (11), `diffSyntaxColors` (true) |
+| `app.settings` | One JSON object (`AppSettings`): `showDockIcon` (false), `showUsageStrip` (true), `showUsageInMenuBar` (true), `usageProviders` (`all`, or `claude` or `copilot`), `showReviewCountInMenuBar` (true), `globalShortcut` (`optionCommandD`), `editor` (`Xcode`), `terminal` (`Terminal`), `ticketURLTemplate` (empty), `autoFetchMinutes` (0), `notifyWhenPanelClosed` (true), `remembersReviews` (true), `aiTextProvider` (`claude`), `aiTextFullContext` (an object with the places you changed: `commitMessage`, `newRequest`, `explain`; empty by default), `scriptsFolder` (`~/.devhub/scripts`, not shown in Settings), `diffFontSize` (11), `diffSyntaxColors` (true) |
 | `app.projects` | The project list: id, name, path, scheme, bundle ID |
 | `app.selectedProject` | The id of the selected project |
 

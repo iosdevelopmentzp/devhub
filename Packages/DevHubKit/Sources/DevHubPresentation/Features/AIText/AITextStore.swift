@@ -113,6 +113,17 @@ final class AITextStore {
         explanations[id] = nil
     }
 
+    static func place(of target: AITextTarget) -> AITextPlace {
+        switch target {
+        case .commitMessage:
+            .commitMessage
+        case .newRequest:
+            .newRequest
+        case .explain:
+            .explain
+        }
+    }
+
     private func run(
         _ target: AITextTarget,
         title: String,
@@ -137,7 +148,10 @@ final class AITextStore {
         done: @escaping ([String]) -> Void
     ) {
         guard running.contains(target) == false else { return }
-        let command = checkout.gitSettings.pullRequests.aiTextCommands[provider] ?? ""
+        let command = AITextCommandPolicy.command(
+            checkout.gitSettings.pullRequests.aiTextCommands[provider] ?? "",
+            fullContext: settings.values.usesFullContext(Self.place(of: target))
+        )
         let tool = AISessionRowMapper.toolTitle(for: provider)
         let fullTitle = "\(title) with \(tool)"
         let id = operations.start(fullTitle, at: origin, retry: nil, stop: { [weak self] in

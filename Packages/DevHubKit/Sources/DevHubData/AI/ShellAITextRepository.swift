@@ -32,7 +32,9 @@ struct ShellAITextRepository: AITextRepository {
                 throw AITextError.notInstalled(tool)
             }
             let tail = lines.filter { $0.trimmingCharacters(in: .whitespaces).isEmpty == false }.suffix(errorLineLimit)
-            throw AITextError.command(tail.isEmpty ? "\(tool) exited with code \(status)." : tail.joined(separator: "\n"))
+            let reason = tail.isEmpty ? "\(tool) exited with code \(status)." : tail.joined(separator: "\n")
+            let hint = AITextCommandPolicy.failureHint(tool: tool, lines: Array(tail))
+            throw AITextError.command([reason, hint].compactMap { $0 }.joined(separator: "\n"))
         }
         let text = AITextAnswerParser.clean(lines.joined(separator: "\n"))
         guard text.isEmpty == false else { throw AITextError.emptyAnswer }

@@ -26,6 +26,33 @@ import Testing
         #expect(settings.mutedNotifications.isEmpty)
         #expect(settings.notificationEmoji)
         #expect(settings.diffFontSize == DiffFontSizePolicy.standard)
+        #expect(settings.aiTextFullContext.isEmpty)
+        for place in AITextPlace.allCases {
+            #expect(settings.usesFullContext(place) == AITextCommandPolicy.usesFullContextByDefault(place))
+        }
+    }
+
+    @Test func theFullContextChoiceIsKeptPerPlace() throws {
+        let data = Data(#"{"aiTextFullContext":{"explain":true,"commitMessage":false,"unknown":true}}"#.utf8)
+
+        var settings = try JSONDecoder().decode(AppSettings.self, from: data)
+
+        #expect(settings.aiTextFullContext == [.explain: true, .commitMessage: false])
+        #expect(settings.usesFullContext(.explain))
+        #expect(settings.usesFullContext(.commitMessage) == false)
+        #expect(settings.usesFullContext(.newRequest) == AITextCommandPolicy.usesFullContextByDefault(.newRequest))
+
+        settings.setFullContext(.newRequest, true)
+
+        #expect(settings.usesFullContext(.newRequest))
+        #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)) == settings)
+    }
+
+    @Test func aBrokenFullContextValueFallsBackToTheDefaults() throws {
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"aiTextFullContext":["explain"],"editor":"Cursor"}"#.utf8))
+
+        #expect(settings.aiTextFullContext.isEmpty)
+        #expect(settings.editor == "Cursor")
     }
 
     @Test func aSavedDiffFontSizeIsKeptInsideTheRange() throws {

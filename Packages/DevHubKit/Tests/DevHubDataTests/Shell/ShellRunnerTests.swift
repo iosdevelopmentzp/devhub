@@ -33,6 +33,19 @@ import Testing
         #expect(ShellRunner.environment(for: "gh", base: base, extra: ["DO_NOT_TRACK": "0"], developerDir: nil)["DO_NOT_TRACK"] == "0")
     }
 
+    @Test func aChildClaudeDoesNotInheritTheParentSession() {
+        let session = ["CLAUDECODE": "1", "CLAUDE_PID": "4242", "CLAUDE_CODE_SESSION_ID": "abc", "ANTHROPIC_API_KEY": "key"]
+
+        let environment = ShellRunner.environment(for: "claude", base: base.merging(session) { $1 }, extra: [:], developerDir: nil)
+
+        #expect(environment["CLAUDECODE"] == nil)
+        #expect(environment["CLAUDE_PID"] == nil)
+        #expect(environment["CLAUDE_CODE_SESSION_ID"] == nil)
+        #expect(environment["ANTHROPIC_API_KEY"] == "key")
+        #expect(environment["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1")
+        #expect(environment["HOME"] == "/Users/alex")
+    }
+
     @Test func theExtraEnvironmentWins() {
         let environment = ShellRunner.environment(for: "xcrun", base: base, extra: ["DEVELOPER_DIR": "/Other"], developerDir: developerDir)
 

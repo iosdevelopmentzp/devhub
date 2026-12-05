@@ -10,6 +10,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
     package var reviewReminderHours = 4
     package var remembersReviews = true
     package var aiTextProvider = AIProvider.claude
+    package var aiTextFullContext: [AITextPlace: Bool] = [:]
     package var globalShortcut = GlobalShortcut.optionCommandD
     package var scriptsFolder = "~/.devhub/scripts"
     package var editor = "Xcode"
@@ -33,6 +34,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
         reviewReminderHours: Int = 4,
         remembersReviews: Bool = true,
         aiTextProvider: AIProvider = AIProvider.claude,
+        aiTextFullContext: [AITextPlace: Bool] = [:],
         globalShortcut: GlobalShortcut = GlobalShortcut.optionCommandD,
         scriptsFolder: String = "~/.devhub/scripts",
         editor: String = "Xcode",
@@ -55,6 +57,7 @@ package struct AppSettings: Hashable, Codable, Sendable {
         self.reviewReminderHours = reviewReminderHours
         self.remembersReviews = remembersReviews
         self.aiTextProvider = aiTextProvider
+        self.aiTextFullContext = aiTextFullContext
         self.globalShortcut = globalShortcut
         self.scriptsFolder = scriptsFolder
         self.editor = editor
@@ -84,6 +87,7 @@ extension AppSettings {
             reviewReminderHours: try container.decodeIfPresent(Int.self, forKey: .reviewReminderHours) ?? defaults.reviewReminderHours,
             remembersReviews: try container.decodeIfPresent(Bool.self, forKey: .remembersReviews) ?? defaults.remembersReviews,
             aiTextProvider: (try? container.decodeIfPresent(AIProvider.self, forKey: .aiTextProvider)) ?? defaults.aiTextProvider,
+            aiTextFullContext: Self.fullContext((try? container.decodeIfPresent([String: Bool].self, forKey: .aiTextFullContext)) ?? nil) ?? defaults.aiTextFullContext,
             globalShortcut: try container.decodeIfPresent(GlobalShortcut.self, forKey: .globalShortcut) ?? defaults.globalShortcut,
             scriptsFolder: try container.decodeIfPresent(String.self, forKey: .scriptsFolder) ?? defaults.scriptsFolder,
             editor: try container.decodeIfPresent(String.self, forKey: .editor) ?? defaults.editor,
@@ -98,9 +102,22 @@ extension AppSettings {
             diffSyntaxColors: try container.decodeIfPresent(Bool.self, forKey: .diffSyntaxColors) ?? defaults.diffSyntaxColors
         )
     }
+
+    private static func fullContext(_ saved: [String: Bool]?) -> [AITextPlace: Bool]? {
+        guard let saved else { return nil }
+        return Dictionary(uniqueKeysWithValues: saved.compactMap { key, value in AITextPlace(rawValue: key).map { ($0, value) } })
+    }
 }
 
 extension AppSettings {
+    package func usesFullContext(_ place: AITextPlace) -> Bool {
+        aiTextFullContext[place] ?? AITextCommandPolicy.usesFullContextByDefault(place)
+    }
+
+    package mutating func setFullContext(_ place: AITextPlace, _ enabled: Bool) {
+        aiTextFullContext[place] = enabled
+    }
+
     package func notifies(_ kind: NotificationKind) -> Bool {
         mutedNotifications.contains(kind) == false
     }
