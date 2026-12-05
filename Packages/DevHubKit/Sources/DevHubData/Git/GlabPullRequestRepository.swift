@@ -282,6 +282,10 @@ struct GlabPullRequestRepository: CodeHostRepository {
 
     static let tokenEndpoint = "personal_access_tokens/self"
 
+    func accountEmails(repository: CodeHost) async throws -> [String] {
+        try GlabAccountEmailsParser.emails(from: await client.rest("user", host: GlabClient.host(of: repository)))
+    }
+
     func setSubscribed(_ subscribed: Bool, requests: [PullRequestSummary], repository: CodeHost) async throws {
         let host = try GlabClient.host(of: repository)
         for request in requests {

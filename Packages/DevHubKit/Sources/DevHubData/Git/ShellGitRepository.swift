@@ -86,6 +86,23 @@ struct ShellGitRepository: GitRepository {
         return output.split(separator: "\n").map(String.init)
     }
 
+    func userEmail(in path: String) async -> String? {
+        guard let output = try? await git.run(["config", "user.email"], in: path) else { return nil }
+        let email = output.trimmed
+        return email.isEmpty ? nil : email
+    }
+
+    @concurrent
+    func branchAuthors(tips: [String], base: String, in path: String) async throws -> [String: [BranchAuthorCommit]] {
+        var authors: [String: [BranchAuthorCommit]] = [:]
+        for tip in Set(tips) {
+            try Task.checkCancellation()
+            let output = try await git.run(["log", "--format=%ae%x09%P", tip, "^\(base)", "--"], in: path)
+            authors[tip] = BranchAuthorsParser.parse(output)
+        }
+        return authors
+    }
+
     func pullRequestTemplate(in path: String, file: String) async -> String? {
         let full = ((path as NSString).expandingTildeInPath as NSString).appendingPathComponent(file)
         return try? String(contentsOfFile: full, encoding: .utf8)
@@ -106,7 +123,7 @@ struct ShellGitRepository: GitRepository {
     // MARK: Branches
 
     private func localBranches(in path: String, main: String, base: String, remote: String) async throws -> [GitBranch] {
-        let format = ["%(refname:short)", "%(upstream:short)", "%(upstream:track,nobracket)", "%(committerdate:unix)", "%(worktreepath)", "%(authorname)", "%(contents:subject)"].joined(separator: Self.field)
+        let format = ["%(refname:short)", "%(upstream:short)", "%(upstream:track,nobracket)", "%(committerdate:unix)", "%(worktreepath)", "%(authorname)", "%(objectname)", "%(authoremail)", "%(contents:subject)"].joined(separator: Self.field)
         async let refs = git.run(["for-each-ref", "refs/heads", "--format=\(format)"], in: path)
         async let merged = mergedBranches.branches(mergedInto: base, in: path)
         async let visits = visitTimes(in: main)
@@ -128,7 +145,7 @@ struct ShellGitRepository: GitRepository {
     }
 
     private func remoteBranches(in path: String, remote: String) async throws -> [RemoteBranch] {
-        let format = ["%(refname:short)", "%(committerdate:unix)", "%(authorname)", "%(contents:subject)"].joined(separator: Self.field)
+        let format = ["%(refname:short)", "%(committerdate:unix)", "%(authorname)", "%(objectname)", "%(authoremail)", "%(contents:subject)"].joined(separator: Self.field)
         let output = try await git.run(["for-each-ref", "refs/remotes/\(remote)", "--sort=-committerdate", "--format=\(format)"], in: path)
         return RemoteBranchParser.parse(output, remote: remote)
     }

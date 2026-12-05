@@ -8,6 +8,8 @@ package final class SpyGitRepository: GitRepository, @unchecked Sendable {
         case webURL(checkoutPath: String)
         case commitSubjects(base: String, head: String, path: String)
         case pullRequestTemplate(path: String)
+        case userEmail(path: String)
+        case branchAuthors(tips: [String], base: String, path: String)
     }
 
     private static let emptyState = GitRepositoryState(
@@ -42,6 +44,8 @@ package final class SpyGitRepository: GitRepository, @unchecked Sendable {
     private var _webURLResult: URL? = nil
     private var _subjectsResult: [String] = []
     private var _templateResult: String? = nil
+    private var _userEmailResult: String? = nil
+    private var _branchAuthorsResult: Result<[String: [BranchAuthorCommit]], any Error> = .success([:])
 
     package init() {}
 
@@ -72,6 +76,24 @@ package final class SpyGitRepository: GitRepository, @unchecked Sendable {
     package var templateResult: String? {
         get { lock.withLock { _templateResult } }
         set { lock.withLock { _templateResult = newValue } }
+    }
+
+    package var userEmailResult: String? {
+        get { lock.withLock { _userEmailResult } }
+        set { lock.withLock { _userEmailResult = newValue } }
+    }
+
+    package var branchAuthorsResult: Result<[String: [BranchAuthorCommit]], any Error> {
+        get { lock.withLock { _branchAuthorsResult } }
+        set { lock.withLock { _branchAuthorsResult = newValue } }
+    }
+
+    package func userEmail(in path: String) async -> String? {
+        record(.userEmail(path: path)) { _userEmailResult }
+    }
+
+    package func branchAuthors(tips: [String], base: String, in path: String) async throws -> [String: [BranchAuthorCommit]] {
+        try record(.branchAuthors(tips: tips, base: base, path: path)) { try _branchAuthorsResult.get() }
     }
 
     package func commitSubjects(from base: String, to head: String, in path: String) async throws -> [String] {

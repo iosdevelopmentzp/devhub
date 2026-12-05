@@ -12,10 +12,10 @@ struct ChangesSection: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CommitBox()
-            Divider()
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            CommitBox()
         }
         .task(id: "\(git.checkoutPath)#\(openCount)") {
             await changes.refresh()
@@ -40,7 +40,7 @@ struct ChangesSection: View {
                         groupView(group)
                     }
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, Space.s)
             }
         }
     }

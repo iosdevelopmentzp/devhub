@@ -33,4 +33,5 @@ package protocol CodeHostRepository: Sendable {
     func setSubscribed(_ subscribed: Bool, requests: [PullRequestSummary], repository: CodeHost) async throws
     func retryJob(jobID: String, repository: CodeHost) async throws
     func access(repository: CodeHost) async throws -> CodeHostAccess
+    func accountEmails(repository: CodeHost) async throws -> [String]
 }

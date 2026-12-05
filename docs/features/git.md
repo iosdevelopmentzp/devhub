@@ -11,32 +11,43 @@ In the commands below, `<remote>` is `git.remote` (default `origin`), `<base>` i
 ### Header
 
 1. **Checkout.** The tab has no checkout badge of its own. The context chip in the header shows the active checkout (a grey house for the main checkout, an orange stack for a worktree), and its menu changes it. The actions of the tab run in that checkout. A change of the active checkout reads the repository again.
-2. **Last fetch time** ("fetched 5 min ago"), or the title of the running command. A refresh button reads the repository again.
-3. **Branch line.** The branch name (click to copy), the short hash (click to copy) and tags:
-   - ticket chip (when the branch name matches the ticket pattern);
-   - `clean` or `N changed`;
-   - the upstream branch;
-   - `↑N to push`, `↓N to pull`, or `not pushed` when the branch has no upstream;
-   - `N behind <base>` and `N ahead of <base>`;
-   - `N stashed` (click to show the Stash section).
-4. **Request line.** Shown when the remote has a web URL and HEAD is on a branch. It shows the pull request (GitHub) or merge request (GitLab) of the branch: `#12 open` or `!12 open`, draft, merged or closed, conflicts, merge status, approvals, open threads and the checks or pipeline of the branch. When `gh` or `glab` is not logged in, it shows the login command and a Terminal button. The line comes from the branch status (see Reads), so it is ready when the tab opens.
-4a. **CircleCI line.** Shown when the project uses CircleCI (`ci.kind` or `.circleci/config.yml`). It shows the latest CircleCI run of the current branch (`circleci run list --branch <branch> --limit 1 --json`, then `circleci workflow list <run> --json`): one tag per workflow with its state, a re-run button on a failed or cancelled workflow (`circleci workflow rerun --from-failed`), a stop button on a running one (`circleci workflow cancel`), the commit subject and the age of the run, a globe that opens the pipelines of the branch in CircleCI (when the request line gave the pipeline link, which carries the web base), and a refresh button. The line is read at app start and when the window becomes active (for the branch of the checkout of this tab), again after 90 seconds, after a CI action here or in a request, and on a branch change. The same store reads the base branch every 5 minutes: when its latest run turns failed, Recent gets "CI of dev failed: <workflows>", a notification of the kind "CI of the base branch" opens this tab, and the Today card shows the line while the run stays failed. A tool that is not installed or not logged in shows the error in the line and stops the base watch until the project changes.
-5. **Operation banner.** Shown during a rebase, merge or cherry-pick: "Rebase in progress…" with Terminal, Continue (rebase only) and Abort.
-6. **Action bar** (see Actions), then the results of `git.pills` config actions.
+2. **Row 1.** The last fetch time ("fetched 5 min ago"), or the title of the running command, and a refresh button that reads the repository again.
+3. **Row 2.** The branch name (15 pt, click to copy) and the short hash (monospaced, click to copy).
+4. **Row 3: the branch path** (`BranchPathView`, style full, at most 880 pt wide): Changes → Push → request → checks → Review → Merge. The numbers come from the branch status (see Reads), so they are the same as on Home and in the header chip. A click on a step opens one details line under the chain; a second click or × closes it. What the line offers is a rule (`GitStepDetailMapper`):
+   - Changes: "N changed files" with Show Changes (opens the Changes section) and Stash… (only with changes and no operation in progress).
+   - Push: the distance to the upstream ("1 commit to push to origin/…", "Not pushed yet…") with Push (disabled when nothing is to push) and Pull (disabled when nothing is to pull or there is no upstream).
+   - The request, Review and Merge steps: the request line. It shows the pull request (GitHub) or merge request (GitLab) of the branch: `#12 open` or `!12 open`, draft, merged or closed, conflicts, merge status, approvals, open threads and the checks or pipeline of the branch, with buttons to open the request, copy the link with the title and ask the host again. When `gh` or `glab` is not logged in, it shows the login command and a Terminal button.
+   - The checks step: the CircleCI line when the project uses CircleCI (`ci.kind` or `.circleci/config.yml`), else the request line, which has the pipeline. The CircleCI line shows the latest CircleCI run of the current branch (`circleci run list --branch <branch> --limit 1 --json`, then `circleci workflow list <run> --json`): one tag per workflow with its state, a re-run button on a failed or cancelled workflow (`circleci workflow rerun --from-failed`), a stop button on a running one (`circleci workflow cancel`), the commit subject and the age of the run, a globe that opens the pipelines of the branch in CircleCI, and a refresh button.
+   - Without a GitHub or GitLab remote, or on a detached HEAD, the request steps explain that in the line.
+
+   The request and the CircleCI run are read when the tab shows the header, whether a line is open or not. The CircleCI run is read again after 90 seconds, after a CI action here or in a request, and on a branch change. The same store reads the base branch every 5 minutes: when its latest run turns failed, Recent gets "CI of dev failed: <workflows>", a notification of the kind "CI of the base branch" opens this tab, and the Today card shows the line while the run stays failed. A tool that is not installed or not logged in shows the error in the line and stops the base watch until the project changes.
+5. **Row 4: one grey facts line.** The ticket (when the branch name matches the ticket pattern; a click opens it or copies the key), the upstream branch (click to copy), the distance to the base branch ("12 behind · 4 ahead of origin/dev", "even with origin/dev") and "N stashed" (a click shows the Stash section). "Changed", "to push", "to pull" and "not pushed" are steps of the path, not facts.
+6. **Operation banner.** Shown during a rebase, merge or cherry-pick: "Rebase in progress…" with Terminal, Continue (rebase only) and Abort. When the operation stopped on files with conflicts, the banner also has the AI launch button "Resolve conflicts" (ADR 025, touchpoint `conflicts`): it sends the operation, the branch, the base branch and the list of files with conflicts. No button when no file has conflicts. The header reads the changes of the checkout while an operation is in progress, to know the files.
+7. **Action row** (see Actions), then the results of `git.pills` config actions.
 
 ### Sections
 
-A segmented control selects one section. The choice is saved.
+The sections are underline tabs with counts (`GitSectionBar`): Local, Remote, History, Reflog, Changes, Hidden, and Stash when the stash is not empty. A row that does not fit scrolls sideways. The choice is saved. Under the tabs one toolbar row holds, on the left, the scope of the section ("This branch / All" in History, "All / Mine" in Local and Remote) or a short hint, and on the right the filter field.
 
 | Section | What it lists |
 |---|---|
-| Local N | Local branches in up to four groups: "Pinned" (your pinned branches, at the top), "Checked out" (current branch first, then branches in other worktrees), "Active", "Merged · safe to delete" (merged into the base branch, or the remote branch was deleted). The merged group is collapsed by default. Each row shows tags (`current`, `main checkout`, `worktree`, `N changed there`, `remote deleted`, `local only`, `merged`, `↑N`, `↓N`), the open request, the ticket chip, "visited … · committed … by …", the last commit subject, your labels as coloured tags and your note. The header search also finds a branch by its labels and note |
-| Remote N | Branches of `<remote>`, newest commit first. Tag `local` when a local copy exists, the open request, the ticket chip, the date, the author and the subject |
-| History | Scope "All": the last 150 commits of HEAD. Scope "This branch": the commits in `<base>..HEAD`. Each row shows the hash, the refs (HEAD, branches, tags), the subject, the author, the date and the tags `merge` and `not pushed` |
-| Reflog | The last 200 moves of HEAD |
-| Changes N | The commit box, then the files in groups: Conflicts, Staged, Changes, New files |
+| Local N | Local branches in up to four groups: "Pinned" (your pinned branches, at the top), "Checked out" (current branch first, then branches in other worktrees), "Active", "Merged · safe to delete" (merged into the base branch, or the remote branch was deleted). The merged group is collapsed by default. A row has three lines: the name with one status badge (`current`, `merged` or `remote deleted`); a grey facts line (`main checkout`, `worktree`, `N changed there`, `remote deleted` when the status is `merged`, `local only`, `↑N`, `↓N`, your labels, the open request with its pipeline, approval and threads, the ticket); "visited … · committed … by …" and the last commit subject. Your note is under it. The header search also finds a branch by its labels and note |
+| Remote N | Branches of `<remote>`, newest commit first. The name; a facts line with `local` when a local copy exists, the open request and the ticket; the date, the author and the subject |
+| History | Scope "All": the last 150 commits of HEAD. Scope "This branch": the commits in `<base>..HEAD`. Each row shows the hash, the refs (HEAD, branches, tags) as grey text, the subject, the status badge `not pushed`, the fact `merge`, the author and the date |
+| Reflog | The last 200 moves of HEAD. The action (`checkout`, `commit`, `reset`, …) is the status badge |
+| Changes N | The files in groups (Conflicts, Staged, Changes, New files), and under them the commit box, fixed at the bottom of the tab |
 | Hidden N | Tracked files whose changes git does not show: the `skip-worktree` or `assume-unchanged` flag of `git update-index`. See "Hidden files" below |
 | Stash N | Only when the stash is not empty. Each entry shows the message, `stash@{n}`, the branch and the date. A click lists the files of the stash, untracked ones with `?`; a click on a file shows its diff |
+
+#### Mine
+
+Local and Remote have the view "Mine" next to "All" (owner request, decision 117 in `docs/STATUS.md`). It lists only your branches, as one list without groups, newest change first. A menu next to it sorts by Last Change (the date of the last commit, the default), Last Visit (Local only) or Name.
+
+- A branch is yours when every commit after its merge base with the base branch has one of your author emails. Merge commits do not count. A branch without own commits (equal to the base branch) is not yours. The rule is `BranchOwnershipPolicy`.
+- Your emails: `git config user.email` of the checkout, the emails of your code host account (GitHub: the public email and the two no-reply addresses `<id>+<login>@users.noreply.github.com` and `<login>@users.noreply.github.com`, from `gh api user`; GitLab: `email`, `commit_email` and `public_email` from `glab api user`), and `git.authorEmails`. The hover hint of "Mine" lists them. A failed host read is a red line in Recent; the other emails still count.
+- First pass: the author email of the tip of each branch, from the same `git for-each-ref` that lists the branches. A branch whose tip is by someone else is hidden at once. The other branches are checked in one batch off the main actor (`git log --format=%ae%x09%P <tip> ^<base>` per branch), and each answer is kept until the tip of the branch or the base moves. A branch whose check is not done yet shows with a small spinner, not hidden and not shown as yours.
+- When no email is known, the list says so and names the places to set one.
+- The choice of All or Mine is saved per project.
 
 A click on a commit or a reflog row lists its files. A click on a file shows its diff. A click on a changed file shows its diff. Inside a changed pair of lines the words that differ get a stronger background. A `.swift` file shows its code in the colours of Xcode (ADR 019; Settings → General turns it off). A diff shows at most 4,000 lines.
 
@@ -46,21 +57,23 @@ The search field in the toolbar filters the rows of the current section: branch 
 
 An action below shows an operation card in the tray at the bottom of the tab: the steps with their state and time while it runs, and after a failure the failed step, the lines that explain it, Retry, Copy Error and Full Output. See [Operations](output.md#operations).
 
-### Header action bar
+### Header action row
 
-| Action | What it does | Command |
-|---|---|---|
-| Fetch | Downloads new commits and branches | `git fetch --prune <remote>` |
-| Pull | Fast-forwards the current branch. Disabled without an upstream | `git pull --ff-only` |
-| Push | Sends the commits. Without an upstream it publishes the branch | `git push` or `git push -u <remote> <branch>` |
-| Force Push… | Asks first (inline confirmation) | `git push --force-with-lease -u <remote> <branch>` |
-| Rebase on `<baseName>`… | Asks first. Fetches the base, then rebases with autostash | `git fetch <remote> <baseName>`, then `git rebase --autostash <base>` |
-| Update `<baseName>` | Fast-forwards the local base branch without a switch (see "Update" below). When there is no local base branch, it creates it | `git fetch <remote> <baseName>:<baseName>` |
-| Stash… | Shown when there are changes. Asks for an optional message | `git stash push --include-untracked [-m <message>]` |
-| Pop Stash | Shown when there are no changes and the stash is not empty | `git stash pop` |
-| Terminal (icon) | Opens the terminal app from Settings in the checkout | `open -a <terminal> <path>` |
-| New request (icon) | Opens the new request form under the header (see the Pull Requests page) | — |
-| Open on web (icon) | Opens the branch page | GitHub `<web>/tree/<branch>`, GitLab `<web>/-/tree/<branch>` |
+Fetch, Pull, Push and Rebase always have a label. The rest is in "More ▾". The `git.pills` buttons stay in the row; when the row is too narrow they go to a second row and fold into icons. The icons Terminal, new request and open on web stay on the right.
+
+| Action | Where | What it does | Command |
+|---|---|---|---|
+| Fetch | row | Downloads new commits and branches | `git fetch --prune <remote>` |
+| Pull | row | Fast-forwards the current branch. Disabled without an upstream | `git pull --ff-only` |
+| Push | row | Sends the commits. Without an upstream it publishes the branch | `git push` or `git push -u <remote> <branch>` |
+| Rebase on `<baseName>`… | row | Asks first. Fetches the base, then rebases with autostash | `git fetch <remote> <baseName>`, then `git rebase --autostash <base>` |
+| Force Push… | More | Asks first (inline confirmation) | `git push --force-with-lease -u <remote> <branch>` |
+| Update `<baseName>` | More | Fast-forwards the local base branch without a switch (see "Update" below). When there is no local base branch, it creates it | `git fetch <remote> <baseName>:<baseName>` |
+| Stash… | More | Shown when there are changes. Asks for an optional message | `git stash push --include-untracked [-m <message>]` |
+| Pop Stash | More | Shown when there are no changes and the stash is not empty | `git stash pop` |
+| Terminal (icon) | right | Opens the terminal app from Settings in the checkout | `open -a <terminal> <path>` |
+| New request (icon) | right | Opens the new request form under the header (see the Pull Requests page) | — |
+| Open on web (icon) | right | Opens the branch page | GitHub `<web>/tree/<branch>`, GitLab `<web>/-/tree/<branch>` |
 
 Operation banner:
 
@@ -171,7 +184,8 @@ Each refresh reads the checkout with these commands:
 
 - `git status --porcelain=v2 --branch`
 - `git rev-list --left-right --count HEAD...<base>`
-- `git for-each-ref refs/heads …` and `git for-each-ref refs/remotes/<remote> --sort=-committerdate …`
+- `git for-each-ref refs/heads …` and `git for-each-ref refs/remotes/<remote> --sort=-committerdate …`, with the tip hash and the author email of each branch for "Mine"
+- for "Mine" only: `git config user.email`, then `git log --format=%ae%x09%P <tip> ^<base>` for each branch whose tip is yours and that has no kept answer
 - `git branch --merged <base> --format=%(refname:short)`
 - `git reflog show --format=%gs%x09%ct -n 3000 HEAD` (the "visited" times)
 - `git log -n 150 --decorate=full …` and `git rev-list -n 150 HEAD --not --remotes=<remote>`
@@ -197,7 +211,7 @@ One store, `BranchStatusStore`, holds the status of a branch for every screen: t
 - The store keeps the answers of at most three branches. "Not read yet" and "none" are different states: a branch with no answer and no row in the open request list is unknown, not "no request".
 - The checks of a branch come from the pipeline of its open request, else the pipeline of the branch from the answer, else its latest CircleCI run.
 - `WorktreeRepository.status(of:settings:)` reads one checkout with two commands: `git status --porcelain=v2 --branch` and `git rev-list --left-right --count HEAD...<base>` (without `git.baseBranch`: `<remote>/HEAD`, else `<remote>/main`). Later phases use it when `HEAD` changes.
-- `BranchPathView` shows the status as a step diagram in three styles: full (Changes, Push, request, checks, Review, Merge), compact (Local, Remote, request, CI) and marks. One state has one colour and one word in all three styles; a step that is not read yet is grey with "…". The header chip shows the marks of the active checkout. A click on a step goes through one route (`AppActions.openBranchStep`): Changes opens the Changes section, Push the Git tab, the request, checks, review and merge steps the request (the list when the branch has none).
+- `BranchPathView` shows the status as a step diagram in three styles: full (Changes, Push, request, checks, Review, Merge), compact (Local, Remote, request, CI) and marks. One state has one colour and one word in all three styles; a step that is not read yet is grey with "…". The header chip shows the marks of the active checkout. Outside the Git tab a click on a step goes through one route (`AppActions.openBranchStep`): Changes opens the Changes section, Push the Git tab, the request, checks, review and merge steps the request (the list when the branch has none). In the Git header a click opens the details line of the step instead.
 - The Git tab has a dot when the active checkout has local changes. It comes from the checkout list, so it shows before the tab was opened.
 
 ## Config
@@ -207,6 +221,7 @@ One store, `BranchStatusStore`, holds the status of a branch for every screen: t
 | `git.remote` | The remote of fetch, push, the remote branch list, the web links and the base branch | [`project.json`](../extensions.md#2-projectjson) |
 | `git.baseBranch` | The base branch. Default `<remote>/HEAD`, else `<remote>/main` | [`project.json`](../extensions.md#2-projectjson) |
 | `git.protectedBranches` | Branches that "Delete all…" never deletes | [`project.json`](../extensions.md#2-projectjson) |
+| `git.authorEmails` | More author emails that count as yours in "Mine" | [`project.json`](../extensions.md#2-projectjson) |
 | `git.commitPrefix.pattern`, `git.commitPrefix.format` | The ticket chip and the start of the commit message | [`project.json`](../extensions.md#2-projectjson) |
 | `git.ticketURL` | The link of the ticket chip. Without a link the chip copies the key | [`project.json`](../extensions.md#2-projectjson) |
 | `git.host.kind`, `git.host.name` | Which tool (`gh` or `glab`) reads the request line. `git.host.kind` also chooses the GitHub or GitLab path of the branch, commit and new request links | [`project.json`](../extensions.md#2-projectjson) |
@@ -223,6 +238,7 @@ One store, `BranchStatusStore`, holds the status of a branch for every screen: t
 | `git.mergedCollapsed` | Whether the merged group is collapsed | collapsed |
 | `git.branchMarks.<project id>` | Pins, labels and notes of local branches, per project. Nothing goes to git or the code host | — |
 | `git.historyScope` | "This branch" or "All" in History | All |
+| `git.branchScope.<project id>` | "All" or "Mine" in Local and Remote, per project | All |
 | `app.settings` | `autoFetchMinutes`, `ticketURLTemplate` (the fallback ticket link), `editor`, `terminal` | — |
 
 The active checkout is saved for each project (`context.checkout.<project id>`, see `docs/features/home.md`) and comes back after a restart.
@@ -235,3 +251,5 @@ The active checkout is saved for each project (`context.checkout.<project id>`, 
 - Commit & Push after Amend runs a normal push. When the old commit is already on the remote, the push fails and you need Force Push.
 - There is no merge, cherry-pick, tag or blame action.
 - The context menus of rows were checked by tests only: a headless snapshot does not open a menu (`docs/STATUS.md`).
+- "Mine" knows only the emails above. A commit made with another email (an old laptop, a bot) makes the branch "not yours" until that email is in `git.authorEmails`.
+- The details line of a step and the "More" menu do not show in a headless snapshot; their content is pinned by tests.

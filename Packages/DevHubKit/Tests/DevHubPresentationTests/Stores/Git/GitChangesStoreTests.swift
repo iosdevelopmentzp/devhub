@@ -393,4 +393,12 @@ private nonisolated final class PushRejectingGitRepository: GitRepository {
     func pullRequestTemplate(in path: String, file: String) async -> String? {
         nil
     }
+
+    func userEmail(in path: String) async -> String? {
+        nil
+    }
+
+    func branchAuthors(tips: [String], base: String, in path: String) async throws -> [String: [BranchAuthorCommit]] {
+        [:]
+    }
 }

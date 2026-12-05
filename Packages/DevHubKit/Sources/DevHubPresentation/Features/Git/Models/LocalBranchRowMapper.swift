@@ -34,7 +34,8 @@ enum LocalBranchRowMapper {
             labels: BranchLabelMapper.tags(for: mark.labels),
             note: mark.note.isEmpty ? nil : mark.note,
             markMenuTitle: mark.labels.isEmpty && mark.note.isEmpty ? "Add Labels & Note…" : "Edit Labels & Note…",
-            tags: checkoutTags(isCurrent: isCurrent, worktree: worktree) + trackingTags(branch, baseName: baseName, words: words),
+            status: status(branch, isCurrent: isCurrent, baseName: baseName, words: words),
+            facts: checkoutFacts(isCurrent: isCurrent, worktree: worktree) + trackingFacts(branch, isCurrent: isCurrent, words: words),
             pullRequest: BranchPullRequestMapper.model(for: openPullRequest, words: words),
             ticket: TicketMapper.model(for: [branch.name], ticket: ticket),
             dateText: dateText(branch),
@@ -81,44 +82,53 @@ enum LocalBranchRowMapper {
         )
     }
 
-    private static func checkoutTags(isCurrent: Bool, worktree: Worktree?) -> [TagModel] {
+    static func status(_ branch: GitBranch, isCurrent: Bool, baseName: String, words: CodeHostWords) -> TagModel? {
         if isCurrent {
-            return [TagModel("current", tint: .blue)]
+            return TagModel("current", tint: .blue)
         }
-        guard let worktree else { return [] }
-        var tags = [
+        if branch.isMerged {
+            return TagModel("merged", tint: .purple, systemImage: "arrow.triangle.merge", hint: "All its commits are in \(baseName). Safe to delete.")
+        }
+        if branch.isGone {
+            return goneTag(words: words)
+        }
+        return nil
+    }
+
+    private static func goneTag(words: CodeHostWords) -> TagModel {
+        TagModel(
+            "remote deleted",
+            tint: .purple,
+            systemImage: "icloud.slash",
+            hint: "Its branch on the remote was deleted, usually after the \(words.request) was merged"
+        )
+    }
+
+    private static func checkoutFacts(isCurrent: Bool, worktree: Worktree?) -> [TagModel] {
+        guard isCurrent == false, let worktree else { return [] }
+        var facts = [
             TagModel(worktree.isMain ? "main checkout" : "worktree", tint: .teal, systemImage: "rectangle.stack", hint: worktree.path)
         ]
         if worktree.changedFiles > 0 {
-            tags.append(TagModel("\(worktree.changedFiles) changed there", tint: .orange))
+            facts.append(TagModel("\(worktree.changedFiles) changed there", tint: .orange))
         }
-        return tags
+        return facts
     }
 
-    private static func trackingTags(_ branch: GitBranch, baseName: String, words: CodeHostWords) -> [TagModel] {
-        var tags: [TagModel] = []
-        if branch.isGone {
-            tags.append(
-                TagModel(
-                    "remote deleted",
-                    tint: .purple,
-                    systemImage: "icloud.slash",
-                    hint: "Its branch on the remote was deleted, usually after the \(words.request) was merged"
-                )
-            )
+    private static func trackingFacts(_ branch: GitBranch, isCurrent: Bool, words: CodeHostWords) -> [TagModel] {
+        var facts: [TagModel] = []
+        if branch.isGone, isCurrent || branch.isMerged {
+            facts.append(goneTag(words: words))
         } else if branch.upstream == nil {
-            tags.append(TagModel("local only", tint: .orange, systemImage: "icloud.slash", hint: "Never pushed: the commits exist only on this Mac"))
-        }
-        if branch.isMerged {
-            tags.append(TagModel("merged", tint: .purple, systemImage: "arrow.triangle.merge", hint: "All its commits are in \(baseName). Safe to delete."))
+            facts.append(TagModel("local only", tint: .orange, systemImage: "icloud.slash", hint: "Never pushed: the commits exist only on this Mac"))
         }
         if branch.ahead > 0 {
-            tags.append(TagModel(SyncText.ahead(branch.ahead), tint: .blue, hint: "\(branch.ahead) commits not pushed"))
+            facts.append(TagModel(SyncText.ahead(branch.ahead), tint: .blue, hint: "\(branch.ahead) commits not pushed"))
         }
         if branch.behind > 0 {
-            tags.append(TagModel(SyncText.behind(branch.behind), tint: .orange, hint: "Behind its remote. Update fast-forwards it without switching."))
+            facts.append(TagModel(SyncText.behind(branch.behind), tint: .orange, hint: "Behind its remote. Update fast-forwards it without switching."))
         }
-        return tags
+        return facts
     }
 
     private static func dateText(_ branch: GitBranch) -> String? {

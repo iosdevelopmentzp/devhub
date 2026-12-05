@@ -129,6 +129,10 @@ struct RoutingCodeHostRepository: CodeHostRepository {
         try await target(repository).access(repository: repository)
     }
 
+    func accountEmails(repository: CodeHost) async throws -> [String] {
+        try await target(repository).accountEmails(repository: repository)
+    }
+
     func setSubscribed(_ subscribed: Bool, requests: [PullRequestSummary], repository: CodeHost) async throws {
         try await target(repository).setSubscribed(subscribed, requests: requests, repository: repository)
     }

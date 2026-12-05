@@ -126,6 +126,10 @@ struct GhPullRequestRepository: CodeHostRepository {
         try GhAuthStatusParser.access(from: await client.authStatus(host: repository), host: repository.host)
     }
 
+    func accountEmails(repository: CodeHost) async throws -> [String] {
+        try GhAccountEmailsParser.emails(from: await client.rest("user", method: "GET", fields: [], host: repository))
+    }
+
     func setSubscribed(_ subscribed: Bool, requests: [PullRequestSummary], repository: CodeHost) async throws {
         let ids = requests.compactMap(\.nodeID)
         guard ids.count == requests.count else {

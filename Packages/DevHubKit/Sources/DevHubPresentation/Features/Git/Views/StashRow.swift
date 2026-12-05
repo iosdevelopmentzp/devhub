@@ -49,13 +49,13 @@ struct StashRow: View {
                     .padding(.bottom, 6)
             }
         }
-        .animation(.snappy(duration: 0.18), value: isNamingBranch)
+        .animation(Motion.fold, value: isNamingBranch)
     }
 
     private func summary(isHovered: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: model.isExpanded ? "chevron.down" : "chevron.right")
-                .font(.caption2.weight(.semibold))
+                .font(Typo.micro)
                 .foregroundStyle(.secondary)
                 .frame(width: 10)
                 .padding(.top, 4)
@@ -65,27 +65,27 @@ struct StashRow: View {
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 3) {
                 Text(model.message)
-                    .font(.callout.weight(.semibold))
+                    .font(Typo.rowTitle)
                     .lineLimit(1)
                     .hintWhenTruncated(model.message)
                 HStack(spacing: 6) {
                     Text(model.reference)
-                        .font(.caption2.monospaced())
+                        .font(Typo.mono)
                         .copyOnClick(model.reference, label: model.reference)
                     if let branch = model.branch {
                         Text(branch)
-                            .font(.caption2.monospaced())
+                            .font(Typo.mono)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
                     if let dateText = model.dateText {
                         Text(dateText)
-                            .font(.caption2.weight(.medium))
+                            .font(Typo.meta)
                     }
                 }
                 .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             HoverActions(isVisible: isHovered && isConfirmingDrop == false && isNamingBranch == false, count: 3, spacing: 2) {
                 IconButton(systemImage: "tray.and.arrow.up", help: "Apply: bring the changes back and keep the stash") {
                     onApply()
@@ -93,7 +93,7 @@ struct StashRow: View {
                 IconButton(systemImage: "arrow.uturn.up", help: "Pop: bring the changes back and drop the stash") {
                     onPop()
                 }
-                IconButton(systemImage: "trash", help: "Drop the stash", tint: .red) {
+                IconButton(systemImage: "trash", help: "Drop the stash", tint: Tint.red.color) {
                     isConfirmingDrop = true
                 }
             }

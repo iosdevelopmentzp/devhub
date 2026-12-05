@@ -25,7 +25,7 @@ A code host is the web service that keeps the repository and its review requests
 
 ## The port
 
-`CodeHostRepository` has one method per operation: `status`, `list`, `openRequests`, `details`, `diffs`, `approve`, `unapprove`, `setDraft`, `rebase`, `retryPipeline`, `merge`, `setAutoMerge`, `cancelAutoMerge`, `cancelPipeline`, `create`, `labels`, `people`, `teams`, `myTeams`, `updatePeople`, `resolveThread`, `reply`, `comment`, `requestChanges`, `addLineComment`, `jobLog`, `retryJob`, `fileContent`, `inbox`, `markInboxDone`, `setSubscribed`, `access`.
+`CodeHostRepository` has one method per operation: `status`, `list`, `openRequests`, `details`, `diffs`, `approve`, `unapprove`, `setDraft`, `rebase`, `retryPipeline`, `merge`, `setAutoMerge`, `cancelAutoMerge`, `cancelPipeline`, `create`, `labels`, `people`, `teams`, `myTeams`, `updatePeople`, `resolveThread`, `reply`, `comment`, `requestChanges`, `addLineComment`, `jobLog`, `retryJob`, `fileContent`, `inbox`, `markInboxDone`, `setSubscribed`, `access`, `accountEmails`.
 
 Every method takes `repository: CodeHost`. A `CodeHost` holds:
 
@@ -68,6 +68,7 @@ The stores that use the port: `PullRequestsStore` (the list), `OpenPullRequestsS
 | `labels` | `gh label list --json name` | GraphQL `labels` |
 | `people`, `updatePeople` | REST `repos/<owner>/<name>/assignees` (`GhUserListParser`); `gh pr edit --add-reviewer\|--remove-reviewer\|--add-assignee\|--remove-assignee` | REST `projects/<project>/members/all` (`GlabMemberListParser`, active only); `glab mr update --reviewer=+a --reviewer=!b --repo <web address>` (`GlabClient.command`). `PullRequestPeopleStore` loads the people once per project and shows them in the "Reviewers" and "Assignees" menus of the details. Both hosts read every page |
 | `teams`, `myTeams` | REST `repos/<owner>/<name>/teams` and `user/teams` (`GhTeamListParser`, only the teams of the repository owner), as `<org>/<slug>`. The teams show under the people in the Reviewers menu; `gh pr edit --add-reviewer <org>/<slug>` requests a team | empty: no teams on GitLab |
+| `accountEmails` | REST `user` (`GhAccountEmailsParser`): the public email, `<id>+<login>@users.noreply.github.com` and `<login>@users.noreply.github.com` | REST `user` (`GlabAccountEmailsParser`): `email`, `commit_email`, `public_email`. Used by "Mine" in the Git tab |
 | `resolveThread`, `reply` | GraphQL `resolveReviewThread`, `addPullRequestReviewThreadReply` | GraphQL `discussionToggleResolve`; REST discussion notes |
 | `comment` | `gh pr comment --body` | REST `POST merge_requests/<n>/notes` |
 | `requestChanges` | `gh pr review --request-changes --body` | throws; hidden by `canRequestChanges` |

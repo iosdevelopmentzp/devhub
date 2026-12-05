@@ -167,6 +167,10 @@ struct MockCodeHostRepository: CodeHostRepository {
         CodeHostAccess(login: "alex", scopes: repository.kind == .github ? ["repo", "read:org"] : ["api"])
     }
 
+    func accountEmails(repository: CodeHost) async throws -> [String] {
+        [MockData.myEmail]
+    }
+
     func setSubscribed(_ subscribed: Bool, requests: [PullRequestSummary], repository: CodeHost) async throws {
         try? await Task.sleep(for: .milliseconds(300))
     }

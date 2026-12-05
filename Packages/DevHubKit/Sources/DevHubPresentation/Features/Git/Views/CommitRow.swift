@@ -31,35 +31,39 @@ struct CommitRow: View {
     }
 
     private var summary: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Image(systemName: model.isExpanded ? "chevron.down" : "chevron.right")
-                .font(.caption2.weight(.semibold))
+                .font(Typo.micro)
                 .foregroundStyle(.secondary)
                 .frame(width: 10)
             Text(model.shortHash)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .foregroundStyle(.secondary)
+                .fixedSize()
                 .copyOnClick(model.hash, label: model.shortHash)
             ForEach(model.refTags, id: \.self) { tag in
-                ModelTag(model: tag)
-                    .fixedSize()
+                ModelTag(model: tag, isPlain: true)
             }
             Text(model.subject)
-                .font(.callout)
+                .font(Typo.body)
                 .lineLimit(1)
                 .hintWhenTruncated(model.subject)
-            ForEach(model.tags, id: \.self) { tag in
-                ModelTag(model: tag)
+            if let status = model.status {
+                StatusBadge(model: status)
             }
-            Spacer(minLength: 6)
+            ForEach(model.facts, id: \.self) { tag in
+                ModelTag(model: tag, isPlain: true)
+            }
+            Spacer(minLength: Space.s - 2)
             Text(model.author)
-                .font(.caption2)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             if let dateText = model.dateText {
                 Text(dateText)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
+                    .fixedSize()
             }
         }
     }
@@ -67,17 +71,17 @@ struct CommitRow: View {
     private func containing(_ tags: [TagModel]) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(tags.isEmpty ? "In no branch" : "In")
-                .font(.caption2)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
             FlowLayout(spacing: 4) {
                 ForEach(tags, id: \.self) { tag in
-                    ModelTag(model: tag)
+                    ModelTag(model: tag, isPlain: true)
                 }
             }
         }
         .padding(.leading, 32)
-        .padding(.trailing, 14)
-        .padding(.bottom, 6)
+        .padding(.trailing, Space.gutter)
+        .padding(.bottom, Space.s - 2)
         .hint("The branches that contain this commit (git branch -a --contains)")
     }
 

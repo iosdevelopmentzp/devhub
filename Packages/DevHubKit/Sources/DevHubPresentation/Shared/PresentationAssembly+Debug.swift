@@ -111,6 +111,11 @@ package extension PresentationAssembly {
         git.section = section
     }
 
+    func debugShowGitScope(_ rawValue: String) {
+        guard let scope = GitBranchScope(rawValue: rawValue) else { return }
+        branchOwnership.scope = scope
+    }
+
     func debugShowTab(_ rawValue: String) {
         guard let tab = TabID(rawValue: rawValue) else { return }
         navigator.show(tab)

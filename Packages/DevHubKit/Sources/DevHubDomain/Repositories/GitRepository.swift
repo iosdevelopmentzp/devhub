@@ -6,4 +6,6 @@ package protocol GitRepository: Sendable {
     func webURL(checkoutPath: String, remote: String) async -> URL?
     func commitSubjects(from base: String, to head: String, in path: String) async throws -> [String]
     func pullRequestTemplate(in path: String, file: String) async -> String?
+    func userEmail(in path: String) async -> String?
+    func branchAuthors(tips: [String], base: String, in path: String) async throws -> [String: [BranchAuthorCommit]]
 }

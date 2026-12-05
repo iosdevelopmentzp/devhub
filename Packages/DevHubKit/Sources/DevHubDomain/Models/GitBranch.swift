@@ -13,6 +13,8 @@ package struct GitBranch: Identifiable, Hashable, Sendable {
     package var lastVisited: Date?
     package var worktreePath: String?
     package var author: String?
+    package var tipHash: String?
+    package var authorEmail: String?
 
     package init(
         name: String,
@@ -25,7 +27,9 @@ package struct GitBranch: Identifiable, Hashable, Sendable {
         commitDate: Date?,
         lastVisited: Date?,
         worktreePath: String?,
-        author: String? = nil
+        author: String? = nil,
+        tipHash: String? = nil,
+        authorEmail: String? = nil
     ) {
         self.name = name
         self.upstream = upstream
@@ -38,5 +42,7 @@ package struct GitBranch: Identifiable, Hashable, Sendable {
         self.lastVisited = lastVisited
         self.worktreePath = worktreePath
         self.author = author
+        self.tipHash = tipHash
+        self.authorEmail = authorEmail
     }
 }

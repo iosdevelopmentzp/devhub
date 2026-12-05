@@ -21,6 +21,7 @@ import Testing
             remote: "upstream",
             baseBranch: "upstream/develop",
             protectedBranches: ["release"],
+            authorEmails: ["alex@example.com", " "],
             commitPrefix: CommitPrefixConfig(pattern: "^(T-\\d+)", format: "[$1] "),
             ticketURL: "https://tracker.example.com/{key}",
             worktrees: WorktreesConfig(folder: "../wt", include: [".env"], bootstrap: "scripts/setup.sh", bootstrapMarker: "Pods")
@@ -31,6 +32,7 @@ import Testing
         #expect(settings.remote == "upstream")
         #expect(settings.baseBranch == "upstream/develop")
         #expect(settings.protectedBranches == ["release"])
+        #expect(settings.authorEmails == ["alex@example.com"])
         #expect(settings.ticketPattern == "^(T-\\d+)")
         #expect(settings.ticketFormat == "[$1] ")
         #expect(settings.ticketURL == "https://tracker.example.com/{key}")

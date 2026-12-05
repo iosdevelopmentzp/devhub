@@ -7,6 +7,7 @@ struct TicketChip: View {
     @Environment(AppActions.self) private var appActions
 
     let model: TicketModel
+    var isPlain = false
 
     var body: some View {
         Button {
@@ -16,7 +17,11 @@ struct TicketChip: View {
             }
             appActions.open(url)
         } label: {
-            Tag(model.key, tint: Tint.indigo.color, systemImage: "ticket")
+            if isPlain {
+                PlainTag(model.key, tint: Tint.indigo.color, systemImage: "ticket")
+            } else {
+                Tag(model.key, tint: Tint.indigo.color, systemImage: "ticket")
+            }
         }
         .buttonStyle(.plain)
         .hint(model.hint)

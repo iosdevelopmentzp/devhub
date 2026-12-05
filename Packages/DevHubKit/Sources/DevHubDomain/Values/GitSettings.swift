@@ -4,6 +4,7 @@ package struct GitSettings: Hashable, Sendable {
     package var remote: String
     package var baseBranch: String?
     package var protectedBranches: [String]
+    package var authorEmails: [String]
     package var ticketPattern: String
     package var ticketFormat: String
     package var ticketURL: String?
@@ -18,6 +19,7 @@ package struct GitSettings: Hashable, Sendable {
         remote: String,
         baseBranch: String?,
         protectedBranches: [String],
+        authorEmails: [String],
         ticketPattern: String,
         ticketFormat: String,
         ticketURL: String?,
@@ -29,6 +31,7 @@ package struct GitSettings: Hashable, Sendable {
         self.remote = remote
         self.baseBranch = baseBranch
         self.protectedBranches = protectedBranches
+        self.authorEmails = authorEmails
         self.ticketPattern = ticketPattern
         self.ticketFormat = ticketFormat
         self.ticketURL = ticketURL

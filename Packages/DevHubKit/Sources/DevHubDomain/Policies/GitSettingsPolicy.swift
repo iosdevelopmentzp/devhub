@@ -16,6 +16,7 @@ package enum GitSettingsPolicy {
             remote: meaningful(git?.remote) ?? defaultRemote,
             baseBranch: meaningful(git?.baseBranch),
             protectedBranches: git?.protectedBranches ?? defaultProtectedBranches,
+            authorEmails: git?.authorEmails?.compactMap(meaningful) ?? [],
             ticketPattern: meaningful(git?.commitPrefix?.pattern) ?? defaultTicketPattern,
             ticketFormat: git?.commitPrefix?.format ?? defaultTicketFormat,
             ticketURL: meaningful(git?.ticketURL),

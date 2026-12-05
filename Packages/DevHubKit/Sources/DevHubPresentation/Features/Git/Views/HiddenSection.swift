@@ -20,7 +20,7 @@ struct HiddenSection: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("git does not show the changes of these files (git update-index). Click a file to see its hidden changes.")
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Menu("Hide a File…", systemImage: "eye.slash") {
@@ -31,11 +31,11 @@ struct HiddenSection: View {
             }
             .menuStyle(.borderlessButton)
             .controlSize(.small)
-            .font(.caption)
+            .font(Typo.meta)
             .fixedSize()
             .disabled(hidden.busyTitle != nil)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Space.gutter)
         .padding(.vertical, 8)
     }
 

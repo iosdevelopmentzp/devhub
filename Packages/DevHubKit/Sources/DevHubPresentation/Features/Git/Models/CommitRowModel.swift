@@ -14,7 +14,8 @@ struct CommitRowModel: Identifiable, Equatable {
     var shortHash: String
     var subject: String
     var refTags: [TagModel]
-    var tags: [TagModel]
+    var status: TagModel?
+    var facts: [TagModel]
     var author: String
     var dateText: String?
     var webURL: URL?
@@ -31,7 +32,8 @@ struct CommitRowModel: Identifiable, Equatable {
         shortHash: "a1b2c3d",
         subject: "ABC-2324: Paid call payment",
         refTags: [TagModel("HEAD", tint: .blue, systemImage: "location.fill"), TagModel("ABC-2324-paidCall", tint: .indigo, systemImage: "arrow.triangle.branch")],
-        tags: [TagModel("not pushed", tint: .orange)],
+        status: TagModel("not pushed", tint: .orange, systemImage: "icloud.slash"),
+        facts: [],
         author: "alex",
         dateText: "1 hr. ago",
         webURL: URL(string: "https://gitlab.com/example/app/-/commit/a1b2c3d4e5f6"),

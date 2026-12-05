@@ -12,7 +12,7 @@ struct PullRequestLine: View {
     let onRefresh: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s - 2) {
             Image(systemName: "arrow.triangle.pull")
                 .foregroundStyle(.secondary)
                 .hint("\(words.requestSentence) and \(words.checks) of this branch on \(words.name), read with \(words.tool)")
@@ -27,7 +27,7 @@ struct PullRequestLine: View {
                 }
             }
         }
-        .font(.caption)
+        .font(Typo.meta)
     }
 
     @ViewBuilder
@@ -35,9 +35,9 @@ struct PullRequestLine: View {
         switch model.content {
         case .notConnected(let command):
             Text("\(words.hostTitle) is not connected.")
-                .foregroundStyle(.orange)
+                .foregroundStyle(Tint.orange.color)
             Text(command)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .copyOnClick(command, label: command)
             Button("Terminal") {
                 appActions.openTerminal(at: terminalPath)

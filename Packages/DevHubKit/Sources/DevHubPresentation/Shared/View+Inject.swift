@@ -41,6 +41,7 @@ extension View {
             .environment(assembly.git)
             .environment(assembly.workContext)
             .environment(assembly.branchMarks)
+            .environment(assembly.branchOwnership)
             .environment(assembly.scriptList)
             .environment(assembly.changes)
             .environment(assembly.hiddenFiles)

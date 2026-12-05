@@ -34,7 +34,7 @@ struct SplitDiffRow: View {
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
-            Color.primary.opacity(0.03)
+            Theme.subtle
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

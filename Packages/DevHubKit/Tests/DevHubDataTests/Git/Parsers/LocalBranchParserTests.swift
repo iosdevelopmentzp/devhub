@@ -5,10 +5,10 @@ import Testing
 
 @Suite struct LocalBranchParserTests {
     private static let refs = [
-        "main\torigin/main\t\t1000\t/Users/me/App\tkim\tInitial",
-        "feature\torigin/feature\t\t3000\t\tsam\tFeature work",
-        "old\t\t\t2000\t\t\tOld work",
-        "visited\torigin/visited\tahead 1\t500\t\tme\tVisited work\twith a tab",
+        "main\torigin/main\t\t1000\t/Users/me/App\tkim\taaa111\t<Kim@Example.com>\tInitial",
+        "feature\torigin/feature\t\t3000\t\tsam\tbbb222\t<sam@example.com>\tFeature work",
+        "old\t\t\t2000\t\t\tccc333\t\tOld work",
+        "visited\torigin/visited\tahead 1\t500\t\tme\tddd444\t<me@example.com>\tVisited work\twith a tab",
         "gone\torigin/gone\tgone\t100\t",
         "broken\tline",
     ].joined(separator: "\n")
@@ -48,5 +48,17 @@ import Testing
         #expect(visited.worktreePath == nil)
         #expect(gone.isGone)
         #expect(gone.subject == "")
+    }
+
+    @Test func readsTheTipHashAndTheAuthorEmail() throws {
+        let main = try #require(branches.first { $0.name == "main" })
+        let old = try #require(branches.first { $0.name == "old" })
+        let gone = try #require(branches.first { $0.name == "gone" })
+
+        #expect(main.tipHash == "aaa111")
+        #expect(main.authorEmail == "kim@example.com")
+        #expect(old.tipHash == "ccc333")
+        #expect(old.authorEmail == nil)
+        #expect(gone.tipHash == nil)
     }
 }

@@ -35,6 +35,7 @@ package final class SpyCodeHostRepository: CodeHostRepository, @unchecked Sendab
         case markInboxDone(id: String, repository: CodeHost)
         case setSubscribed(Bool, iids: [Int], repository: CodeHost)
         case access(repository: CodeHost)
+        case accountEmails(repository: CodeHost)
     }
 
     private let lock = NSLock()
@@ -56,6 +57,7 @@ package final class SpyCodeHostRepository: CodeHostRepository, @unchecked Sendab
     private var _fileContentResult: Result<String, any Error> = .success("")
     private var _inboxResult: Result<[InboxItem], any Error> = .success([])
     private var _accessResult: Result<CodeHostAccess, any Error> = .success(CodeHostAccess(login: "me", scopes: nil))
+    private var _accountEmailsResult: Result<[String], any Error> = .success([])
 
     package init() {}
 
@@ -136,6 +138,11 @@ package final class SpyCodeHostRepository: CodeHostRepository, @unchecked Sendab
     package var accessResult: Result<CodeHostAccess, any Error> {
         get { lock.withLock { _accessResult } }
         set { lock.withLock { _accessResult = newValue } }
+    }
+
+    package var accountEmailsResult: Result<[String], any Error> {
+        get { lock.withLock { _accountEmailsResult } }
+        set { lock.withLock { _accountEmailsResult = newValue } }
     }
 
     package var inboxResult: Result<[InboxItem], any Error> {
@@ -261,6 +268,10 @@ package final class SpyCodeHostRepository: CodeHostRepository, @unchecked Sendab
 
     package func access(repository: CodeHost) async throws -> CodeHostAccess {
         try record(.access(repository: repository)) { try _accessResult.get() }
+    }
+
+    package func accountEmails(repository: CodeHost) async throws -> [String] {
+        try record(.accountEmails(repository: repository)) { try _accountEmailsResult.get() }
     }
 
     package func inbox(repository: CodeHost) async throws -> [InboxItem] {

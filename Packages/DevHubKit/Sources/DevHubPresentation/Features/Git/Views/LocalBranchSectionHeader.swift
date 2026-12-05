@@ -32,18 +32,18 @@ struct LocalBranchSectionHeader: View {
                     },
                     details: {
                         Text(cleanup.names)
-                            .font(.caption.monospaced())
+                            .font(Typo.mono)
                             .foregroundStyle(.secondary)
                             .lineLimit(3)
                         if cleanup.showsForceToggle {
                             Toggle("Force-delete branches whose remote was deleted (-D)", isOn: $forceGone)
                                 .toggleStyle(.checkbox)
-                                .font(.caption)
+                                .font(Typo.meta)
                         }
                     },
                     extra: { EmptyView() }
                 )
-                .padding(.horizontal, 14)
+                .padding(.horizontal, Space.gutter)
             }
         }
     }
@@ -59,7 +59,7 @@ struct LocalBranchSectionHeader: View {
             ProgressView()
                 .controlSize(.mini)
             Text(progressText)
-                .font(.caption2)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
         } else if cleanup != nil {
             Button("Delete all…") {
@@ -67,7 +67,7 @@ struct LocalBranchSectionHeader: View {
                 isConfirming = true
             }
             .buttonStyle(LinkButtonStyle(.accent))
-            .foregroundStyle(.red)
+            .foregroundStyle(Tint.red.color)
             .hint(cleanup?.hint ?? "")
         }
     }

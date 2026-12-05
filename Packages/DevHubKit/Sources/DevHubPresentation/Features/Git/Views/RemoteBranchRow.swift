@@ -32,49 +32,61 @@ struct RemoteBranchRow: View {
     }
 
     private func row(isHovered: Bool) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: Space.s + 2) {
             Image(systemName: "icloud")
                 .foregroundStyle(.secondary)
                 .frame(width: 16)
                 .padding(.top, 2)
                 .hint("Branch on the remote")
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.s - 2) {
                     Text(model.localName)
-                        .font(.callout.weight(.semibold))
+                        .font(Typo.rowTitle)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .layoutPriority(1)
                         .copyOnClick(model.localName, label: model.localName)
-                    ForEach(model.tags, id: \.self) { tag in
-                        ModelTag(model: tag)
-                    }
-                    if let pullRequest = model.pullRequest {
-                        BranchPullRequestTags(model: pullRequest)
-                    }
-                    if let ticket = model.ticket {
-                        TicketChip(model: ticket)
+                    if model.isCheckingOwner {
+                        ProgressView()
+                            .controlSize(.mini)
+                            .hint("Reading the authors of this branch")
                     }
                 }
-                HStack(spacing: 6) {
+                if model.hasFacts {
+                    FlowLayout(spacing: Space.s, lineSpacing: 2) {
+                        ForEach(model.facts, id: \.self) { tag in
+                            ModelTag(model: tag, isPlain: true)
+                        }
+                        if let pullRequest = model.pullRequest {
+                            BranchPullRequestTags(model: pullRequest)
+                        }
+                        if let ticket = model.ticket {
+                            TicketChip(model: ticket, isPlain: true)
+                        }
+                    }
+                }
+                HStack(spacing: Space.s - 2) {
                     if let dateText = model.dateText {
                         Text(dateText)
-                            .font(.caption2.weight(.medium))
+                            .fixedSize()
                     }
                     Text(model.author)
-                        .font(.caption2)
+                        .fixedSize()
                     Text(model.subject)
-                        .font(.caption2)
                         .lineLimit(1)
                         .copyOnClick(model.subject, label: model.subject)
                 }
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
+        }
+        .overlay(alignment: .topTrailing) {
             HStack(spacing: 2) {
                 IconButton(systemImage: "arrow.right.circle", help: model.checkOutHint) {
                     onCheckOut()
                 }
-                IconButton(systemImage: "play.fill", help: "Build & Run this branch on the target simulator (uses or creates a worktree)", tint: .green) {
+                IconButton(systemImage: "play.fill", help: "Build & Run this branch on the target simulator (uses or creates a worktree)", tint: Tint.green.color) {
                     appActions.buildAndRun(branch: model.remoteName)
                 }
                 .disabled(model.canBuild == false)
@@ -86,8 +98,12 @@ struct RemoteBranchRow: View {
                     appActions.openBranchOnWeb(model.remoteName)
                 }
             }
-            .opacity(isHovered ? 1 : 0)
+            .padding(.leading, Space.s)
+            .background(Theme.hover)
+            .background(Theme.surface)
             .disabled(model.areActionsEnabled == false)
+            .opacity(isHovered ? 1 : 0)
+            .allowsHitTesting(isHovered)
         }
     }
 }

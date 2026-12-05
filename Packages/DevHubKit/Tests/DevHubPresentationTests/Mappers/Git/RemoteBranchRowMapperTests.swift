@@ -21,7 +21,7 @@ import Testing
         #expect(model.id == "origin/feature/gifts")
         #expect(model.remoteName == "origin/feature/gifts")
         #expect(model.localName == "feature/gifts")
-        #expect(model.tags.isEmpty)
+        #expect(model.facts.isEmpty)
         #expect(model.dateText == nil)
         #expect(model.author == "sam")
         #expect(model.subject == "ABC-2: Gift animation")
@@ -47,7 +47,7 @@ import Testing
             isBusy: true
         )
 
-        #expect(model.tags == [TagModel("local", tint: .blue)])
+        #expect(model.facts == [TagModel("local", tint: .blue, systemImage: "laptopcomputer", hint: "A local branch with this name exists")])
         #expect(model.dateText?.isEmpty == false)
         #expect(model.checkOutHint == "Switch to the local branch")
         #expect(model.canBuild == false)

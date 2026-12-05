@@ -25,31 +25,30 @@ struct ReflogRow: View {
     }
 
     private var summary: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Image(systemName: model.isExpanded ? "chevron.down" : "chevron.right")
-                .font(.caption2.weight(.semibold))
+                .font(Typo.micro)
                 .foregroundStyle(.secondary)
                 .frame(width: 10)
             Text(model.selector)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .foregroundStyle(.secondary)
                 .fixedSize()
                 .copyOnClick(model.selector, label: model.selector)
             Text(model.shortHash)
-                .font(.caption.monospaced())
+                .font(Typo.mono)
                 .foregroundStyle(.secondary)
                 .fixedSize()
                 .copyOnClick(model.hash, label: model.shortHash)
-            ModelTag(model: model.actionTag)
-                .fixedSize()
+            StatusBadge(model: model.actionTag)
             Text(model.message)
-                .font(.callout)
+                .font(Typo.body)
                 .lineLimit(1)
                 .hintWhenTruncated(model.message)
-            Spacer(minLength: 6)
+            Spacer(minLength: Space.s - 2)
             if let dateText = model.dateText {
                 Text(dateText)
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }

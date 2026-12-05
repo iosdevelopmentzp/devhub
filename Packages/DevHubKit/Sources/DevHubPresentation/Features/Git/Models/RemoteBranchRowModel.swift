@@ -6,7 +6,7 @@ struct RemoteBranchRowModel: Identifiable, Equatable {
     let id: RemoteBranch.ID
     var remoteName: String
     var localName: String
-    var tags: [TagModel]
+    var facts: [TagModel]
     var pullRequest: BranchPullRequestModel?
     var ticket: TicketModel?
     var dateText: String?
@@ -16,12 +16,17 @@ struct RemoteBranchRowModel: Identifiable, Equatable {
     var canBuild: Bool
     var canCreateWorktree: Bool
     var areActionsEnabled: Bool
+    var isCheckingOwner = false
+
+    var hasFacts: Bool {
+        facts.isEmpty == false || pullRequest != nil || ticket != nil
+    }
 
     static let preview = RemoteBranchRowModel(
         id: "origin/feature/ABC-2401-gifts",
         remoteName: "origin/feature/ABC-2401-gifts",
         localName: "feature/ABC-2401-gifts",
-        tags: [TagModel("local", tint: .blue)],
+        facts: [TagModel("local", tint: .blue, systemImage: "laptopcomputer", hint: "A local branch with this name exists")],
         pullRequest: .preview,
         ticket: .preview,
         dateText: "3 days ago",

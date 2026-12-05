@@ -67,6 +67,9 @@ enum DebugLaunch {
         if let section = environment["DEVHUB_GIT_SECTION"] {
             assembly.debugShowGitSection(section)
         }
+        if let scope = environment["DEVHUB_GIT_SCOPE"] {
+            assembly.debugShowGitScope(scope)
+        }
         if let row = environment["DEVHUB_GIT_EXPAND"] {
             Task {
                 await assembly.debugExpandGitRow(row)

@@ -20,7 +20,8 @@ enum CommitRowMapper {
             shortHash: commit.shortHash,
             subject: commit.subject,
             refTags: CommitRefTagMapper.tags(for: commit.refs),
-            tags: tags(for: commit),
+            status: commit.isPushed ? nil : TagModel("not pushed", tint: .orange, systemImage: "icloud.slash", hint: "Not on the remote yet"),
+            facts: commit.isMerge ? [mergeFact] : [],
             author: commit.author,
             dateText: commit.date?.relativeDescription,
             webURL: commit.isPushed ? webBase.flatMap { RepositoryWebLinks.commitURL(base: $0, kind: hostKind, hash: commit.hash) } : nil,
@@ -29,16 +30,7 @@ enum CommitRowMapper {
         )
     }
 
-    private static func tags(for commit: GitCommit) -> [TagModel] {
-        var tags: [TagModel] = []
-        if commit.isMerge {
-            tags.append(TagModel("merge", tint: .gray, systemImage: "arrow.triangle.merge", hint: "A merge commit. Its files are the changes against the first parent."))
-        }
-        if commit.isPushed == false {
-            tags.append(TagModel("not pushed", tint: .orange))
-        }
-        return tags
-    }
+    private static let mergeFact = TagModel("merge", tint: .gray, systemImage: "arrow.triangle.merge", hint: "A merge commit. Its files are the changes against the first parent.")
 
     static func files(for hash: String, _ expansion: Expansion) -> CommitRowModel.Files {
         if let error = expansion.error {

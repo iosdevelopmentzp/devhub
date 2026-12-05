@@ -27,6 +27,7 @@ package final class PresentationAssembly {
     let git: GitStore
     let workContext: WorkContext
     let branchMarks: BranchMarksStore
+    let branchOwnership: GitBranchOwnershipStore
     let scriptList: ScriptListStore
     let changes: GitChangesStore
     let hiddenFiles: GitHiddenFilesStore
@@ -141,6 +142,7 @@ package final class PresentationAssembly {
             store: store
         )
         branchMarks = BranchMarksStore(session: session, events: events, store: store)
+        branchOwnership = GitBranchOwnershipStore(repository: ports.git, codeHost: ports.codeHost, remote: codeHostRemote, checkout: workContext, session: session, activity: activity, events: events, store: store)
         scriptList = ScriptListStore(session: session, events: events, store: store)
         changes = GitChangesStore(
             repository: ports.changes,

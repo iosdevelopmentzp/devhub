@@ -125,6 +125,7 @@ final class StoreHarness {
     lazy var operations = OperationLog()
 
     lazy var branchMarks = BranchMarksStore(session: session, events: events, store: store)
+    lazy var branchOwnership = GitBranchOwnershipStore(repository: ports.git, codeHost: ports.codeHost, remote: codeHostRemote, checkout: workContext, session: session, activity: activity, events: events, store: store)
     lazy var scriptList = ScriptListStore(session: session, events: events, store: store)
 
     lazy var changes = GitChangesStore(

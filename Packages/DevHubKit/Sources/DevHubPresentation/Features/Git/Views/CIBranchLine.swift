@@ -11,7 +11,7 @@ struct CIBranchLine: View {
     let onCancel: (_ workflowID: String, _ name: String) -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s - 2) {
             Image(systemName: "circle.hexagongrid")
                 .foregroundStyle(.secondary)
                 .hint(model.iconHint)
@@ -31,7 +31,7 @@ struct CIBranchLine: View {
                 }
             }
         }
-        .font(.caption)
+        .font(Typo.meta)
     }
 
     @ViewBuilder

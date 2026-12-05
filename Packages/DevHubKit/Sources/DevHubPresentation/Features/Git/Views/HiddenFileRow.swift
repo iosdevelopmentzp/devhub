@@ -23,24 +23,24 @@ struct HiddenFileRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: model.isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption2.weight(.semibold))
+                    .font(Typo.micro)
                     .foregroundStyle(.secondary)
                     .frame(width: 10)
                 Text(model.letter)
-                    .font(.caption.monospaced().weight(.bold))
+                    .font(Typo.mono.weight(.bold))
                     .foregroundStyle(model.letterTint.color)
                     .frame(width: 16)
                     .hint(model.letterHint)
                 HStack(spacing: 6) {
                     Text(model.fileName)
-                        .font(.callout.weight(.medium))
+                        .font(Typo.rowTitle)
                         .lineLimit(1)
                     ForEach(model.flags, id: \.text) { flag in
                         PlainTag(flag.text, tint: Tint.purple.color)
                             .hint(flag.hint)
                     }
                     Text(model.detail)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.head)

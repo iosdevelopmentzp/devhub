@@ -28,9 +28,9 @@ struct BranchMarkEditor: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "tag")
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Tint.blue.color)
                 Text(branch)
-                    .font(.callout.weight(.semibold))
+                    .font(Typo.rowTitle)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -38,12 +38,12 @@ struct BranchMarkEditor: View {
             if options.isEmpty == false {
                 FlowLayout(spacing: 10, lineSpacing: 4) {
                     Text("Labels")
-                        .font(.caption.weight(.semibold))
+                        .font(Typo.meta.weight(.semibold))
                         .foregroundStyle(.secondary)
                     ForEach(options, id: \.self) { label in
                         Toggle(label, isOn: Binding(get: { draft.isSelected(label) }, set: { _ in draft.toggle(label) }))
                             .toggleStyle(.checkbox)
-                            .font(.caption)
+                            .font(Typo.meta)
                     }
                 }
             }
@@ -63,7 +63,7 @@ struct BranchMarkEditor: View {
             .controlSize(.small)
         }
         .padding(10)
-        .background(Color.blue.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(Tint.blue.color.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.row, style: .continuous))
     }
 }
 

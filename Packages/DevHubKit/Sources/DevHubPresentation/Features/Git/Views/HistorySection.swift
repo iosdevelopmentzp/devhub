@@ -16,23 +16,23 @@ struct HistorySection: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 if let note {
                     Text(note)
-                        .font(.callout)
+                        .font(Typo.body)
                         .foregroundStyle(.secondary)
-                        .padding(14)
+                        .padding(Space.gutter)
                 }
                 if showsReflog {
                     ForEach(reflogRows) { model in
                         reflogRow(model)
-                        Divider().padding(.leading, 14)
+                        Divider().padding(.leading, Space.gutter)
                     }
                 } else {
                     ForEach(commits) { model in
                         commitRow(model)
-                        Divider().padding(.leading, 14)
+                        Divider().padding(.leading, Space.gutter)
                     }
                 }
             }
-            .padding(.bottom, 8)
+            .padding(.bottom, Space.s)
         }
         .task(id: "\(taskID)#\(history.scope.rawValue)") {
             guard showsReflog == false, history.scope == .branch else { return }

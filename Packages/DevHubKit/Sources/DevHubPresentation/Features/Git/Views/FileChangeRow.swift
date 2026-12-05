@@ -26,20 +26,20 @@ struct FileChangeRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: model.isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption2.weight(.semibold))
+                    .font(Typo.micro)
                     .foregroundStyle(.secondary)
                     .frame(width: 10)
                 Text(model.letter)
-                    .font(.caption.monospaced().weight(.bold))
+                    .font(Typo.mono.weight(.bold))
                     .foregroundStyle(model.letterTint.color)
                     .frame(width: 16)
                     .hint(model.letterHint)
                 HStack(spacing: 6) {
                     Text(model.fileName)
-                        .font(.callout.weight(.medium))
+                        .font(Typo.rowTitle)
                         .lineLimit(1)
                     Text(model.detail)
-                        .font(.caption.monospaced())
+                        .font(Typo.mono)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.head)
@@ -83,7 +83,7 @@ struct FileChangeRow: View {
             IconButton(systemImage: "doc.on.doc", help: "Copy the path: \(model.path)") {
                 toaster.copy(model.path)
             }
-            IconButton(systemImage: "arrow.uturn.backward", help: model.discardHint, tint: .red) {
+            IconButton(systemImage: "arrow.uturn.backward", help: model.discardHint, tint: Tint.red.color) {
                 isConfirmingDiscard = true
             }
         }

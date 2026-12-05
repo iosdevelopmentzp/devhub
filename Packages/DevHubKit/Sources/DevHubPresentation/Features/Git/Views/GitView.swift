@@ -6,6 +6,7 @@ struct GitView: View {
     @Environment(ProjectSession.self) private var session
     @Environment(GitStore.self) private var git
     @Environment(BranchMarksStore.self) private var marks
+    @Environment(GitBranchOwnershipStore.self) private var ownership
     @Environment(CommitHistoryStore.self) private var history
     @Environment(BuildStore.self) private var build
     @Environment(OpenPullRequestsStore.self) private var openPullRequests
@@ -23,53 +24,21 @@ struct GitView: View {
     @State private var launchBranchName: String?
     @State private var editingMarkName: String?
 
+    private static let dividerInset: CGFloat = 40
+
     var body: some View {
-        @Bindable var git = git
-        @Bindable var history = history
         VStack(spacing: 0) {
             GitHeader()
-                .padding(14)
+                .padding(Space.gutter)
                 .background(Theme.base)
-            Divider()
-            ToolbarBar(verticalPadding: 7) {
-                HStack {
-                    Picker("Section", selection: $git.section) {
-                        Text("Local \(git.state?.localBranches.count ?? 0)").tag(GitStore.Section.local)
-                        Text("Remote \(git.state?.remoteBranches.count ?? 0)").tag(GitStore.Section.remote)
-                        Text("History").tag(GitStore.Section.history)
-                        Text("Reflog").tag(GitStore.Section.reflog)
-                        Text(changesTitle).tag(GitStore.Section.changes)
-                        Text(hidden.files.isEmpty ? "Hidden" : "Hidden \(hidden.files.count)").tag(GitStore.Section.hidden)
-                        if git.stashes.isEmpty == false {
-                            Text("Stash \(git.stashes.count)").tag(GitStore.Section.stash)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
-                    .hint(sectionHint)
-                    if git.section == .history {
-                        Picker("Commits", selection: $history.scope) {
-                            ForEach(CommitHistoryStore.Scope.allCases, id: \.self) { scope in
-                                Text(scope.rawValue).tag(scope)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
-                        .hint("This branch: the commits that are not in \(git.baseName) yet. All: the last 150 commits.")
-                    }
-                    Spacer()
-                    TabSearchField()
-                }
-            }
+            GitSectionBar()
             Divider()
             content
         }
         .background(Theme.surface)
-        .animation(.snappy(duration: 0.18), value: confirmingDeleteName)
-        .animation(.snappy(duration: 0.18), value: pullRequestBranchName)
-        .animation(.snappy(duration: 0.18), value: editingMarkName)
+        .animation(Motion.fold, value: confirmingDeleteName)
+        .animation(Motion.fold, value: pullRequestBranchName)
+        .animation(Motion.fold, value: editingMarkName)
         .onChange(of: git.stashes.isEmpty) { _, isEmpty in
             guard isEmpty, git.section == .stash else { return }
             git.section = .local
@@ -84,6 +53,23 @@ struct GitView: View {
         .task(id: "\(git.checkoutPath)#\(openCount)") {
             await hidden.refresh()
         }
+        .task(id: mineCheck) {
+            guard let mineCheck else { return }
+            await ownership.check(mineCheck.tips)
+        }
+    }
+
+    private var isShowingMine: Bool {
+        ownership.scope == .mine && GitSectionBarMapper.hasBranchScope(git.section)
+    }
+
+    private var mineCheck: GitMineCheck? {
+        guard isShowingMine, let state = git.state else { return nil }
+        return GitMineCheck(
+            tips: GitMineBranchesMapper.tips(locals: state.localBranches, remotes: git.section == .remote ? state.remoteBranches : []),
+            base: ownership.baseRef,
+            emails: ownership.emails
+        )
     }
 
     private var filteredLocals: [GitBranch] {
@@ -94,7 +80,18 @@ struct GitView: View {
     }
 
     private var localSections: [LocalBranchSectionModel] {
-        LocalBranchSectionsMapper.sections(for: filteredLocals, currentBranch: git.currentBranch, pinnedNames: marks.pinnedNames) { branch in
+        LocalBranchSectionsMapper.sections(for: filteredLocals, currentBranch: git.currentBranch, pinnedNames: marks.pinnedNames, rowModel: localModel)
+    }
+
+    private var mineLocals: [LocalBranchRowModel] {
+        GitMineBranchesMapper.locals(filteredLocals, sort: ownership.sort, ownership: ownership.ownership(of:)).map { entry in
+            var model = localModel(entry.branch)
+            model.isCheckingOwner = entry.isChecking
+            return model
+        }
+    }
+
+    private func localModel(_ branch: GitBranch) -> LocalBranchRowModel {
             LocalBranchRowMapper.model(
                 for: branch,
                 currentBranch: git.currentBranch,
@@ -109,7 +106,6 @@ struct GitView: View {
                 isBusy: git.isBusy,
                 configActions: branchActions
             )
-        }
     }
 
     private var branchActions: [ConfigActionItemModel] {
@@ -126,40 +122,31 @@ struct GitView: View {
         BranchCleanupPolicy.candidates(branches: filteredLocals, currentBranch: git.currentBranch, baseName: git.baseName, protected: git.gitSettings.protectedBranches + marks.pinnedNames.sorted())
     }
 
+    private var filteredRemotes: [RemoteBranch] {
+        (git.state?.remoteBranches ?? []).filter { session.matchesSearch($0.name, $0.subject, $0.author) }
+    }
+
     private var remotes: [RemoteBranchRowModel] {
-        let localNames = git.localBranchNames
-        return (git.state?.remoteBranches ?? [])
-            .filter { session.matchesSearch($0.name, $0.subject, $0.author) }
-            .map { branch in
-                RemoteBranchRowMapper.model(
-                    for: branch,
-                    remote: git.remote,
-                    localBranchNames: localNames,
-                    openPullRequest: openPullRequests.request(forBranch: branch.name),
-                    ticket: git.gitSettings.ticket(fallbackURL: settings.values.ticketURLTemplate),
-                    words: words,
-                    checkoutPath: git.checkoutPath(forBranch:),
-                    isBuildRunning: build.isRunning,
-                    isBusy: git.isBusy
-                )
-            }
-    }
-
-    private var changesTitle: String {
-        let count = git.snapshot?.changedFiles ?? 0
-        return count > 0 ? "Changes \(count)" : "Changes"
-    }
-
-    private var sectionHint: String {
-        switch git.section {
-        case .local: "By your last visit, from reflog"
-        case .remote: "By last commit. Search to find one."
-        case .history: history.scope == .branch ? "Not in \(git.baseName) yet. Click a commit to see its files." : "Last 150 commits. Click a commit to see its files."
-        case .reflog: "Where HEAD was: the last 200 moves. Lost commits stay here."
-        case .changes: "Click a file to see its diff"
-        case .hidden: "Files whose changes git does not show (skip-worktree, assume-unchanged)"
-        case .stash: "Shared by all worktrees. Newest first."
+        guard isShowingMine else { return filteredRemotes.map(remoteModel) }
+        return GitMineBranchesMapper.remotes(filteredRemotes, sort: ownership.sort, ownership: ownership.ownership(of:)).map { entry in
+            var model = remoteModel(entry.branch)
+            model.isCheckingOwner = entry.isChecking
+            return model
         }
+    }
+
+    private func remoteModel(_ branch: RemoteBranch) -> RemoteBranchRowModel {
+        RemoteBranchRowMapper.model(
+            for: branch,
+            remote: git.remote,
+            localBranchNames: git.localBranchNames,
+            openPullRequest: openPullRequests.request(forBranch: branch.name),
+            ticket: git.gitSettings.ticket(fallbackURL: settings.values.ticketURLTemplate),
+            words: words,
+            checkoutPath: git.checkoutPath(forBranch:),
+            isBuildRunning: build.isRunning,
+            isBusy: git.isBusy
+        )
     }
 
     private var content: some View {
@@ -186,6 +173,8 @@ struct GitView: View {
             HiddenSection()
         } else if git.section == .history || git.section == .reflog {
             HistorySection(showsReflog: git.section == .reflog)
+        } else if isShowingMine {
+            mineContent
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -195,21 +184,53 @@ struct GitView: View {
                             localSection(section)
                         }
                     case .remote:
-                        ForEach(remotes) { model in
-                            remoteRow(model)
-                            Divider().padding(.leading, 40)
-                        }
+                        remoteRows(remotes)
                     case .stash:
                         ForEach(stashRows) { model in
                             stashRow(model)
-                            Divider().padding(.leading, 40)
+                            Divider().padding(.leading, Self.dividerInset)
                         }
                     case .history, .reflog, .changes, .hidden:
                         EmptyView()
                     }
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, Space.s)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var mineContent: some View {
+        let locals = git.section == .local ? mineLocals : []
+        let remoteModels = git.section == .remote ? remotes : []
+        if locals.isEmpty, remoteModels.isEmpty, ownership.isChecking == false, ownership.hasEmails {
+            EmptyStateView(message: mineEmpty)
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(locals) { model in
+                        localRowBlock(model)
+                    }
+                    remoteRows(remoteModels)
+                }
+                .padding(.bottom, Space.s)
+            }
+        }
+    }
+
+    private var mineEmpty: ListMessage {
+        guard ownership.emails.isEmpty == false else {
+            return ListMessage("Your email is unknown", systemImage: "person.crop.circle.badge.questionmark", description: "Set git config user.email, sign in to the code host, or add git.authorEmails in the config.")
+        }
+        guard session.searchText.isEmpty else { return .noResults(for: session.searchText) }
+        return ListMessage("No branches of yours", systemImage: "person.crop.circle", description: "No branch has commits after \(ownership.baseRef) that are all yours.")
+    }
+
+    @ViewBuilder
+    private func remoteRows(_ models: [RemoteBranchRowModel]) -> some View {
+        ForEach(models) { model in
+            remoteRow(model)
+            Divider().padding(.leading, Self.dividerInset)
         }
     }
 
@@ -227,34 +248,39 @@ struct GitView: View {
         )
         if isCollapsed == false {
             ForEach(section.rows) { model in
-                localRow(model)
-                if editingMarkName == model.name {
-                    BranchMarkEditor(
-                        branch: model.name,
-                        draft: BranchMarkDraft(mark: marks.mark(for: model.name)),
-                        knownLabels: marks.knownLabels,
-                        onCancel: { editingMarkName = nil },
-                        onSave: { labels, note in
-                            marks.setLabels(labels, note: note, for: model.name)
-                            editingMarkName = nil
-                        }
-                    )
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 8)
-                }
-                if let pending = configActions.pending(in: Placement.gitBranchRow.slot(for: model.name)) {
-                    ConfigActionPrompt(pending: pending)
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, 8)
-                }
-                if newPullRequest.draft?.origin == .branch(model.name) {
-                    NewPullRequestForm()
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, 8)
-                }
-                Divider().padding(.leading, 40)
+                localRowBlock(model)
             }
         }
+    }
+
+    @ViewBuilder
+    private func localRowBlock(_ model: LocalBranchRowModel) -> some View {
+        localRow(model)
+        if editingMarkName == model.name {
+            BranchMarkEditor(
+                branch: model.name,
+                draft: BranchMarkDraft(mark: marks.mark(for: model.name)),
+                knownLabels: marks.knownLabels,
+                onCancel: { editingMarkName = nil },
+                onSave: { labels, note in
+                    marks.setLabels(labels, note: note, for: model.name)
+                    editingMarkName = nil
+                }
+            )
+            .padding(.horizontal, Space.gutter)
+            .padding(.bottom, Space.s)
+        }
+        if let pending = configActions.pending(in: Placement.gitBranchRow.slot(for: model.name)) {
+            ConfigActionPrompt(pending: pending)
+                .padding(.horizontal, Space.gutter)
+                .padding(.bottom, Space.s)
+        }
+        if newPullRequest.draft?.origin == .branch(model.name) {
+            NewPullRequestForm()
+                .padding(.horizontal, Space.gutter)
+                .padding(.bottom, Space.s)
+        }
+        Divider().padding(.leading, Self.dividerInset)
     }
 
     private func localRow(_ model: LocalBranchRowModel) -> some View {

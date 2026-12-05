@@ -21,7 +21,7 @@ enum RemoteBranchRowMapper {
             id: branch.id,
             remoteName: branch.name,
             localName: localName,
-            tags: hasLocal ? [TagModel("local", tint: .blue)] : [],
+            facts: hasLocal ? [TagModel("local", tint: .blue, systemImage: "laptopcomputer", hint: "A local branch with this name exists")] : [],
             pullRequest: BranchPullRequestMapper.model(for: openPullRequest, words: words),
             ticket: TicketMapper.model(for: [localName], ticket: ticket),
             dateText: branch.commitDate?.relativeDescription,

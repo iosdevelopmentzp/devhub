@@ -10,12 +10,12 @@ struct CommitBox: View {
     var body: some View {
         @Bindable var changes = changes
         let model = model
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
             TextField("Commit message", text: $changes.message, axis: .vertical)
                 .lineLimit(2...6)
                 .textFieldStyle(.roundedBorder)
-                .font(.callout)
-            HStack(spacing: 8) {
+                .font(Typo.body)
+            HStack(spacing: Space.s) {
                 Toggle("Amend", isOn: $changes.amend)
                     .toggleStyle(.checkbox)
                     .hint("Add the staged changes to the last commit and replace its message. git commit --amend. After a push this needs a force push.")
@@ -35,7 +35,7 @@ struct CommitBox: View {
                     onStop: { aiText.stop(.commitMessage(path: git.checkoutPath)) }
                 )
                 Text(model.summary)
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,7 +43,7 @@ struct CommitBox: View {
                     ProgressView()
                         .controlSize(.mini)
                     Text(busy + "…")
-                        .font(.caption)
+                        .font(Typo.meta)
                         .foregroundStyle(.secondary)
                         .fixedSize()
                 }
@@ -56,7 +56,7 @@ struct CommitBox: View {
                 Button("Commit", systemImage: "checkmark.circle") {
                     changes.commit(thenPush: false)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(AccentButtonStyle())
                 .fixedSize()
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(model.canCommit == false)
@@ -64,8 +64,8 @@ struct CommitBox: View {
             }
             .controlSize(.small)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Space.gutter)
+        .padding(.vertical, Space.s + 2)
         .background(Theme.base)
     }
 

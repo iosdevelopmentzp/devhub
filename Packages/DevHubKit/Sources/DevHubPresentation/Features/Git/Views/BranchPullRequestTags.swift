@@ -8,23 +8,23 @@ struct BranchPullRequestTags: View {
     let model: BranchPullRequestModel
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s) {
             Button {
                 appActions.showPullRequest(iid: model.iid)
             } label: {
-                ModelTag(model: model.tag)
+                ModelTag(model: model.tag, isPlain: true)
             }
             .buttonStyle(.plain)
             if let pipeline = model.pipelineTag {
                 Button {
                     appActions.open(model.pipelineURL)
                 } label: {
-                    ModelTag(model: pipeline)
+                    ModelTag(model: pipeline, isPlain: true)
                 }
                 .buttonStyle(.plain)
             }
             ForEach(model.statusTags, id: \.self) { tag in
-                ModelTag(model: tag)
+                ModelTag(model: tag, isPlain: true)
             }
         }
     }

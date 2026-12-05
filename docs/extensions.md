@@ -48,6 +48,7 @@ All fields optional. Missing values are detected (see "default").
 | `ci.diagnosticRetry` | bool | `false` | with "Only flaky failures" on, an auto re-run plan may run a failed workflow again one time when a failed test is not confirmed as flaky. The new run shows whether the test passes in the same pipeline. It counts as one re-run of the plan. A job without test results still stops the plan |
 | `git.baseBranch` | string | `<remote>/HEAD`, else `<remote>/main` | base for merged, rebase, distance, new worktrees |
 | `git.protectedBranches` | [string] | `["main", "master", "develop", "dev"]` | never offered by "Clean Up" in the merged branches section; the base branch is always protected |
+| `git.authorEmails` | [string] | `[]` | more author emails that count as yours in the "Mine" view of Local and Remote, next to `git config user.email` and the emails of your code host account; case does not matter |
 | `git.commitPrefix.pattern` | regex | `^([A-Z][A-Z0-9]+-\d+)` | applied to the branch name; the same pattern without `^` finds the ticket key for the ticket chip and a new merge request title; group 1 is the key; a pattern that does not compile finds nothing |
 | `git.commitPrefix.format` | string | `$1: ` | the commit box starts with this text when the pattern matches |
 | `git.ticketURL` | string | the "Ticket link" of Settings | `{key}` is replaced with the ticket key; the ticket chip opens it; without a link the chip copies the key |

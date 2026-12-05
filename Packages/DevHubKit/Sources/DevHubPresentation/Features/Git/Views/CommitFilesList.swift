@@ -14,9 +14,9 @@ struct CommitFilesList: View {
                 .padding(6)
         case .note(let text):
             Text(text)
-                .font(.caption)
+                .font(Typo.meta)
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 14)
+                .padding(.horizontal, Space.gutter)
                 .padding(.vertical, 4)
         case .loaded(let rows):
             ForEach(rows) { row in

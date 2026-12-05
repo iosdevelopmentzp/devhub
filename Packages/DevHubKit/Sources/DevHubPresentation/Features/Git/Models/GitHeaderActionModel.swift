@@ -7,7 +7,6 @@ struct GitHeaderActionModel: Identifiable, Equatable {
     var title: String
     var systemImage: String
     var hint: String
-    var priority: Int
     var isDisabled: Bool
 
     static let preview = GitHeaderActionModel(
@@ -15,7 +14,6 @@ struct GitHeaderActionModel: Identifiable, Equatable {
         title: "Fetch",
         systemImage: "arrow.down.circle",
         hint: "Download new commits and branches from the remote. git fetch --prune <remote>",
-        priority: 3,
         isDisabled: false
     )
 }

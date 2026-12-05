@@ -15,7 +15,8 @@ struct LocalBranchRowModel: Identifiable, Equatable {
     var labels: [TagModel]
     var note: String?
     var markMenuTitle: String
-    var tags: [TagModel]
+    var status: TagModel?
+    var facts: [TagModel]
     var pullRequest: BranchPullRequestModel?
     var ticket: TicketModel?
     var dateText: String?
@@ -38,6 +39,11 @@ struct LocalBranchRowModel: Identifiable, Equatable {
     var deleteMessage: String
     var showsForceToggle: Bool
     var configActions: [ConfigActionItemModel]
+    var isCheckingOwner = false
+
+    var hasFacts: Bool {
+        facts.isEmpty == false || labels.isEmpty == false || pullRequest != nil || ticket != nil
+    }
 
     static let preview = LocalBranchRowModel(
         id: "feature/ABC-2324-paid-call",
@@ -52,7 +58,8 @@ struct LocalBranchRowModel: Identifiable, Equatable {
         labels: [TagModel("demo", tint: .teal, systemImage: "tag")],
         note: "Waits for the backend fix in ABC-124",
         markMenuTitle: "Edit Labels & Note…",
-        tags: [
+        status: nil,
+        facts: [
             TagModel("local only", tint: .orange, systemImage: "icloud.slash", hint: "Never pushed: the commits exist only on this Mac"),
             TagModel("↑2", tint: .blue, hint: "2 commits not pushed")
         ],

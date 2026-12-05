@@ -14,7 +14,8 @@ import Testing
         #expect(model.hash == "a1b2c3d4e5f6")
         #expect(model.shortHash == "a1b2c3d")
         #expect(model.subject == "ABC-1: Login screen")
-        #expect(model.tags.isEmpty)
+        #expect(model.status == nil)
+        #expect(model.facts.isEmpty)
         #expect(model.author == "alex")
         #expect(model.dateText == nil)
         #expect(model.webURL?.absoluteString == "https://gitlab.example.com/org/app/-/commit/a1b2c3d4e5f6")
@@ -39,7 +40,7 @@ import Testing
 
         let model = CommitRowMapper.model(for: commit, webBase: base, hostKind: nil, expansion: nil)
 
-        #expect(model.tags == [TagModel("not pushed", tint: .orange)])
+        #expect(model.status == TagModel("not pushed", tint: .orange, systemImage: "icloud.slash", hint: "Not on the remote yet"))
         #expect(model.dateText?.isEmpty == false)
         #expect(model.webURL == nil)
     }
@@ -53,7 +54,8 @@ import Testing
         let model = CommitRowMapper.model(for: commit, webBase: nil, hostKind: nil, expansion: nil)
 
         #expect(model.refTags.map(\.text) == ["HEAD", "main"])
-        #expect(model.tags.map(\.text) == ["merge", "not pushed"])
+        #expect(model.status?.text == "not pushed")
+        #expect(model.facts.map(\.text) == ["merge"])
     }
 
     @Test func expandedCommitWaitsForItsFiles() {

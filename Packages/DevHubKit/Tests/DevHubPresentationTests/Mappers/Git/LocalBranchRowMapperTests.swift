@@ -20,7 +20,8 @@ import Testing
         #expect(model.labels.isEmpty)
         #expect(model.note == nil)
         #expect(model.markMenuTitle == "Add Labels & Note…")
-        #expect(model.tags.isEmpty)
+        #expect(model.status == nil)
+        #expect(model.facts.isEmpty)
         #expect(model.dateText == nil)
         #expect(model.subject == "ABC-1: Login screen")
         #expect(model.worktreePath == nil)
@@ -49,7 +50,8 @@ import Testing
         #expect(model.icon == "checkmark.circle.fill")
         #expect(model.iconHint == "Checked out here")
         #expect(model.usesAccentIcon)
-        #expect(model.tags == [TagModel("current", tint: .blue)])
+        #expect(model.status == TagModel("current", tint: .blue))
+        #expect(model.facts.isEmpty)
         #expect(model.switchHint == "Switch to this branch")
         #expect(model.canSwitch == false)
         #expect(model.canCreateWorktree == false)
@@ -66,7 +68,8 @@ import Testing
 
         #expect(model.icon == "rectangle.stack")
         #expect(model.iconHint == "Checked out in another worktree")
-        #expect(model.tags == [
+        #expect(model.status == nil)
+        #expect(model.facts == [
             TagModel("worktree", tint: .teal, systemImage: "rectangle.stack", hint: WorktreeFixture.linked.path),
             TagModel("2 changed there", tint: .orange)
         ])
@@ -83,7 +86,7 @@ import Testing
 
         let model = row(branch, current: "other", worktree: WorktreeFixture.main)
 
-        #expect(model.tags == [TagModel("main checkout", tint: .teal, systemImage: "rectangle.stack", hint: WorktreeFixture.main.path)])
+        #expect(model.facts == [TagModel("main checkout", tint: .teal, systemImage: "rectangle.stack", hint: WorktreeFixture.main.path)])
     }
 
     @Test func mergedAndGoneBranch() {
@@ -93,9 +96,9 @@ import Testing
 
         let model = row(branch, current: nil, worktree: nil)
 
-        #expect(model.tags == [
-            TagModel("remote deleted", tint: .purple, systemImage: "icloud.slash", hint: "Its branch on the remote was deleted, usually after the merge request was merged"),
-            TagModel("merged", tint: .purple, systemImage: "arrow.triangle.merge", hint: "All its commits are in dev. Safe to delete.")
+        #expect(model.status == TagModel("merged", tint: .purple, systemImage: "arrow.triangle.merge", hint: "All its commits are in dev. Safe to delete."))
+        #expect(model.facts == [
+            TagModel("remote deleted", tint: .purple, systemImage: "icloud.slash", hint: "Its branch on the remote was deleted, usually after the merge request was merged")
         ])
         #expect(model.canUpdate == false)
         #expect(model.canOpenPullRequest == false)
@@ -111,6 +114,8 @@ import Testing
 
         #expect(model.deleteMessage == "Delete local branch feature/login?")
         #expect(model.showsForceToggle)
+        #expect(model.status == TagModel("remote deleted", tint: .purple, systemImage: "icloud.slash", hint: "Its branch on the remote was deleted, usually after the merge request was merged"))
+        #expect(model.facts.isEmpty)
     }
 
     @Test func localOnlyBranchAheadAndBehind() {
@@ -121,7 +126,8 @@ import Testing
 
         let model = row(branch, current: nil, worktree: nil)
 
-        #expect(model.tags == [
+        #expect(model.status == nil)
+        #expect(model.facts == [
             TagModel("local only", tint: .orange, systemImage: "icloud.slash", hint: "Never pushed: the commits exist only on this Mac"),
             TagModel("↑2", tint: .blue, hint: "2 commits not pushed"),
             TagModel("↓1", tint: .orange, hint: "Behind its remote. Update fast-forwards it without switching.")
@@ -139,7 +145,7 @@ import Testing
         let model = row(branch, current: nil, worktree: nil, openPullRequest: request)
 
         #expect(model.pullRequest == BranchPullRequestMapper.model(for: request, words: .gitLab))
-        #expect(model.tags.contains { $0.text == "!21" } == false)
+        #expect(model.facts.contains { $0.text == "!21" } == false)
         #expect(model.canOpenPullRequest)
         #expect(model.pullRequestHint == "Merge request !21 into dev is open")
         #expect(model.pullRequestIconTint == .blue)

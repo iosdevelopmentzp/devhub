@@ -38,53 +38,37 @@ struct LocalBranchRow: View {
     }
 
     private func row(isHovered: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.s - 2) {
+            HStack(alignment: .top, spacing: Space.s + 2) {
                 Image(systemName: model.icon)
                     .foregroundStyle(model.usesAccentIcon ? Color.accentColor : .secondary)
                     .frame(width: 16)
                     .padding(.top, 2)
                     .hint(model.iconHint)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(model.name)
-                            .font(.callout.weight(.semibold))
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .copyOnClick(model.name, label: model.name)
-                        if model.isPinned {
-                            Image(systemName: "star.fill")
-                                .font(.caption2)
-                                .foregroundStyle(.yellow)
-                                .hint("Pinned")
-                        }
-                        ForEach(model.labels + model.tags, id: \.self) { tag in
-                            ModelTag(model: tag)
-                        }
-                        if let pullRequest = model.pullRequest {
-                            BranchPullRequestTags(model: pullRequest)
-                        }
-                        if let ticket = model.ticket {
-                            TicketChip(model: ticket)
-                        }
+                    titleLine
+                    if model.hasFacts {
+                        factsLine
                     }
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.s - 2) {
                         if let dateText = model.dateText {
                             Text(dateText)
-                                .font(.caption2.weight(.medium))
+                                .fixedSize()
                         }
                         Text(model.subject)
-                            .font(.caption2)
                             .lineLimit(1)
                             .copyOnClick(model.subject, label: model.subject)
                     }
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
                     if let note = model.note {
                         noteLine(note)
                     }
                 }
-                Spacer(minLength: 4)
-                actions(isHovered: isHovered)
+                Spacer(minLength: Space.xs)
+            }
+            .overlay(alignment: .topTrailing) {
+                actions(isVisible: isHovered && isShowingInlinePanel == false)
             }
             if isConfirmingDelete {
                 deleteConfirmation
@@ -95,7 +79,7 @@ struct LocalBranchRow: View {
                     confirmTitle: "Stash & Switch",
                     confirmRole: nil,
                     systemImage: "tray.and.arrow.down",
-                    tint: .orange,
+                    tint: Tint.orange.color,
                     onCancel: onCancelSwitch,
                     onConfirm: {
                         onCancelSwitch()
@@ -117,7 +101,7 @@ struct LocalBranchRow: View {
                     confirmTitle: existing.openTitle,
                     confirmRole: nil,
                     systemImage: "arrow.triangle.pull",
-                    tint: .blue,
+                    tint: Tint.blue.color,
                     onCancel: onCancelPullRequest,
                     onConfirm: {
                         onCancelPullRequest()
@@ -128,9 +112,48 @@ struct LocalBranchRow: View {
         }
     }
 
-    private func actions(isHovered: Bool) -> some View {
-        HoverActions(isVisible: isHovered && isShowingInlinePanel == false, count: 7, spacing: 2) {
-            IconButton(systemImage: model.pinIcon, help: model.pinHint, tint: .yellow) {
+    private var titleLine: some View {
+        HStack(spacing: Space.s - 2) {
+            Text(model.name)
+                .font(Typo.rowTitle)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .layoutPriority(1)
+                .copyOnClick(model.name, label: model.name)
+            if model.isPinned {
+                Image(systemName: "star.fill")
+                    .font(Typo.micro)
+                    .foregroundStyle(Tint.yellow.color)
+                    .hint("Pinned")
+            }
+            if model.isCheckingOwner {
+                ProgressView()
+                    .controlSize(.mini)
+                    .hint("Reading the authors of this branch")
+            }
+            if let status = model.status {
+                StatusBadge(model: status)
+            }
+        }
+    }
+
+    private var factsLine: some View {
+        FlowLayout(spacing: Space.s, lineSpacing: 2) {
+            ForEach(model.facts + model.labels, id: \.self) { tag in
+                ModelTag(model: tag, isPlain: true)
+            }
+            if let pullRequest = model.pullRequest {
+                BranchPullRequestTags(model: pullRequest)
+            }
+            if let ticket = model.ticket {
+                TicketChip(model: ticket, isPlain: true)
+            }
+        }
+    }
+
+    private func actions(isVisible: Bool) -> some View {
+        HStack(spacing: 2) {
+            IconButton(systemImage: model.pinIcon, help: model.pinHint, tint: Tint.yellow.color) {
                 onTogglePin()
             }
             IconButton(systemImage: "arrow.right.circle", help: model.switchHint) {
@@ -141,7 +164,7 @@ struct LocalBranchRow: View {
                 onUpdate()
             }
             .disabled(model.canUpdate == false)
-            IconButton(systemImage: "play.fill", help: "Build & Run this branch: choose the simulator, environment and device ID first (uses or creates a worktree)", tint: .green) {
+            IconButton(systemImage: "play.fill", help: "Build & Run this branch: choose the simulator, environment and device ID first (uses or creates a worktree)", tint: Tint.green.color) {
                 onRequestLaunch()
             }
             .disabled(model.canBuild == false)
@@ -153,12 +176,17 @@ struct LocalBranchRow: View {
                 onRequestPullRequest()
             }
             .disabled(model.canOpenPullRequest == false)
-            IconButton(systemImage: "trash", help: "Delete the local branch", tint: .red) {
+            IconButton(systemImage: "trash", help: "Delete the local branch", tint: Tint.red.color) {
                 onRequestDelete()
             }
             .disabled(model.canDelete == false)
         }
+        .padding(.leading, Space.s)
+        .background(Theme.hover)
+        .background(Theme.surface)
         .disabled(model.areActionsEnabled == false)
+        .opacity(isVisible ? 1 : 0)
+        .allowsHitTesting(isVisible)
     }
 
     private func noteLine(_ note: String) -> some View {
@@ -170,7 +198,7 @@ struct LocalBranchRow: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
             }
-            .font(.caption)
+            .font(Typo.meta)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -203,7 +231,7 @@ struct LocalBranchRow: View {
             if model.showsForceToggle {
                 Toggle("Force (-D)", isOn: $force)
                     .toggleStyle(.checkbox)
-                    .font(.caption)
+                    .font(Typo.meta)
             }
         }
     }

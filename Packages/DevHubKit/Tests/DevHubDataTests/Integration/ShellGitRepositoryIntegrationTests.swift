@@ -36,6 +36,39 @@ import Testing
         #expect(state.history.first?.author == "DevHub Tests")
     }
 
+    @Test func branchAuthorsReadsTheCommitsAfterTheBaseOfTwoAuthors() async throws {
+        try await repo.git("switch", "-q", "-c", "mixed")
+        try repo.write("mine\n", to: "mine.txt")
+        try await repo.commitAll("Mine")
+        try repo.write("theirs\n", to: "theirs.txt")
+        try await repo.git("add", "-A")
+        try await repo.git("commit", "-q", "-m", "Theirs", "--author=Sam <sam@example.com>")
+        try await repo.git("switch", "-q", "main")
+        let mixed = try await repo.git("rev-parse", "mixed").trimmed
+        let feature = try await repo.git("rev-parse", "feature").trimmed
+        let main = try await repo.git("rev-parse", "main").trimmed
+
+        let authors = try await repository.branchAuthors(tips: [mixed, feature, main], base: "main", in: repo.path)
+
+        #expect(authors[mixed] == [
+            BranchAuthorCommit(email: "sam@example.com", isMerge: false),
+            BranchAuthorCommit(email: "tests@example.com", isMerge: false),
+        ])
+        #expect(authors[feature] == [BranchAuthorCommit(email: "tests@example.com", isMerge: false)])
+        #expect(authors[main] == [])
+        #expect(await repository.userEmail(in: repo.path) == "tests@example.com")
+    }
+
+    @Test func stateReadsTheTipAndTheAuthorEmailOfEachBranch() async throws {
+        let feature = try await repo.git("rev-parse", "feature").trimmed
+
+        let state = try await repository.state(checkoutPath: repo.path, mainPath: repo.path, settings: .standard)
+        let branch = try #require(state.localBranches.first { $0.name == "feature" })
+
+        #expect(branch.tipHash == feature)
+        #expect(branch.authorEmail == "tests@example.com")
+    }
+
     @Test func stateOfALinkedWorktree() async throws {
         let state = try await repository.state(checkoutPath: repo.linkedPath, mainPath: repo.path, settings: .standard)
 

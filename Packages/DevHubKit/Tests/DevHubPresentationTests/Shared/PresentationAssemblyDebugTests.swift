@@ -17,6 +17,16 @@ import Testing
         }
     }
 
+    @Test func gitScopeShowsMineAndIgnoresOtherText() {
+        let assembly = PresentationAssembly.preview()
+
+        assembly.debugShowGitScope("mine")
+        #expect(assembly.branchOwnership.scope == .mine)
+
+        assembly.debugShowGitScope("everything")
+        #expect(assembly.branchOwnership.scope == .mine)
+    }
+
     @Test func setPanelSizeChangesTheLayout() {
         let assembly = PresentationAssembly.preview()
 

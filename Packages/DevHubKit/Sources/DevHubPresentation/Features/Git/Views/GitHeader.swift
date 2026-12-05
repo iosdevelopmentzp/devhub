@@ -4,6 +4,7 @@ import DevHubUI
 
 struct GitHeader: View {
     @Environment(GitStore.self) private var git
+    @Environment(GitChangesStore.self) private var changes
     @Environment(BranchStatusStore.self) private var branchStatus
     @Environment(CIBranchRunsStore.self) private var ciRuns
     @Environment(OpenPullRequestsStore.self) private var openPullRequests
@@ -14,8 +15,8 @@ struct GitHeader: View {
     @Environment(\.codeHostWords) private var words
 
     @State private var confirming: Confirmation?
-
     @State private var stashMessage = ""
+    @State private var selectedStep: FlowStep.ID?
 
     enum Confirmation {
         case forcePush
@@ -25,21 +26,42 @@ struct GitHeader: View {
 
     var body: some View {
         PanelCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 topLine
                 if let snapshot = git.snapshot {
-                    let model = GitHeaderMapper.model(for: snapshot, baseName: git.baseName, ticket: git.gitSettings.ticket(fallbackURL: settings.values.ticketURLTemplate), words: words)
+                    let model = model(for: snapshot)
                     branchLine(model)
-                    if model.showsPullRequestLine {
-                        pullRequestLine
+                    BranchPathView(status: branchStatus.status(ofCheckout: git.checkoutPath), style: .full) { step in
+                        selectedStep = selectedStep == step ? nil : step
                     }
-                    if ciRuns.isAvailable {
-                        ciLine
+                    .frame(maxWidth: Space.contentMaxWidth, alignment: .leading)
+                    if let selectedStep {
+                        stepDetail(GitStepDetailMapper.detail(for: selectedStep, snapshot: snapshot, hasCodeHost: model.webBranch != nil, hasCircleCI: ciRuns.isAvailable, words: words))
+                    }
+                    if model.hasFacts {
+                        GitHeaderFactsLine(model: model) {
+                            git.section = .stash
+                        }
                     }
                     if let operationText = model.operationText {
-                        operationBanner(operationText, canContinue: model.canContinueOperation)
+                        GitOperationBanner(
+                            text: operationText,
+                            canContinue: model.canContinueOperation,
+                            launch: model.conflictsLaunch,
+                            onTerminal: { appActions.openTerminal(at: git.checkoutPath) },
+                            onContinue: { git.continueRebase() },
+                            onAbort: { git.abortOperation() }
+                        )
                     }
-                    actions(model)
+                    GitHeaderActionRow(
+                        model: model,
+                        onAction: perform,
+                        onConfigAction: runConfigAction,
+                        onTerminal: { appActions.openTerminal(at: git.checkoutPath) },
+                        onNewPullRequest: { appActions.startPullRequest(branch: $0, origin: .header) },
+                        onOpenWeb: { appActions.openBranchOnWeb($0) }
+                    )
+                    .disabled(git.isBusy)
                     ConfigActionResults(placement: .gitPills, slot: Placement.gitPills.slot)
                     if let confirming {
                         confirmation(confirming, model: model)
@@ -50,21 +72,52 @@ struct GitHeader: View {
                 }
             }
         }
-        .animation(.snappy(duration: 0.18), value: confirming)
+        .animation(Motion.fold, value: confirming)
+        .animation(Motion.fold, value: selectedStep)
+        .onChange(of: git.currentBranch) {
+            selectedStep = nil
+        }
+        .task(id: git.snapshot?.branch) {
+            await branchStatus.refreshIfStale(branch: git.currentBranch)
+        }
+        .task(id: git.snapshot?.branch) {
+            guard let branch = git.currentBranch else { return }
+            await ciRuns.refreshIfStale(branch: branch)
+        }
+        .task(id: operationKey) {
+            guard git.snapshot?.operation != nil else { return }
+            await changes.refresh()
+        }
+    }
+
+    private var operationKey: String {
+        "\(git.snapshot?.operation ?? "")#\(git.snapshot?.head ?? "")"
+    }
+
+    private func model(for snapshot: GitSnapshot) -> GitHeaderModel {
+        GitHeaderMapper.model(
+            for: snapshot,
+            baseName: git.baseName,
+            ticket: git.gitSettings.ticket(fallbackURL: settings.values.ticketURLTemplate),
+            words: words,
+            checkoutPath: git.checkoutPath,
+            conflictedFiles: snapshot.operation == nil ? [] : changes.conflicted.map(\.path),
+            pills: ConfigActionItemMapper.models(for: configActions.actions(for: .gitPills), isRunning: configActions.isRunning)
+        )
     }
 
     private var topLine: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Spacer()
             if let busy = git.busyTitle {
                 ProgressView()
                     .controlSize(.mini)
                 Text(busy + "…")
-                    .font(.caption)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
             } else if let fetched = git.snapshot?.lastFetch {
                 Text(GitHeaderMapper.fetchedText(fetched))
-                    .font(.caption2)
+                    .font(Typo.meta)
                     .foregroundStyle(.secondary)
             }
             IconButton(systemImage: "arrow.clockwise", help: "Re-read the repository") {
@@ -73,6 +126,32 @@ struct GitHeader: View {
             .disabled(git.isLoading)
         }
         .controlSize(.small)
+    }
+
+    private func branchLine(_ model: GitHeaderModel) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            Text(model.branchTitle)
+                .font(Typo.title)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .copyOnClick(model.branchCopyValue, label: model.branchCopyValue)
+                .hintWhenTruncated(model.branchTitle)
+            Text(model.head)
+                .font(Typo.mono)
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .copyOnClick(model.head, label: model.head)
+        }
+    }
+
+    private func stepDetail(_ detail: GitStepDetailModel) -> some View {
+        GitStepDetailLine(
+            model: detail,
+            onAction: perform,
+            onClose: { selectedStep = nil },
+            request: { pullRequestLine },
+            checks: { ciLine }
+        )
     }
 
     private var pullRequestLine: some View {
@@ -89,9 +168,6 @@ struct GitHeader: View {
             terminalPath: git.checkoutPath,
             onRefresh: { Task { await branchStatus.refresh(branch: git.currentBranch) } }
         )
-        .task(id: git.snapshot?.branch) {
-            await branchStatus.refreshIfStale(branch: git.currentBranch)
-        }
     }
 
     private var ciLine: some View {
@@ -112,10 +188,6 @@ struct GitHeader: View {
             onRerun: { ciRuns.rerun($0, named: $1) },
             onCancel: { ciRuns.cancel($0, named: $1) }
         )
-        .task(id: git.snapshot?.branch) {
-            guard let branch = git.currentBranch else { return }
-            await ciRuns.refreshIfStale(branch: branch)
-        }
     }
 
     private func refreshCI() {
@@ -123,94 +195,6 @@ struct GitHeader: View {
         Task {
             await ciRuns.refresh(branch: branch)
         }
-    }
-
-    private func branchLine(_ model: GitHeaderModel) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.triangle.branch")
-                    .foregroundStyle(.indigo)
-                Text(model.branchTitle)
-                    .font(.title3.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .copyOnClick(model.branchCopyValue, label: model.branchCopyValue)
-                Text(model.head)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .copyOnClick(model.head, label: model.head)
-            }
-            FlowLayout(spacing: 6, lineSpacing: 4) {
-                if let ticket = model.ticket {
-                    TicketChip(model: ticket)
-                }
-                ModelTag(model: model.statusTag)
-                if let upstreamTag = model.upstreamTag {
-                    ModelTag(model: upstreamTag)
-                        .copyOnClick(upstreamTag.text, label: upstreamTag.text)
-                }
-                ForEach(model.tags, id: \.self) { tag in
-                    ModelTag(model: tag)
-                }
-                if let stashTag = model.stashTag {
-                    Button {
-                        git.section = .stash
-                    } label: {
-                        ModelTag(model: stashTag)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private func operationBanner(_ text: String, canContinue: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-            Text(text)
-                .font(.caption)
-            Spacer()
-            Button("Terminal") {
-                appActions.openTerminal(at: git.checkoutPath)
-            }
-            if canContinue {
-                Button("Continue") {
-                    git.continueRebase()
-                }
-            }
-            Button("Abort", role: .destructive) {
-                git.abortOperation()
-            }
-        }
-        .controlSize(.small)
-        .padding(8)
-        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-    }
-
-    private func actions(_ model: GitHeaderModel) -> some View {
-        HStack(spacing: 6) {
-            ActionBar(items: model.actions.map(actionItem) + configItems)
-            Spacer(minLength: 0)
-            IconButton(systemImage: "terminal", help: "Open this checkout in the terminal") {
-                appActions.openTerminal(at: git.checkoutPath)
-            }
-            if let branch = model.webBranch {
-                IconButton(systemImage: "arrow.triangle.pull", help: model.newPullRequestHint) {
-                    appActions.startPullRequest(branch: branch, origin: .header)
-                }
-                IconButton(systemImage: "globe", help: model.branchOnWebHint) {
-                    appActions.openBranchOnWeb(branch)
-                }
-            }
-        }
-        .controlSize(.small)
-        .disabled(git.isBusy)
-    }
-
-    private var configItems: [ActionItem] {
-        ConfigActionItemMapper.models(for: configActions.actions(for: .gitPills), isRunning: configActions.isRunning)
-            .map { $0.actionItem(priority: 1, onRun: runConfigAction) }
     }
 
     private func runConfigAction(_ id: String) {
@@ -221,15 +205,16 @@ struct GitHeader: View {
         )
     }
 
-    private func actionItem(_ action: GitHeaderActionModel) -> ActionItem {
-        ActionItem(
-            action.title,
-            systemImage: action.systemImage,
-            hint: action.hint,
-            priority: action.priority,
-            isDisabled: action.isDisabled
-        ) {
-            perform(action.id)
+    private func perform(_ action: GitStepAction) {
+        switch action {
+        case .showChanges:
+            git.section = .changes
+        case .stash:
+            perform(GitHeaderAction.stash)
+        case .push:
+            git.push()
+        case .pull:
+            git.pull()
         }
     }
 
@@ -264,7 +249,7 @@ struct GitHeader: View {
                 kind == .forcePush ? model.forcePushMessage : model.rebaseMessage,
                 confirmTitle: kind == .forcePush ? "Force Push" : "Rebase",
                 confirmRole: nil,
-                tint: kind == .forcePush ? .red : .orange,
+                tint: kind == .forcePush ? Tint.red.color : Tint.orange.color,
                 onCancel: { confirming = nil },
                 onConfirm: {
                     confirming = nil
@@ -279,7 +264,7 @@ struct GitHeader: View {
     }
 
     private var stashField: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Image(systemName: "tray.and.arrow.down")
                 .foregroundStyle(.secondary)
             TextField("Message (optional)", text: $stashMessage)
