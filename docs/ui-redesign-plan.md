@@ -24,6 +24,7 @@ All paths are under `Packages/DevHubKit/` when they start with `Sources/` or `Te
 | 9 | Home, scripts, custom tabs | `ui/home` | 7 | no | medium |
 | 10 | Git | `ui/git` | 7 | no | large |
 | 11 | Pull Requests: list and the details page | `ui/pr-list` | 0, 7 | no | medium |
+| 11b | Pull Requests: the Flow and Board views of the list | `ui/pr-views` | 11 | no | medium |
 | 12 | Pull Requests: details and the request window | `ui/pr-details` | 0, 7 | no | large |
 | 13 | Simulators and the Run bar | `ui/run-bar` | 8 | no | medium |
 | 14 | View mode in Git (ADR 023 step 4) | `ui/branch-peek` | 10 | yes | medium |
@@ -43,7 +44,7 @@ Size counts the files a phase changes, tests included: small is up to 20, medium
 | 2 | 2, 3, 4, 5, 6, 1a; then 3a when 1a and 3 are in `main` (phases 2, 4, 5 and 6 may still run) |
 | 3 | 7 (phases 5 and 6 may still run) |
 | 4 | 8, 9, 10, 11, 12 |
-| 5 | 13, 14 |
+| 5 | 13, 14, 11b |
 | 6 | 15 |
 | 7 | 16 |
 | 8 | 16a, 17 |
@@ -575,6 +576,13 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 8. Hover actions, the context menu, `MergeConfirmation` and the launch picker in the row work as before. `NewPullRequestForm` is a `SectionCard`.
 9. The bench learns the panel page: without `DEVHUB_PULL_REQUEST_WINDOW` it measures the details page of the panel, and it adds the blocks `pageOpen` and `pageClose` (ten times each). Add this to the skill `build-and-run`.
 
+**Owner request (2026-12-05).** The state of a request must be clear in the list at a glance, and a value that is not loaded yet must look loading, not empty.
+
+- Every cell of the state column has three states: loaded; loading (a grey plate of the same size, `FlowStepState.unknown` look, no pulse per row: a long list must not run one animation per row); failed to load (grey, the reason in the hint). "No checks" and "0 threads" are loaded values and look different from loading.
+- The column shows the number of comments next to the number of open threads (for example a speech bubble with `12`, and `3 open` in orange when threads are open). When the host does not give a count in the list query, the cell is loading until the details give it, or it is left out; say which in the page of the screen.
+- Read which fields the list query already returns (`code-host` skill: checks, review decision, comment and thread counts) before you add a request; a new field goes into the existing list query, not into one request per row. Every read stays off the main actor.
+- Tests: the mapper gives the three states of each cell (loaded, loading, failed) and the comment and thread counts.
+
 **AI launch (ADR 025).** In `PullRequestMenuItems` the menu "Fix Threads with AI" becomes `AILaunchMenuItems` with the touchpoint `reviewThreads`: the first item uses the default tool ("Fix 2 Threads with Claude Code"), then the other tool and "Check First…". The row itself gets no button. The row mapper keeps `canFixThreads` and adds the thread count for the label, with a test.
 
 **Tests.** `PullRequestRowMapper` (the fields of the state column; at most two attention tags and which ones win; the facts line). The status mapper (the ring fraction and tint for passed, failed, running, on hold, no checks; the review mark). The layout rule (list, page or split by width and expanded request). The toolbar fold rule by width. The store rule that Esc closes the page. `BenchSummary` for the new blocks.
@@ -584,6 +592,29 @@ Only the badge changes in the Run bar. The new layout is phase 13.
 **Pictures.** `pullRequests`, at 640 pt, the Calm and the Compact style, the page of request 1842 (`DEVHUB_PULL_REQUEST=1842`), the split layout in window mode. The state column is on one vertical line in all rows.
 
 **Documents.** `docs/features/pull-requests.md`; the skill `code-host` when a host word is added; the skill `build-and-run` (the bench).
+
+### Phase 11b. Pull Requests: the Flow and Board views of the list
+
+**Branch** `ui/pr-views`. **After** phase 11. **Wiring** no. **Size** medium. Owner request of 2026-12-05: "the possibility to change the view of the list to other types".
+
+**Goal.** Besides the Detailed (the state column of phase 11), Calm and Compact styles, the "View ▾" menu of the list offers two more views.
+
+**Files.** In `Features/PullRequests/Views/` only new files whose name starts with `PullRequestFlow` or `PullRequestBoard`, the "View ▾" menu and `PullRequestsView` for the switch; in `Models/` the new row and column models and mappers; their tests.
+
+**Do.**
+
+1. **Flow.** Each row shows the path of the request as `FlowSteps` (`.compact`, `.marks` when narrow): opened → checks → review → ready → merged, with the tint and state of each step from the same status mapper as the state column (one source, no second rule). A step that is not loaded yet is `unknown`. A click on a step opens the details at that part (checks, review threads).
+2. **Board.** In window mode, and in the panel when it is at least about 900 pt wide: columns by state (Draft, Needs review, Changes requested, Checks failing, Ready to merge), each with a count; a card per request with the author avatar, the title, the state column of phase 11. Narrower than that the menu item is off with a hint. The columns come from a pure policy (which column a request goes to, the order of the columns) with a table test. No drag and drop.
+3. The chosen view is saved per project, like the list style today.
+4. Loading, empty and error states use `SkeletonRows` and `EmptyStateView`; no pulse per row or card.
+
+**Tests.** The board column policy (every state, draft, failing checks over review); the flow step mapper (every CI and review state, the not loaded state); the saved view.
+
+**Smoothness.** The bench of the request window, point 3. By hand: the list with 100 requests in each view, scroll and switch the view; the switch does not build the other views (only the visible view has a model).
+
+**Pictures.** The list in each view at the default size and at 640 pt; the board in window mode.
+
+**Documents.** `docs/features/pull-requests.md`; `CHANGELOG.md`.
 
 ### Phase 12. Pull Requests: details and the request window
 

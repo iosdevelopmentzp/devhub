@@ -280,6 +280,7 @@ The bench measures the request window today. The phase that builds the details p
 | 9 | Home, scripts, custom tabs | 7 |
 | 10 | Git | 7 |
 | 11 | Pull Requests: list and the details page | 7 |
+| 11b | Pull Requests: the Flow and Board views of the list | 11 |
 | 12 | Pull Requests: details and the request window | 7 |
 | 13 | Simulators and the Run bar | 8 |
 | 14 | View mode in Git (ADR 023 step 4) | 10 |
