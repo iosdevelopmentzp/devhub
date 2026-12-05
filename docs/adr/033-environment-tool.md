@@ -71,3 +71,9 @@ With the owner's consent of 2026-12-05 (feature plan, section 5, decision 5): `s
 
 - One new port, `DevEnvironmentRepository`, with a mock and a spy. The late step adds it to the wiring files, `UtilityID.environment`, `UtilityCatalog` and the Doctor row.
 - The version runs show in the Output panel as commands, like the Doctor runs. The read-only `brew` calls of `HomebrewCommandPolicy.reads` are reads there (hidden unless "Show reads"); `brew outdated` stays an action, because it may use the network.
+
+## Step log
+
+| Commit | What it did |
+|---|---|
+| `a28afc3` | F9: the Environment tool (PATH audit, tool origins and versions, Homebrew reads, shell files), the Doctor row, the brew read kinds. |
